@@ -1,0 +1,36 @@
+PeakCut RU — Windows GUI installer / launcher
+
+The user downloads PeakCutRU-Setup.exe and double-clicks it. First run verifies
+and extracts the embedded four-file distribution, invokes the existing installer
+noninteractively with -File, creates a desktop shortcut, starts the local app,
+and opens its browser UI after /healthz and Russian /api/status are ready.
+Later launches reuse the validated installation and an already running RU app.
+Closing the launcher after readiness leaves the app running in the background.
+During preparation, cancelling terminates only the job created by this launcher.
+
+The small EXE embeds installer scripts, manifest.json and peakcut-ru.patch.
+Dependencies and models are downloaded during setup. The old full ZIP remains
+available separately. Telegram credentials and user databases are never bundled.
+
+Build from the repository root with Python 3.12 and a real Go 1.23+ toolchain:
+    python tools/build_windows_launcher.py --go PATH_TO_GO
+No external Go packages or resource compiler are needed. The builder writes a
+minimal AMD64 COFF resource containing app.manifest, tests the core, compiles
+Windows/amd64 GUI PE, and verifies its actual resource-directory manifest,
+embedded payload and pinned SHA-256. Generated payload.zip and .syso are ignored.
+Output: downloads/PeakCutRU-Setup.exe, .exe.sha256 and .exe.build.json.
+The JSON records hashes of the exact source files and embedded distribution.
+
+Tests: ownership marker validation, invalid/foreign roots, ZIP traversal and
+duplicates, refusal to overwrite existing files, corrupt manifests/payloads,
+real embedded package extraction, non-evaluating port settings. PowerShell
+scripts are parsed separately; prepare.ps1 was invoked in real PowerShell on
+Linux with Cyrillic and spaces in both script and result paths.
+
+Limit: the builder is Linux. The actual GUI, Windows 10/11, winget, UAC, COM
+shortcuts and native process/job lifetimes have not been exercised on Windows.
+The EXE is unsigned. The previous full app suite passed 71 groups; no studio/
+backend code was changed for this packaging update.
+
+The Go runtime BSD license is embedded as NOTICE.txt and written to the user-owned
+LOCALAPPDATA/PeakCutRU/licenses/Go-LICENSE.txt folder during launch.

@@ -1,0 +1,30 @@
+{
+  "compiler": "go version go1.27.4 linux/amd64",
+  "architecture": "windows/amd64",
+  "subsystem": "GUI",
+  "bytes": 7601664,
+  "exe_sha256": "adb5a33f9ac5b94893bd3300de1856f26991b2e6c54cffd15fdcd210ef2c3792",
+  "payload_sha256": "3a918c96105b638aaf43591e4e4e35856c7bcf84ecab4962a9494753495f867d",
+  "source_hashes": {
+    "tools/windows_launcher/core.go": "3719954537b8981361491c68b9ff7e9e5767eca8d603029048d06b429dcb5fa0",
+    "tools/windows_launcher/core_test.go": "cf0630f102439d128f31470b7817e43978c59ab348f34c742ac4737c246fa74d",
+    "tools/windows_launcher/main_windows.go": "b87df36dd53ec833b96121c929e47dcb661b9082f8a3e6615c9fd5a2f85f4fda",
+    "tools/windows_launcher/prepare.ps1": "c5ce1632c2c00c5ca8780d7d120bb51222dc754c48b870a938e574a5b6b57532",
+    "tools/windows_launcher/shortcut.ps1": "55d305b17847c3a19cafd0cb8a73611d7004e05ca803bf8798d252f397a65708",
+    "tools/windows_launcher/go.mod": "11d93b9e99a1457feae96e0ea52bbd5d186a69bf581b299f46288094d413517c",
+    "tools/windows_launcher/app.manifest": "514aa767bceec532cd588d54a440ec736749273832d1c3252a32d49de4c19503",
+    "tools/windows_launcher/NOTICE.txt": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+    "tools/build_windows_launcher.py": "2c9c7e80fa46a276ecd5dcde2a938936f707618b665d4cc4a33c7a8e44c52d39",
+    "Install-PeakCutRU.ps1": "8230997cdcd3133e9cedda96d8b72901260fb2d6ad542e25ab67cf05c2d3261d",
+    "ru_common.ps1": "452bd790afb36115797b82aed3050aa0eef1b8399bf88512c7f8e1e4b54184d3",
+    "manifest.json": "eb3676b20d5d30651bd6284138ba646519a58040e67bbb535ea662ac5e64e942",
+    "peakcut-ru.patch": "f7b7587327f0c13f15f61ad40ed8479f810e52461cc222d92c7b7a9463ed3c47"
+  },
+  "checks": [
+    "Go core tests passed",
+    "Windows amd64 build succeeded",
+    "PE GUI headers verified",
+    "asInvoker manifest embedded"
+  ],
+  "limitation": "Native Windows execution, winget, UAC and shortcuts were not exercised on this Linux builder."
+}

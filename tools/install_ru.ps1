@@ -1,5 +1,5 @@
 ﻿param([string]$InstallPath = '', [string]$PackagePath = $PSScriptRoot,
-      [switch]$SkipBenchmark, [switch]$NoStart)
+      [switch]$SkipBenchmark, [switch]$NoStart, [string]$ResultPath = '')
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem) { throw 'Windows x64 is required.' }
 . (Join-Path $PSScriptRoot 'ru_common.ps1')
@@ -109,10 +109,13 @@ try {
     Remove-Item Env:PEAKCUT_DATA -ErrorAction SilentlyContinue
     $env:PEAKCUT_TOOLS_DIR = $toolsRoot
     $launch = Join-Path $InstallPath 'tools\start_ru.ps1'
-    $launchArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$launch,'-Setup')
+    $launchArgs = @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$launch,'-Setup')
     if ($SkipBenchmark) { $launchArgs += '-SkipBenchmark' }
     if ($NoStart) { $launchArgs += '-SetupOnly' }
     Write-Host "Preparing $InstallPath. No changes are pushed or published."
     & powershell @launchArgs
     if ($LASTEXITCODE -ne 0) { throw 'Setup stopped. Retry this installer or tools/start_ru.ps1 -Setup; no existing files were deleted.' }
+    if ($ResultPath) {
+        Write-PeakCutUtf8 $ResultPath (@{schema=1;root=$InstallPath;tools=$toolsRoot;repository=$repository;base_commit=$baseCommit} | ConvertTo-Json)
+    }
 } finally { Exit-PeakCutMutex $installationLock }
