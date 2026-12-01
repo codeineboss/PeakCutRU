@@ -4,7 +4,7 @@
 
 ## Скачать и установить на Windows
 
-**[Скачать PeakCutRU-Windows.zip](https://github.com/codeineboss/PeakCutRU/releases/download/v0.1.0-ru/PeakCutRU-Windows.zip)** · [Страница выпуска](https://github.com/codeineboss/PeakCutRU/releases/tag/v0.1.0-ru)
+**[Скачать PeakCutRU-Windows.zip](https://raw.githubusercontent.com/codeineboss/PeakCutRU/v0.1.0-ru/downloads/PeakCutRU-Windows.zip)** · [Страница выпуска](https://github.com/codeineboss/PeakCutRU/releases/tag/v0.1.0-ru)
 
 1. Скачайте архив и распакуйте **все файлы** в отдельную папку, например `Загрузки\PeakCutRU-Package`.
 2. В этой папке должны лежать `Install-PeakCutRU.ps1`, `ru_common.ps1`, `manifest.json` и `peakcut-ru.patch`.
@@ -24,6 +24,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File D:\PeakCutRU\tools\start_ru.
 ```
 
 Если установка выбрала C:, замените букву диска. Держите окно открытым во время записи.
+
+Архив также находится в папке [downloads](downloads); контрольная сумма лежит рядом.
 
 Вариант без готового архива: **Code → Download ZIP**, распакуйте и выполните тот же установщик из корня. В нём также лежат патч и манифест.
 
