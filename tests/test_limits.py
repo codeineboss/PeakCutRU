@@ -7,7 +7,7 @@ for k in ("PEAKCUT_MAX_LIVE_PER_USER", "PEAKCUT_MAX_JOBS_PER_USER", "PEAKCUT_MAX
     os.environ.pop(k, None)
 os.environ.update(DATABASE_URL="", PEAKCUT_MAX_LIVE="20")
 sys.path.insert(0, ".")
-from studio import auth, config, creators, ctx, db, live, load
+from studio import auth, config, creators, ctx, db, live, load, transcribe
 db.init()
 fails = []
 def check(n, got, want=True):
@@ -22,6 +22,7 @@ check("no cap on recordings, video length, recording length, storage, uploads or
 u, _ = auth._create("owner@example.com", "Owner", password_hash="x")
 started = []
 live.Session.start = lambda self: (live.SESSIONS.__setitem__(self.job["id"], self), started.append(self))
+transcribe.model_ready = lambda: True  # this test never records or transcribes: no downloaded model needed
 load.busy = lambda: False
 with ctx.as_user(u.id):
     cs = [creators.create({"name": f"Streamer {i}", "channel": f"https://www.twitch.tv/streamer{i}"}) for i in range(60)]

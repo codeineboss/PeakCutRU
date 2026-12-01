@@ -2,8 +2,6 @@
 import collections
 import json
 import re
-import socket
-import ssl
 import subprocess
 import threading
 import time
@@ -12,10 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from . import (adskip, alerts, auth, brain, capture, config, creators, ctx, facecam, games, hashtags, jobs, load, media,
-               render, transcribe, usage)
-
-# ":username!user@host PRIVMSG #channel :the message"
-_NICK = re.compile(r"(?m)^:([A-Za-z0-9_]{2,25})!")
+               render, transcribe, twitch_chat, usage)
 
 SESSIONS: dict = {}
 SEG_SEC = 6           # length of each buffer piece
@@ -26,6 +21,8 @@ QUIET_MAX = 600       # ...but only ask the AI when something happened, or at mo
 WINDOW = 240          # seconds of transcript shown to the AI per check
 CHAT_KEEP = 600       # seconds of chat names kept: only the last few minutes are ever read
 SR = 16000
+# A slow model may name one hand clip at a time; other hand clips use their transcript immediately.
+_MANUAL_AI = threading.Lock()
 
 
 class NotLive(Exception):
@@ -84,7 +81,9 @@ def resolve(url: str, height: int = 720) -> dict:
     """Ask yt-dlp for the stream's playable address (at most `height`). Raises NotLive if the channel is offline."""
     import yt_dlp
     opts = {"quiet": True, "no_warnings": True, "noplaylist": True, "logger": _Quiet(),
-            "format": f"b[height<={height}]/bv*[height<={height}]+ba/b"}
+            "format": f"b[height<={height}]/bv*[height<={height}]+ba/b", "socket_timeout": 20}
+    if config.env("SSL_CERT_FILE"):
+        opts["compat_opts"] = {"no-certifi"}
     if media.is_youtube(url) and media.youtube_paused():
         raise NotLive(media.YT_BLOCKED)
     try:
@@ -191,6 +190,8 @@ class Session:
         self.chat_kept = 0                   # the second this was last pruned at
         self.chat_total = 0
         self.chat_on = False
+        self.chat_transport = ""
+        self.chat_error = ""
         self.last_check = 0.0
         self.words_at_check = 0
         self.checks = 0
@@ -216,23 +217,21 @@ class Session:
         self.ai_busy = 0.0            # when the AI check now running was started, 0 when none is
 
     def _ask_ai(self, window=None, why=None):
-        """Ask the AI on its own thread, so a slow answer never stops the recording.
-
-        While the AI thinks, the speech keeps being written and a "clip that" still works. One check
-        runs at a time; if the running one is stuck far past its own timeout, a new one is let through.
-        """
-        now = time.time()
-        if self.ai_busy and now - self.ai_busy < config.LIVE_AI_TIMEOUT + 60:
-            return
+        """One check at a time; a slow answer never blocks recording or starts duplicate checks."""
+        with self.lock:
+            if self.user_stopped or self.finished or self.ai_busy:
+                return
+            self.ai_busy = time.time()
 
         def work():
             try:
                 self._ai_check(window, why)
             except Exception as e:  # noqa: BLE001
-                self.job["ai"]["last_error"] = str(e)[-200:]
+                if not self.user_stopped and not self.finished:
+                    self.job["ai"]["last_error"] = str(e)[-200:]
             finally:
-                self.ai_busy = 0.0
-        self.ai_busy = now
+                with self.lock:
+                    self.ai_busy = 0.0
         threading.Thread(target=ctx.bind(work), daemon=True, name="ai_check").start()
 
     def _find_facecam(self, src):
@@ -551,41 +550,24 @@ class Session:
 
     # ---------------------------------------------------------------- chat (Twitch only)
     def _chat(self, channel):
-        while not self.stop_flag.is_set() and not self.ended:
-            try:
-                raw = socket.create_connection(("irc.chat.twitch.tv", 6697), timeout=20)
-                s = ssl.create_default_context().wrap_socket(raw, server_hostname="irc.chat.twitch.tv")
-                s.sendall(f"NICK justinfan{int(time.time()) % 90000 + 10000}\r\nJOIN #{channel}\r\n".encode())
-                s.settimeout(30)
-                rest = b""
-                self.chat_on = True
-                while not self.stop_flag.is_set() and not self.ended:
-                    try:
-                        data = s.recv(8192)
-                    except socket.timeout:
-                        continue
-                    if not data:
-                        break
-                    *lines, rest = (rest + data).split(b"\r\n")
-                    for line in lines:
-                        if line.startswith(b"PING"):
-                            s.sendall(b"PONG :tmi.twitch.tv\r\n")
-                        elif b" PRIVMSG #" in line:
-                            with self.lock:
-                                second = int(self.samples / SR)
-                                self.chat[second] += 1
-                                self.chat_total += 1
-                                # how many different people, not how many messages: a wave of the same
-                                # emotes is not a crowd getting excited
-                                who = _NICK.findall(line.decode("utf-8", "replace"))
-                                if who:
-                                    self.chat_users.setdefault(second, set()).add(who[0].lower())
-                                    self.chat_kept = _trim_names(self.chat_users, second, self.chat_kept)
-                s.close()
-            except Exception:  # noqa: BLE001
-                pass
-            self.chat_on = False
-            self.stop_flag.wait(5)
+        def message(sender):
+            with self.lock:
+                if not self.samples or self.user_stopped or self.ended:
+                    return  # chat received before footage starts must not become a fake spike at second zero
+                second = int(self.samples / SR)
+                self.chat[second] += 1
+                self.chat_total += 1
+                self.chat_users.setdefault(second, set()).add(sender)
+                self.chat_kept = _trim_names(self.chat_users, second, self.chat_kept)
+
+        def state(connected, transport, error):
+            with self.lock:
+                self.chat_on, self.chat_transport, self.chat_error = connected, transport, error
+            ctx.bump(self.job.get("user"))
+
+        twitch_chat.run(channel, self.stop_flag, message, state,
+                        transport=config.env("PEAKCUT_TWITCH_CHAT_TRANSPORT", "auto").lower(),
+                        ended=lambda: self.ended)
 
     KICK_EVERY = 3            # seconds between reads of a Kick channel's recent messages
 
@@ -657,7 +639,7 @@ class Session:
         if not hurry or n > SR * 24:
             # cut at the quietest moment between 2.5 and 4.5 s, so no word is split; the rest waits for the next pass
             _, cut = next(transcribe._chunks(audio, 2.5, 4.5))
-        words = transcribe.transcribe(audio[:cut], lang=self.job.get("lang") or "en")
+        words = transcribe.transcribe(audio[:cut], lang=self.job.get("lang") or jobs.DEFAULTS["lang"])
         off = base / SR
         for w in words:
             w["s"], w["e"] = round(w["s"] + off, 2), round(w["e"] + off, 2)
@@ -717,7 +699,9 @@ class Session:
     def _ai_check(self, window=None, why=None):
         """Judge 1 reads only the words. If it finds a moment, judge 2 reads only the loudness and chat activity
         for the same stretch, without seeing the words. A clip is made when both say yes (or as set in Setup)."""
-        st = self.settings
+        if self.user_stopped or self.finished:
+            return
+        st = dict(self.settings)       # a settings change applies to the next check, never half of this one
         every = int(st.get("ai_every_min", 1)) or 1
         if window:                    # just the stretch around a jump, or around someone saying "clip"
             ws, now = max(0.0, window[0]), window[1]
@@ -750,6 +734,8 @@ class Session:
             return self._verdict(verdict, "AI error: " + str(e)[-80:])
         self.checks += 1
         self.tokens += tok
+        if self.user_stopped or self.finished:
+            return self._verdict(verdict, "Stopped: the pending AI answer was discarded")
         # a forced pick (no clip for a while) still has to be a real moment: decent, and with people talking in it
         talk = lambda c: sum(1 for w in win if c["start"] <= w["s"] <= c["end"])          # noqa: E731
         keep = [c for c in cands if c["score"] >= st["min_score"] or (must and c["score"] >= self.FORCED_MIN and talk(c) >= 20)]
@@ -772,6 +758,8 @@ class Session:
         except Exception as e:  # noqa: BLE001
             sig = []
             self.job["ai"]["last_error"] = str(e)[-200:]
+        if self.user_stopped or self.finished:
+            return self._verdict(verdict, "Stopped: the pending AI answer was discarded")
         added = 0
         for c in keep:
             match = [m for m in sig if m["end"] >= c["start"] - 10 and m["start"] <= c["end"] + 10 and m["score"] >= 50]
@@ -790,7 +778,8 @@ class Session:
                                                      st["decide_mode"] == "either" else "Forced: no clip for a while")
             c["judges"] = {"words": c["score"], "reaction": rs or None, "why": why}
             c["reason"] = f"{c['reason']} ({why.lower()}.)"
-            self._add_clip(c)
+            if self._add_clip(c) is False:
+                return self._verdict(verdict, "Stopped: the pending AI answer was discarded")
             self._verdict(verdict, "Clipped: " + why.lower())
             added += 1
             must = False
@@ -827,44 +816,90 @@ class Session:
                         self.manual.append({"start": max(0.0, t - 30), "end": t + 2, "why": f'Someone said "{p}"'})
 
     def _manual_step(self):
-        for req in [m for m in self.manual if m["end"] <= self.t_done or self.ended]:
-            text = " ".join(w["w"] for w in self.words if req["start"] <= w["s"] <= req["end"])
-            usage.set_context(self.job["creator"], self.job["title"] or "Live stream")
-            try:
-                c = brain.describe(text, self.job["title"], self.job["uploader"], game=self._game(),
-                                   timeout=config.LIVE_AI_TIMEOUT)
-            except Exception as e:  # noqa: BLE001
-                # Someone asked for this clip by hand. A slow or broken AI costs it its hook, not the clip.
-                self.job["ai"]["last_error"] = str(e)[-200:]
-                c = {"score": 0, "category": "other", "hook": "", "title": self.job["title"],
-                     "description": "", "hashtags": [], "highlight_words": []}
-            self.manual.remove(req)
-            c.update(start=round(req["start"], 2), end=round(min(req["end"], self.samples / SR), 2), score=0, asked=True)
-            if req.get("why"):
-                c["reason"] = req["why"]
+        # Queue the clip before asking for its title. Transcription and the video buffer must
+        # keep moving even when a local text model needs minutes to answer.
+        with self.lock:
+            ready = [m for m in self.manual if m["end"] <= self.t_done or self.ended]
+            for req in ready:
+                self.manual.remove(req)
+        for req in ready:
+            with self.lock:
+                said = " ".join(w["w"] for w in self.words if req["start"] <= w["s"] <= req["end"])
+            title = (" ".join(said.split()[:8]) + "…") if said else self.job["title"]
+            c = {"score": 0, "category": "other", "hook": "", "title": title[:100],
+                 "description": "", "hashtags": [], "highlight_words": [],
+                 "reason": req.get("why") or "Clipped by hand.",
+                 "start": round(req["start"], 2), "end": round(min(req["end"], self.samples / SR), 2), "asked": True}
             self._add_clip(c)
 
-    def _add_clip(self, c):
-        self.n += 1
-        c.update(id=f"clip{self.n:03d}", style=self.settings["style"], layout=self.settings["layout"],
-                 captions=self.job["options"].get("captions", True), status="queued", version=0, made_at=time.time())
-        if self.settings.get("look"):
-            c.update(look=self.settings["look"], template=self.settings.get("template", ""))
-        if self.job["options"].get("hook_text"):      # the person's own big text, in place of the AI's
-            c["hook"] = self.job["options"]["hook_text"]
-        if self.job["options"].get("description_text"):
-            c["description"], c["fixed_description"] = self.job["options"]["description_text"], True
-        else:
-            hashtags.apply(c, self.words, self.job.get("title", ""), self.job.get("uploader", ""), self._game())
+    def _name_manual(self, clip):
+        """Optional metadata, after the footage is safe. A slow model never delays rendering past the budget."""
+        if self.ai_busy or not _MANUAL_AI.acquire(blocking=False):
+            return
+        ready, answer = threading.Event(), []
+        timeout = max(0.0, min(config.LIVE_AI_TIMEOUT, float(config.env("PEAKCUT_MANUAL_AI_TIMEOUT", "15"))))
         with self.lock:
+            text = " ".join(w["w"] for w in self.words if clip["start"] <= w["s"] <= clip["end"])
+        if not timeout or len(text.split()) < 4:
+            _MANUAL_AI.release()
+            return
+
+        def describe():
+            try:
+                usage.set_context(self.job["creator"], self.job.get("title") or "Live stream")
+                answer.append(brain.describe(text, self.job.get("title") or "", self.job.get("uploader") or "",
+                                             game=self._game(), timeout=timeout))
+            except Exception:  # noqa: BLE001 - the saved transcript title is already usable
+                pass
+            finally:
+                ready.set()
+                _MANUAL_AI.release()
+
+        threading.Thread(target=ctx.bind(describe), daemon=True, name="manual_title").start()
+        if not ready.wait(timeout):
+            self.job["ai"]["last_error"] = "Hand clip metadata timed out; the clip uses its transcript title"
+            return
+        if not answer or not isinstance(answer[0], dict):
+            self.job["ai"]["last_error"] = "Hand clip metadata unavailable; the clip uses its transcript title"
+            return
+        metadata = answer[0]
+        for key in ("hook", "title", "description", "hashtags", "highlight_words", "category", "reason"):
+            if key in metadata:
+                clip[key] = metadata[key]
+        opts = self.job.get("options") or {}
+        if opts.get("hook_text"):
+            clip["hook"] = opts["hook_text"]
+        if opts.get("description_text"):
+            clip["description"], clip["fixed_description"] = opts["description_text"], True
+        if not clip.get("fixed_description"):
+            hashtags.apply(clip, self.words, self.job.get("title", ""), self.job.get("uploader", ""), self._game())
+
+    def _add_clip(self, c):
+        with self.lock:
+            if not c.get("asked") and (self.user_stopped or self.finished):
+                return False
+            self.n += 1
+            c.update(id=f"clip{self.n:03d}", style=self.settings["style"], layout=self.settings["layout"],
+                     captions=self.job["options"].get("captions", True), status="queued", version=0, made_at=time.time())
+            if self.settings.get("look"):
+                c.update(look=self.settings["look"], template=self.settings.get("template", ""))
+            if self.job["options"].get("hook_text"):      # the person's own big text, in place of the AI's
+                c["hook"] = self.job["options"]["hook_text"]
+            if self.job["options"].get("description_text"):
+                c["description"], c["fixed_description"] = self.job["options"]["description_text"], True
+            else:
+                hashtags.apply(c, self.words, self.job.get("title", ""), self.job.get("uploader", ""), self._game())
             self.job["clips"].append(c)
         jobs.save(self.job)
         jobs.submit_live(lambda: self._render(c))
+        return True
 
     def _render(self, clip):
         """Runs on the render worker: copy the needed buffer pieces, then make the clip."""
         if not self._cut(clip):
             return
+        if clip.get("asked") and not clip.get("version"):
+            self._name_manual(clip)
         # Only the gameplay layout uses a webcam, and only once the clip's own file is written: the
         # webcam is looked for in it, once per stream.
         if clip.get("layout") == "gameplay":
@@ -966,7 +1001,7 @@ class Session:
         try:
             wav = src.with_suffix(".wav")
             media.extract_audio(src, wav)
-            heard = transcribe.transcribe(media.load_audio(wav), lang=self.job.get("lang") or "en")
+            heard = transcribe.transcribe(media.load_audio(wav), lang=self.job.get("lang") or jobs.DEFAULTS["lang"])
             wav.unlink(missing_ok=True)
             with self.lock:
                 near = [w for w in self.words if guess - self.ALIGN_SPAN <= w["s"] <= guess + dur + self.ALIGN_SPAN]
@@ -990,12 +1025,15 @@ class Session:
         return guess
 
     def clip_last(self, seconds):
-        end = self.samples / SR
-        if self.seg_clock and self.seg_clock < end:
-            end = self.seg_clock        # the picture has not caught up with the sound: clip what was recorded
-        if end < 5:
-            raise ValueError("Nothing has been recorded yet.")
-        self.manual.append({"start": max(0.0, end - seconds), "end": end})
+        with self.lock:
+            if self.user_stopped or self.stop_flag.is_set() or self.finished:
+                raise ValueError("This recording has already stopped.")
+            end = self.samples / SR
+            if self.seg_clock and self.seg_clock < end:
+                end = self.seg_clock        # the picture has not caught up with the sound: clip what was recorded
+            if end < 5:
+                raise ValueError("Nothing has been recorded yet.")
+            self.manual.append({"start": max(0.0, end - seconds), "end": end})
 
     def _save_state(self):
         with self.lock:
@@ -1017,6 +1055,8 @@ class Session:
                 live={"elapsed": round(elapsed), "buffer_sec": round(self.segments[-1][2] - self.segments[0][1]) if self.segments else 0,
                       "lines": [l["text"] for l in lines], "level": [round(x) for x in self.db[-60:]],
                       "chat": [self.chat.get(t, 0) for t in range(max(0, sec - 60), sec)] if self.chat_on or self.chat_total else None,
+                      "chat_state": {"connected": self.chat_on, "transport": self.chat_transport,
+                                     "messages": self.chat_total, "error": self.chat_error},
                       "checks": self.checks, "skipped": self.skipped, "tokens": self.tokens, "words": len(self.words),
                       "rejected": self.rejected, "verdicts": list(reversed(self.verdicts)),
                       "every_min": int(self.settings.get("ai_every_min", 1)) or 1,
@@ -1166,7 +1206,7 @@ def recover(job):
 
 def _plain(word: str) -> str:
     """A word reduced to its letters and digits, in any alphabet (no Arabic vowel marks), for matching words up."""
-    return re.sub(r"[^\w']|_", "", transcribe.ARABIC_MARKS.sub("", word.lower()))
+    return re.sub(r"[^\w']|_", "", transcribe.ARABIC_MARKS.sub("", word.casefold().replace("ё", "е")))
 
 
 def attach(job) -> bool:
@@ -1265,6 +1305,8 @@ def start_session(creator: dict, url=None) -> dict:
     from . import fetch_model, tools
     lang = creator.get("lang") if fetch_model.known(creator.get("lang")) else fetch_model.DEFAULT
     if lang == fetch_model.DEFAULT and not transcribe.model_ready() and not transcribe.REMOTE:
+        if lang == "ru":
+            raise ValueError("Русская модель речи ещё не готова. Проверь загрузку в Настройки → Модели речи.")
         raise ValueError("Recording isn't possible on this server yet: its speech model is missing.")
     if not media.site_allowed(url):
         raise ValueError("Channel links must be from YouTube, Twitch or Kick.")

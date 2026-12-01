@@ -34,11 +34,12 @@ def has_hindi(text: str) -> bool:
     return bool(DEVANAGARI.search(text or ""))
 
 
-def needs_roman(text: str) -> bool:
+def needs_roman(text: str, *, keep_cyrillic=False) -> bool:
     """Is this in a script that captions should show in Roman letters instead (Hindi, Urdu, Arabic, Russian-style,
     Greek or Korean letters)?"""
     text = text or ""
-    return bool(DEVANAGARI.search(text) or OTHER_SCRIPT.search(text) or MORE_SCRIPTS.search(text))
+    scripts = OTHER_ROMAN_SCRIPTS if keep_cyrillic else MORE_SCRIPTS
+    return bool(DEVANAGARI.search(text) or OTHER_SCRIPT.search(text) or scripts.search(text))
 
 
 def drawable(text: str) -> bool:
@@ -47,6 +48,8 @@ def drawable(text: str) -> bool:
 
 
 # ---------------------------------------------------------------- Russian-style (Cyrillic), Greek and Korean letters
+CYRILLIC = re.compile(r"[Ѐ-ԯ]")
+OTHER_ROMAN_SCRIPTS = re.compile(r"[Ͱ-Ͽ가-힣]")
 MORE_SCRIPTS = re.compile(r"[\u0370-\u03FF\u0400-\u04FF\uAC00-\uD7A3]")
 _CYR = {"а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "yo", "ж": "zh", "з": "z", "и": "i", "й": "y",
         "к": "k", "л": "l", "м": "m", "н": "n", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f",
@@ -242,7 +245,7 @@ _HINDI_RUN = r"[ऀ-ॿ]+"
 _URDU_RUN = r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]+"
 
 
-def to_roman(text: str) -> str:
+def to_roman(text: str, *, keep_cyrillic=False) -> str:
     """Every Hindi and Urdu word in the text spelled in Roman letters. Anything else is left exactly as it is."""
     text = text or ""
     if DEVANAGARI.search(text):
@@ -250,6 +253,9 @@ def to_roman(text: str) -> str:
     if OTHER_SCRIPT.search(text):
         text = text.replace("،", ",").replace("؟", "?").replace("۔", ".")
         text = re.sub(_URDU_RUN, lambda m: _urdu_word(m.group(0)), text)
+    if keep_cyrillic and CYRILLIC.search(text):
+        return "".join(part if CYRILLIC.match(part) else to_roman(part)
+                       for part in re.split(f"({CYRILLIC.pattern}+)", unicodedata_nfc(text)))
     if MORE_SCRIPTS.search(text):
         import unicodedata
         text = "".join(unicodedata.normalize("NFD", ch) if "\u0370" <= ch <= "\u04FF" or "\u1F00" <= ch <= "\u1FFF" else ch for ch in text)

@@ -25,7 +25,9 @@ HOOK = {"font": "Poppins ExtraBold", "size": 96, "ink": "14100E", "box": "FFFFFF
 # Urdu and Hindi in their own script: drawn with these whatever the style's font (its letters are Latin only), a
 # whole line at a time so the caption engine joins the letters and runs Urdu right to left
 SCRIPT_FONTS = {"ur": ("Noto Nastaliq Urdu", "NotoNastaliqUrdu-Bold.ttf", 1.3), "hi": ("Noto Sans Devanagari", "NotoSansDevanagari-Bold.ttf", 1.05)}
-FONT_FILES = {**templates.FONTS, **{n: f for n, f, _ in SCRIPT_FONTS.values()}}
+CYRILLIC_FONT = "Noto Sans Bold"
+FONT_FILES = {**templates.FONTS, **{n: f for n, f, _ in SCRIPT_FONTS.values()},
+              CYRILLIC_FONT: "NotoSans-Bold.ttf"}
 CAP_MAX_W = 960   # captions never run wider than this, whatever is said
 
 
@@ -360,6 +362,10 @@ def build_ass(words, start, end, hook, style_name, highlight, hook_y, cap_y, not
         # the heading keeps its own font and design: the script's font only when the heading itself is written in it
         if _in_script(hook, script):
             hook_look = dict(hook_look or templates.clean_look({})["hook"], font=name, upper=False)
+    if script == "ru":
+        st["font"] = CYRILLIC_FONT
+    if roman.CYRILLIC.search(hook or ""):
+        hook_look = dict(hook_look or templates.clean_look({})["hook"], font=CYRILLIC_FONT)
     words = [dict(w, s=w["s"] - CAPTION_LEAD, e=w["e"] - CAPTION_LEAD) for w in words]
     strong = {_key(h) for h in highlight if _key(h)}
     head = f"""[Script Info]
@@ -442,7 +448,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         for x in g:
             t = re.sub(r"[.,;:]+$", "", x["w"])
             texts.append(t.upper() if st["upper"] else t)
-        if not all(roman.drawable(t) for t in texts):
+        if not all(roman.drawable(roman.CYRILLIC.sub("", t) if script == "ru" else t) for t in texts):
             # A script the caption font cannot draw (Japanese, Thai, Chinese...): its words cannot be measured, so
             # they are not placed one by one. The line is drawn whole and centred, in a font the system has for it.
             line = " ".join(texts)

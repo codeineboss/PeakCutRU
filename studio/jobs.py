@@ -110,7 +110,7 @@ on_clip_ready: list = []   # callbacks (job, clip), run once when a clip first f
 
 DEFAULTS = {"max_clips": 6, "min_len": 15, "max_len": 60, "style": "bounce", "layout": "blur", "quality": 720,
             "range_start": None, "range_end": None, "captions": True, "hook_text": "", "description_text": "",
-            "lang": "en",        # lang: the language spoken
+            "lang": fetch_model.DEFAULT,        # lang: the language spoken
             "template": "", "cap_lang": ""}   # cap_lang: the captions' language ("" is the language spoken)
 
 
@@ -773,10 +773,15 @@ def render_one(job, clip, words):
                 clip["hook"] = render.split_hook(clip["hook"])[0]
         heard = clip.get("heard")
         caps = shows(job, clip)[0] and clip.get("captions", True)     # the style shows captions, and they are not turned off
-        local = dict(clip, start=clip["start"] - off, end=clip["end"] - off, hook=roman.to_roman(clip.get("hook") or ""))
-        span = [round(clip["start"], 2), round(clip["end"], 2), "en2"]      # "en2": captions made always-English
+        local = dict(clip, start=clip["start"] - off, end=clip["end"] - off, hook=roman.to_roman(clip.get("hook") or "", keep_cyrillic=True))
+        spoken = ((heard or {}).get("lang") or job.get("lang") or _speech(job)).lower().split("-")[0]
+        span = [round(clip["start"], 2), round(clip["end"], 2), "ru1" if spoken == "ru" else "en2"]
         if not caps:                           # a style without captions: no words, and no AI call for them
             raw = []
+        elif spoken == "ru" and ai.provider() == "ollama":
+            # The local Russian ASR already gives timed Cyrillic words. Rewriting them twice with
+            # a small text model delays live clips and can change the words or translate them.
+            raw = [w for w in words if clip["start"] - 1 <= w["s"] <= clip["end"] + 1]
         elif heard and heard["a"] - 0.5 <= clip["start"] and clip["end"] <= heard["b"] + 0.5:
             raw = [w for w in heard["words"] if clip["start"] - 0.3 <= w["s"] < clip["end"]]   # what the AI heard
             if heard.get("raw") and raw:       # heard while the captions were off: proofread now, once
@@ -791,13 +796,13 @@ def render_one(job, clip, words):
                 except Exception:  # noqa: BLE001 - the words as heard
                     pass
         elif clip.get("fixed_for") == span and clip.get("fixed_words") and not any(
-                roman.needs_roman(w.get("w", "")) for w in clip["fixed_words"]):
+                roman.needs_roman(w.get("w", ""), keep_cyrillic=spoken == "ru") for w in clip["fixed_words"]):
             raw = clip["fixed_words"]          # already tidied for this exact span: no second AI call
         else:                                  # the AI couldn't listen, or the clip was moved past what it heard
             raw = [w for w in words if clip["start"] - 1 <= w["s"] <= clip["end"] + 1]
             try:
                 usage.set_context(job.get("creator"), job.get("title") or "")
-                raw = brain.english_captions(raw, job.get("lang") or "", job.get("title") or "",
+                raw = brain.english_captions(raw, spoken, job.get("title") or "",
                                              youtube_english=lambda: _english_part(job, clip))
                 try:                       # then read as one passage and proofread, each word on its own moment
                     talk = " ".join(w["w"] for w in words if clip["start"] - 150 <= w["s"] < clip["start"])
@@ -811,7 +816,6 @@ def render_one(job, clip, words):
         # each line on the moment its original line is said. Done once per span and language.
         who0 = creators.get(job["creator"]) if job.get("creator") else None
         tl = ((who0 or {}).get("cap_lang") if job.get("kind") == "live" else (job.get("options") or {}).get("cap_lang")) or ""
-        spoken = ((heard or {}).get("lang") or job.get("lang") or "").split("-")[0]
         # Hindi or Urdu speech already comes out in Roman letters (Hinglish): nothing to do for Hinglish, and the
         # words are written again in their own script for Urdu or Hindi
         if tl and raw and not (tl == "rom" and spoken in ("hi", "ur")) and (spoken != tl or tl in ("hi", "ur")):
@@ -828,6 +832,8 @@ def render_one(job, clip, words):
         # the last word on it: whatever was said, nothing is drawn in Hindi or Urdu script
         # (Urdu or Hindi asked for in their own script: drawn in it; any other language: never Hindi or Urdu script)
         script = tl if tl in ("hi", "ur") and raw and clip.get("trans_for") == span + [tl] else ""
+        if not script and any(roman.CYRILLIC.search(w["w"]) for w in raw):
+            script = "ru"
         local.update(script=script, cap_lang=tl)
         near = [dict(w, s=w["s"] - off, e=w["e"] - off) for w in (raw if script or not raw else roman.words(raw))]
         who = creators.get(job["creator"]) if job.get("creator") else None
@@ -848,7 +854,7 @@ def render_one(job, clip, words):
             clip.setdefault("made_at", time.time())
             creators.log(job["creator"], f"Clip ready (score {clip['score']}): {clip['title'] or clip['hook']}")
             save(job)
-            for fn in on_clip_ready:
+            for fn in (*on_clip_ready, _notify_live_clip):
                 try:
                     fn(job, clip)
                 except Exception:  # noqa: BLE001
@@ -857,6 +863,15 @@ def render_one(job, clip, words):
         clip.update(status="error", error=safe.friendly(e, 400))
         creators.log(job["creator"], f"Clip failed: {safe.friendly(e, 200)}")
     save(job)
+
+
+def _notify_live_clip(job, clip):
+    if config.LIVE_CLIP_ALERTS and job.get("kind") == "live":
+        from . import alerts
+        hours, remainder = divmod(max(0, int(clip["start"])), 3600)
+        minutes, seconds = divmod(remainder, 60)
+        title = clip.get("title") or clip.get("hook") or job.get("title") or "Эфир"
+        alerts.notify(f"Клип готов · {hours:02d}:{minutes:02d}:{seconds:02d} от начала записи\n{title}")
 
 
 CLIP_MINUTES = float(config.env("PEAKCUT_CLIP_MINUTES", "15"))     # the longest one clip may take to make
@@ -1221,7 +1236,7 @@ def _run_job(job):
     speech = o.get("lang") if fetch_model.known(o.get("lang")) else fetch_model.DEFAULT   # the language spoken
     if not forcing:
         if speech == fetch_model.DEFAULT and not transcribe.model_ready() and not transcribe.REMOTE:
-            _set(job, stage="Getting the speech model (one time, about 480 MB)")
+            _set(job, stage=f"Getting the speech model (one time, about {fetch_model.MODELS[speech][3]} MB)")
             fetch_model.ensure()
             _set(job, stage="Getting the audio")
         could_borrow = src["type"] == "url" and config.YT_TRANSCRIPT and media.is_youtube(src["url"])

@@ -21,6 +21,8 @@ def _load_dotenv():
 
 _load_dotenv()
 env = os.environ.get
+RUSSIAN_PROFILE = env("PEAKCUT_PROFILE", "").lower() == "ru"
+LIVE_CLIP_ALERTS = env("PEAKCUT_LIVE_CLIP_ALERTS", "1" if RUSSIAN_PROFILE else "0") == "1"
 
 
 _kept: dict = {}
@@ -218,8 +220,8 @@ ALLOWED_SITES = tuple(s.strip().lower() for s in env(
 
 # ---------------------------------------------------------------- AI (bring your own key: see studio/ai.py)
 # These are the starting values. Whatever is saved from the dashboard (the AI page) is used instead.
-AI_PROVIDER = env("PEAKCUT_AI_PROVIDER", "gemini").strip().lower()            # gemini, openai, xai, groq, openrouter, anthropic, ollama, custom
-AI_MODELS = [m.strip() for m in env("PEAKCUT_AI_MODELS", "").split(",") if m.strip()]   # tried in this order
+AI_PROVIDER = env("PEAKCUT_AI_PROVIDER", "ollama" if RUSSIAN_PROFILE else "gemini").strip().lower()            # gemini, openai, xai, groq, openrouter, anthropic, ollama, custom
+AI_MODELS = [m.strip() for m in env("PEAKCUT_AI_MODELS", "gemma3:4b" if RUSSIAN_PROFILE and AI_PROVIDER == "ollama" else "").split(",") if m.strip()]   # tried in this order
 AI_BASE_URL = env("PEAKCUT_AI_BASE_URL", "").rstrip("/")                      # only for "custom", or to override a provider's address
 # Listening: once a clip is decided, the AI hears just that stretch of audio to set the exact cut and write the
 # captions. Only with Gemini (the others can't take audio); with any other provider it is skipped. 0 turns it off.

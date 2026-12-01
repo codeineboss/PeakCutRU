@@ -8,7 +8,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import config, ctx, templates
+from . import config, ctx, fetch_model, templates
 
 
 def _root() -> Path:
@@ -20,10 +20,10 @@ DEFAULTS = {"name": "", "channel": "", "style": "bounce", "layout": "blur", "cap
             "max_clips": 6, "min_score": 80, "auto_watch": False, "buffer_min": 20, "live_per_hour": 4, "ai_every_min": 3, "ai_only_on_spike": True, "auto_jump_pct": 60,
             "decide_mode": "both", "must_clip_min": 0, "min_gap_min": 2,
             "game": "", "hook_text": "", "description_text": "",
-            "trigger_words": "clip that, clip it",
+            "trigger_words": "сделайте клип, клипните" if config.RUSSIAN_PROFILE else "clip that, clip it",
             "autopost": False, "accounts": [], "post_min_score": 75, "post_gap_min": 45, "daily_cap": 6,
             "privacy": "public", "post_footer": "", "rate_per_1k": 0.0, "channels": {},
-            "lang": "en",    # the language this creator speaks: picks the speech model, for live recordings too
+            "lang": fetch_model.DEFAULT,    # the language this creator speaks: picks the speech model, for live recordings too
             # `campaigns` is every campaign this creator is clipped for (add_campaign and friends below). Each has
             # its own logo, small text, hashtags and colour. `campaign_use` is the one new videos and recordings
             # belong to ("" for none); its name, link and pay are also kept in campaign_name, campaign_url, rate_per_1k.
@@ -473,8 +473,7 @@ def _clean(data: dict) -> dict:
         elif k == "privacy":
             v = v if v in ("public", "unlisted", "private") else "public"
         elif k == "lang":
-            from . import fetch_model
-            v = v if fetch_model.known(v) else "en"
+            v = v if fetch_model.known(v) else fetch_model.DEFAULT
         elif k in ("campaigns", "campaign_name", "campaign_url"):
             continue                    # only add_campaign and friends change the campaigns
         elif k == "campaign_use":

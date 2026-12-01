@@ -47,7 +47,7 @@ PROVIDERS = {
     "moonshot": ("Moonshot (Kimi)", "https://api.moonshot.ai/v1", "openai", "https://platform.moonshot.ai/console/api-keys", ""),
     "qwen": ("Qwen (Alibaba)", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", "openai", "https://bailian.console.alibabacloud.com", "qwen-plus"),
     "lmstudio": ("LM Studio (on this machine)", "http://127.0.0.1:1234/v1", "openai", "https://lmstudio.ai", ""),
-    "ollama": ("Ollama (on this machine)", "http://127.0.0.1:11434/v1", "openai", "https://ollama.com", "llama3.1"),
+    "ollama": ("Ollama (on this machine)", "http://127.0.0.1:11434/v1", "openai", "https://ollama.com", "gemma3:4b" if config.RUSSIAN_PROFILE else "llama3.1"),
     "custom": ("Custom (OpenAI-compatible)", "", "openai", "", ""),
 }
 ALIASES = {"google": "gemini", "grok": "xai", "claude": "anthropic", "local": "ollama"}
@@ -694,8 +694,14 @@ def _openai(model, prompt, schema, timeout=None, temperature=0.4, images=None):
         content = [{"type": "text", "text": content}] + [
             {"type": "image_url", "image_url": {"url": f"data:{typ};base64," + base64.b64encode(raw).decode()}} for raw, typ in images]
     body = {"model": model, "messages": [{"role": "user", "content": content}], "stream": False}
+    if provider() == "ollama":
+        body["max_tokens"] = max(128, min(4096, int(config.env("PEAKCUT_AI_MAX_TOKENS", "1536"))))
     # Most services accept these two extras; a few models refuse one of them, so they are dropped on a refusal.
     extras = [{"temperature": temperature, "response_format": {"type": "json_object"}}, {"response_format": {"type": "json_object"}}, {}]
+    if provider() == "ollama":
+        wrapped_schema = {"type": "object", "properties": {"items": _json_schema(schema)}, "required": ["items"]}
+        extras.insert(0, {"temperature": temperature, "response_format": {
+            "type": "json_schema", "json_schema": {"name": "peakcut", "schema": wrapped_schema}}})
     r = None
     for extra in extras:
         r = httpx.post(f"{base_url()}/chat/completions", json={**body, **extra}, headers=headers, timeout=timeout or 180)

@@ -772,7 +772,8 @@ def status(request: Request):
 def _speech_brief() -> dict:
     """Which spoken languages can be transcribed here: for the language choice when adding a video."""
     from . import fetch_model
-    return {k: {"label": m[0], "size_mb": m[3], "state": fetch_model.status(k)} for k, m in fetch_model.MODELS.items()}
+    return {k: {"label": m[0], "size_mb": m[3], "state": fetch_model.status(k), "default": k == fetch_model.DEFAULT}
+            for k, m in fetch_model.MODELS.items()}
 
 
 def _ask_rating() -> bool:
@@ -2507,10 +2508,28 @@ def test_alert():
         auth_problem = str(e)
     if auth_problem:
         raise HTTPException(429, auth_problem)
-    problems = alerts.send("PeakCut: test message. Alerts are working.")
+    problems = alerts.send("PeakCut: тестовое сообщение. Уведомления работают." if config.RUSSIAN_PROFILE
+                           else "PeakCut: test message. Alerts are working.")
     if problems:
         raise HTTPException(400, "; ".join(problems))
     return {"ok": True}
+
+
+@app.get("/api/alerts/status")
+def alert_status():
+    return alerts.status()
+
+
+@app.post("/api/alerts/telegram/test")
+def test_telegram_alert():
+    _throttle("telegram-test:" + ctx.uid(), 10, 600)
+    try:
+        problems = alerts.send_telegram_test()
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    if problems:
+        raise HTTPException(400, "; ".join(problems))
+    return {"ok": True, "delivery": alerts.status()["telegram"]}
 
 
 # ================================================================ admin (only accounts marked as admin in the database)

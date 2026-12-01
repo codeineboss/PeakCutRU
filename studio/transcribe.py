@@ -169,7 +169,7 @@ def _load_sherpa():
 
 def _new(lang: str = fetch_model.DEFAULT):
     sherpa_onnx = _sherpa()
-    # English is downloaded here, once, if it was never fetched. Other languages are only ever downloaded when
+    # The default model downloads here if it was never fetched. Other languages only download when
     # someone asks for them; here we only wait for a download already running.
     fetch_model.ensure(lang, start=lang == fetch_model.DEFAULT)
     d = fetch_model.folder(lang)
@@ -180,7 +180,7 @@ def _new(lang: str = fetch_model.DEFAULT):
         sample_rate=16000,
         feature_dim=80,
         decoding_method="greedy_search",
-        model_type="nemo_transducer",
+        model_type="" if lang == "ru" else "nemo_transducer",
         provider=PROVIDER,
     )
 

@@ -90,11 +90,12 @@ s.words = [{"w": "hello", "s": 0.5, "e": 0.9, "p": 0}]
 s.t_done, s.samples = 10.0, 10 * 16000
 s._add_clip = added.append
 s.manual.append({"start": 0.0, "end": 2.0})
-with patch.object(brain, "describe", side_effect=RuntimeError("The AI did not answer")):
+with patch.object(brain, "describe", side_effect=RuntimeError("The AI did not answer")) as describe:
     s._manual_step()
+    check("a hand clip does not wait for AI metadata", describe.call_count, 0)
 check("a hand-picked clip is made when the AI fails", len(added), 1)
 check("it is made without a hook rather than not at all", added and added[0]["hook"], "")
-check("the failure is remembered", "AI did not answer" in (s.job["ai"]["last_error"] or ""), True)
+check("the saved transcript supplies a fallback title", added and added[0]["title"].startswith("hello"), True)
 
 # ---- an eight-hour stream must not keep a name for every second of it
 users, kept = {}, 0

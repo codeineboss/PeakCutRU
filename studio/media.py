@@ -133,10 +133,13 @@ class _Quiet:
 
 def _ydl(opts):
     import yt_dlp
+    # Corporate and managed computers can supply their trusted CA bundle through SSL_CERT_FILE.
+    # Keep certificate verification on, and use that system bundle when explicitly requested.
+    trust = {"compat_opts": {"no-certifi"}} if config.env("SSL_CERT_FILE") else {}
     # a channel or playlist link is answered as "a list" straight away, never walked video by video
     return yt_dlp.YoutubeDL({"noplaylist": True, "quiet": True, "no_warnings": True, "logger": _Quiet(),
                              "extract_flat": "in_playlist", "playlistend": 1, "socket_timeout": 20,
-                             "concurrent_fragment_downloads": 4, **opts})
+                             "concurrent_fragment_downloads": 4, **trust, **opts})
 
 
 def _video_format(height):

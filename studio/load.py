@@ -8,6 +8,7 @@ import shutil
 import sys
 import threading
 import time
+from pathlib import Path
 
 from . import config
 
@@ -20,6 +21,45 @@ _force = None            # tests only: pretend the server is busy (True) or free
 _started = False
 _lock = threading.Lock()
 _mach = None             # macOS: libSystem and this machine's Mach host port, looked up once
+_CGROUP_ROOT = Path("/sys/fs/cgroup")
+
+
+def _cgroup_dirs():
+    """The current cgroup and its parents, when Linux exposes the unified hierarchy."""
+    if not sys.platform.startswith("linux"):
+        return []
+    try:
+        rows = Path("/proc/self/cgroup").read_text(encoding="ascii").splitlines()
+        relative = next(row.split(":", 2)[2] for row in rows if row.startswith("0::"))
+        parts = Path(relative).parts
+        if ".." in parts:
+            return []
+        current = _CGROUP_ROOT / relative.lstrip("/")
+        return [current, *[p for p in current.parents if p == _CGROUP_ROOT or _CGROUP_ROOT in p.parents]]
+    except (OSError, ValueError, StopIteration):
+        return []
+
+
+def _container_cpu_times():
+    """CPU use as a fraction of the cores this container can actually use."""
+    folders = _cgroup_dirs()
+    if not folders:
+        return None
+    try:
+        stat = dict(line.split() for line in (folders[0] / "cpu.stat").read_text().splitlines())
+        cores = float(len(os.sched_getaffinity(0))) if hasattr(os, "sched_getaffinity") else float(os.cpu_count() or 1)
+        for folder in folders:
+            try:
+                quota, period = (folder / "cpu.max").read_text().split()
+                if quota != "max" and int(period) > 0:
+                    cores = min(cores, int(quota) / int(period))
+            except (OSError, ValueError):
+                continue
+        if cores <= 0:
+            return None
+        return int(stat["usage_usec"]), time.monotonic() * 1_000_000 * cores
+    except (OSError, ValueError, KeyError):
+        return None
 
 
 def _mach_numbers(flavor: int, words: int, call: str):
@@ -57,6 +97,9 @@ def _cpu_times():
         c = _mach_numbers(3, 4, "host_statistics")
         total = c[0] + c[1] + c[2] + c[3]
         return total - c[2], total
+    limited = _container_cpu_times()
+    if limited is not None:
+        return limited
     with open("/proc/stat", encoding="ascii") as f:
         v = [int(x) for x in f.readline().split()[1:9]]
     return sum(v) - v[3] - v[4], sum(v)                                    # everything except idle and waiting on disk
@@ -79,11 +122,27 @@ def _ram_free_gb() -> float:
         # what can be handed out without swapping: the same thing Linux means by MemAvailable.
         v = _mach_numbers(4, 38, "host_statistics64")
         return (v[0] + v[2]) * os.sysconf("SC_PAGESIZE") / 1e9
+    available = 99.0
     with open("/proc/meminfo", encoding="ascii") as f:
         for line in f:
             if line.startswith("MemAvailable:"):
-                return int(line.split()[1]) / 1e6
-    return 99.0
+                available = int(line.split()[1]) / 1e6
+                break
+    for folder in _cgroup_dirs():
+        try:
+            limit = (folder / "memory.max").read_text().strip()
+            if limit == "max":
+                continue
+            used = int((folder / "memory.current").read_text())
+            try:
+                stats = dict(line.split() for line in (folder / "memory.stat").read_text().splitlines())
+                reclaimable = int(stats.get("inactive_file", 0))
+            except (OSError, ValueError):
+                reclaimable = 0
+            available = min(available, max(0, int(limit) - used + reclaimable) / 1e9)
+        except (OSError, ValueError):
+            continue
+    return available
 
 
 def _watch():
@@ -100,7 +159,7 @@ def _watch():
                 last = now
                 if total > 0:
                     # smoothed over a few seconds, so one short spike neither holds people up nor lets too much in
-                    _state["cpu"] = 0.55 * _state["cpu"] + 0.45 * (100.0 * used / total)
+                    _state["cpu"] = 0.55 * _state["cpu"] + 0.45 * max(0.0, min(100.0, 100.0 * used / total))
             except Exception:  # noqa: BLE001
                 pass
         try:
