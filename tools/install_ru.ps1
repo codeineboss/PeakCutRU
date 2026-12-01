@@ -1,5 +1,5 @@
 ﻿param([string]$InstallPath = '', [string]$PackagePath = $PSScriptRoot,
-      [switch]$SkipBenchmark, [switch]$NoStart, [string]$ResultPath = '')
+      [switch]$SkipBenchmark, [switch]$NoStart, [switch]$UpdateOnly, [string]$ResultPath = '')
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem) { throw 'Windows x64 is required.' }
 . (Join-Path $PSScriptRoot 'ru_common.ps1')
@@ -15,14 +15,36 @@ $previousPatch = Join-Path $PackagePath 'previous-ru.patch'
 $upgradePatch = Join-Path $PackagePath 'upgrade-ru.patch'
 $previousV012 = Join-Path $PackagePath 'previous-v012-ru.patch'
 $upgradeV012 = Join-Path $PackagePath 'upgrade-v012-ru.patch'
-$previousPatches = @($previousPatch,$previousV012)
-$upgradePatches = @($upgradePatch,$upgradeV012)
+$previousV013 = Join-Path $PackagePath 'previous-v013-ru.patch'
+$upgradeV013 = Join-Path $PackagePath 'upgrade-v013-ru.patch'
+$previousPatches = @($previousPatch,$previousV012,$previousV013)
+$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013)
 foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256),
-    @($previousV012,$manifest.previous_v012_sha256),@($upgradeV012,$manifest.upgrade_v012_sha256))) {
+    @($previousV012,$manifest.previous_v012_sha256),@($upgradeV012,$manifest.upgrade_v012_sha256),
+    @($previousV013,$manifest.previous_v013_sha256),@($upgradeV013,$manifest.upgrade_v013_sha256))) {
     if (-not (Test-Path -LiteralPath $entry[0] -PathType Leaf) -or
         (Get-FileHash -Algorithm SHA256 -LiteralPath $entry[0]).Hash.ToLowerInvariant() -ne $entry[1]) {
         throw 'Upgrade package checksum mismatch. Existing projects were retained.'
     }
+}
+# A completed 0.1.3 installation needs only static UI and launcher files. No process is stopped.
+if ($UpdateOnly) {
+    if (-not $InstallPath) { throw 'UI update requires the existing installation path.' }
+    $InstallPath = [IO.Path]::GetFullPath($InstallPath).TrimEnd('\')
+    $marker = Read-PeakCutJson ($InstallPath + '.install.json')
+    if (-not (Test-PeakCutInstallMarker $marker $InstallPath $repository $baseCommit)) { throw 'UI update requires an owned installation.' }
+    Add-PeakCutToolPaths ([string]$marker.tools)
+    $git = (Get-Command git -ErrorAction Stop).Source
+    $installationLock = Enter-PeakCutMutex $InstallPath 'installation'
+    try {
+        $oldCheck = Invoke-PeakCutGit $git @('-C',$InstallPath,'apply','--reverse','--check',$previousV013)
+        $newCheck = Invoke-PeakCutGit $git @('-C',$InstallPath,'apply','--reverse','--check',$patchFile)
+        if ($oldCheck.Code -ne 0 -and $newCheck.Code -ne 0) { throw 'This installation needs full setup. UI update did not change it.' }
+        Initialize-PeakCutCheckout $git $InstallPath $repository $baseCommit $patchFile $previousPatches $upgradePatches | Out-Null
+        if ($ResultPath) { Write-PeakCutUtf8 $ResultPath ($marker | ConvertTo-Json) }
+        Write-Host 'Russian interface updated. Recordings and model processes were retained. Reload the browser page.'
+    } finally { Exit-PeakCutMutex $installationLock }
+    return
 }
 $os = Get-CimInstance Win32_OperatingSystem
 if ([int]$os.BuildNumber -lt 19045) { throw 'Ollama requires Windows 10 22H2 (build 19045) or newer.' }

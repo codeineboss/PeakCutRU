@@ -433,8 +433,12 @@ func flow(repair bool) {
 	ui.logPath = logPath
 	ui.Unlock()
 	m, readyErr := readInstallation(filepath.Join(base, "ready.json"))
+	uiOnly := readyErr == nil && matchingMarker(m) && canUpdateUI(m, repair)
 	if readyErr != nil || !matchingMarker(m) || m.Payload != payloadSHA || repair {
 		update("Первый запуск: проверка компьютера и установка зависимостей. Модели загрузятся автоматически; это может занять несколько минут.")
+		if uiOnly {
+			update("Обновляю русский интерфейс. Записи, клипы и модели сохраняются; работающая запись продолжится.")
+		}
 		dir, err := os.MkdirTemp(base, "package-")
 		if err != nil {
 			fail(err)
@@ -450,7 +454,11 @@ func flow(repair bool) {
 			fail(err)
 			return
 		}
-		if err = waitCommand(logPath, runner, "-Installer", filepath.Join(dir, "Install-PeakCutRU.ps1"), "-ResultFile", result); err != nil {
+		args := []string{"-Installer", filepath.Join(dir, "Install-PeakCutRU.ps1"), "-ResultFile", result}
+		if uiOnly {
+			args = append(args, "-InstallRoot", m.Root, "-UpdateOnly")
+		}
+		if err = waitCommand(logPath, append([]string{runner}, args...)...); err != nil {
 			fail(err)
 			return
 		}

@@ -22,7 +22,7 @@ func makePayload(t *testing.T, extra string, duplicate bool, validManifest bool)
 	if !validManifest {
 		hash = "wrong"
 	}
-	manifest, _ := json.Marshal(map[string]string{"repository": repository, "base_commit": baseCommit, "patch_sha256": hash, "previous_patch_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_patch_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "previous_v012_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_v012_sha256": fmt.Sprintf("%x", sha256.Sum256(nil))})
+	manifest, _ := json.Marshal(map[string]string{"repository": repository, "base_commit": baseCommit, "patch_sha256": hash, "previous_patch_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_patch_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "previous_v012_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_v012_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "previous_v013_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_v013_sha256": fmt.Sprintf("%x", sha256.Sum256(nil))})
 	files := map[string][]byte{"Install-PeakCutRU.ps1": []byte("param()\r\n"), "ru_common.ps1": []byte("# helper\n"), "manifest.json": manifest, "peakcut-ru.patch": patch}
 	for _, name := range required {
 		f, err := w.Create(name)
@@ -131,5 +131,16 @@ func TestRealDistributionPayload(t *testing.T) {
 	}
 	if !bytes.Contains(installer, []byte("$ResultPath")) || !bytes.Contains(installer, []byte("-NonInteractive")) {
 		t.Fatal("wrong installer was embedded")
+	}
+}
+
+func TestUIUpgradeRequiresCompletedCompatibleRelease(t *testing.T) {
+	m := installation{Schema: 1, Root: `D:\PeakCutRU`, Tools: `D:\PeakCutRU-Tools-12ab34ef`, Repository: repository, Base: baseCommit, Payload: "50a1a65ba1ef8a3e27be9086a277fe977e9480a19f3c3caf2e2209fc0498828f"}
+	if !canUpdateUI(m, false) || canUpdateUI(m, true) {
+		t.Fatal("completed compatible release upgrade")
+	}
+	m.Payload = "older-or-incomplete"
+	if canUpdateUI(m, false) {
+		t.Fatal("incompatible release accepted")
 	}
 }
