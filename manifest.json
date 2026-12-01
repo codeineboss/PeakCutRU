@@ -2,12 +2,14 @@
   "repository": "https://github.com/haziqahmedqasmi/PeakCut.git",
   "base_commit": "9bfd8818ed2399b580c5a0d499a5288d94afe7b9",
   "branch": "peakcut-ru",
-  "patch_sha256": "52cd44336c4b44571c12f6d548ea08cd6f4342fca7cc4b9a991beeb838bbea07",
+  "patch_sha256": "6d4aede7a2f92bc649bb70e8484432dfeb13834d0c51ff939c07e7ccf4af8033",
   "selected_model": "gemma3:4b",
   "previous_patch_sha256": "f7b7587327f0c13f15f61ad40ed8479f810e52461cc222d92c7b7a9463ed3c47",
-  "upgrade_patch_sha256": "e6bd11e4329aae1b2778f10b2f31bbb9a76eac11138cdec544d2e75ca08c8ba6",
+  "upgrade_patch_sha256": "e37295dcabb6387445a77e496832150d27311278bf1448714716bf8dd617d0af",
   "previous_v012_sha256": "86bd930fb32af7e7b9fea004ee608ca94920ec5b9f07a23fa399ef1bfcf20d5b",
-  "upgrade_v012_sha256": "ad1dacbdfc597135ee50fc1190d737068e436de10e98dff183dc25fc6cbf4870",
+  "upgrade_v012_sha256": "30f4c4e418f32b20072a3ca11f9f8b2eea14eb4ead87fa5a20cebf6e8783f45d",
   "previous_v013_sha256": "96d1c40a893cfeb8a1dc8d15123ecdba60340936f73e8c5742d8f2f445230b65",
-  "upgrade_v013_sha256": "5681935306b7a7fe9f722e6ac7de0e6ad1bbbb0268acf7f7b20510a53ed32ba1"
+  "upgrade_v013_sha256": "96f40b5f3d12398ba1ec459370d69ecdec7498c5b670d53bfdfc237491319e56",
+  "previous_v020_sha256": "52cd44336c4b44571c12f6d548ea08cd6f4342fca7cc4b9a991beeb838bbea07",
+  "upgrade_v020_sha256": "e2971843312f36ec17003b5f2cf2d664984be6297a1e66fca96f7759d67517ff"
 }

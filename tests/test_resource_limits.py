@@ -40,4 +40,10 @@ a, b = int(facecam.W * .25), int(facecam.H * .25)
 assert facecam._plausible(0, 0, a, b, still, light, 4.0) is None
 still[:b, :a] = .2
 assert facecam._plausible(0, 0, a, b, still, light, 4.0) is not None
+# Even noise below one grey level must not become a high-confidence camera.
+for game in (0.99, 0.5, 0.2):
+    still = np.full((facecam.H, facecam.W), game, dtype=np.float32)
+    assert facecam._plausible(0, 0, a, b, still, light, game) is None
+    still[:b, :a] = game * .05
+    assert facecam._plausible(0, 0, a, b, still, light, game) is not None
 print("Resource budgets and low-contrast webcam checks passed")

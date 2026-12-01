@@ -222,8 +222,8 @@ func main() {
 		v, _, _ := createWindow.Call(0, uintptr(unsafe.Pointer(wide(kind))), uintptr(unsafe.Pointer(wide(title))), 0x50000000|style, uintptr(x), uintptr(y), uintptr(w), uintptr(h), window, uintptr(id), instance, 0)
 		return v
 	}
-	statusControl = control("STATIC", "Подготовка PeakCut RU…", 0, 18, 15, 625, 50, 10)
-	logControl = control("EDIT", "", 0x200000|0x800|0x4|0x40|0x100000, 18, 74, 625, 245, 11)
+	statusControl = control("STATIC", "Подготовка PeakCut RU…", 0, 18, 15, 625, 70, 10)
+	logControl = control("EDIT", "", 0x200000|0x800|0x4|0x40|0x100000, 18, 94, 625, 225, 11)
 	send.Call(logControl, 0xC5, 60000, 0)
 	primaryButton = control("BUTTON", "Подготовка…", 0, 18, 335, 240, 32, 1)
 	logButton = control("BUTTON", "Открыть журнал", 0, 270, 335, 170, 32, 2)
@@ -403,7 +403,7 @@ func flow(repair bool) {
 		ui.Lock()
 		ui.working = false
 		ui.ready = false
-		ui.status = "Не удалось завершить подготовку. Откройте журнал: там сохранена причина. Можно повторить установку."
+		ui.status = "Не удалось завершить подготовку: " + err.Error() + ". Подробности — в журнале."
 		ui.Unlock()
 		post.Call(window, updateMessage, 0, 0)
 	}
@@ -433,11 +433,22 @@ func flow(repair bool) {
 	ui.logPath = logPath
 	ui.Unlock()
 	m, readyErr := readInstallation(filepath.Join(base, "ready.json"))
-	uiOnly := readyErr == nil && matchingMarker(m) && canUpdateUI(m, repair)
+	if readyErr == nil && matchingMarker(m) && (m.Payload != payloadSHA || repair) {
+		port, err := portFromSettings(m.Root, os.Getenv("PEAKCUT_PORT"))
+		if err != nil {
+			fail(err)
+			return
+		}
+		if appReady(port) {
+			fail(errors.New("перед обновлением остановите запись и закройте PeakCut через Настройки → Приложение → Закрыть PeakCut, затем повторите установку"))
+			return
+		}
+	}
 	if readyErr != nil || !matchingMarker(m) || m.Payload != payloadSHA || repair {
-		update("Первый запуск: проверка компьютера и установка зависимостей. Модели загрузятся автоматически; это может занять несколько минут.")
-		if uiOnly {
-			update("Обновляю русский интерфейс. Записи, клипы и модели сохраняются; работающая запись продолжится.")
+		if readyErr == nil && matchingMarker(m) {
+			update("Обновляю PeakCut RU и проверяю зависимости. Существующие модели, записи и настройки сохраняются.")
+		} else {
+			update("Первый запуск: проверка компьютера и установка зависимостей. Модели загрузятся автоматически; это может занять несколько минут.")
 		}
 		dir, err := os.MkdirTemp(base, "package-")
 		if err != nil {
@@ -455,9 +466,6 @@ func flow(repair bool) {
 			return
 		}
 		args := []string{"-Installer", filepath.Join(dir, "Install-PeakCutRU.ps1"), "-ResultFile", result}
-		if uiOnly {
-			args = append(args, "-InstallRoot", m.Root, "-UpdateOnly")
-		}
 		if err = waitCommand(logPath, append([]string{runner}, args...)...); err != nil {
 			fail(err)
 			return

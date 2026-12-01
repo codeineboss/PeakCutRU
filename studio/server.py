@@ -1428,7 +1428,8 @@ def media_file(jid: str, name: str, download: int = 0):
         clip = next((c for c in job.get("clips", []) if Path(str(c.get("file") or "")).name == name), None)
         if clip:
             save_as = account.clip_title_name(clip, Path(name).stem) + ".mp4"
-    return FileResponse(f, filename=save_as if download else None, headers={"Cache-Control": "private, max-age=300"})
+    return FileResponse(f, filename=save_as if download else None,
+                        headers={"Cache-Control": "private, no-store" if download else "private, max-age=300"})
 
 
 # ================================================================ creators and live recording

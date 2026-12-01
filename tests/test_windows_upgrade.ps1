@@ -14,7 +14,8 @@ try {
     $patch=Join-Path $Root 'peakcut-ru.patch';$previous=Join-Path $Root 'previous-ru.patch';$delta=Join-Path $Root 'upgrade-ru.patch'
     $previous012=Join-Path $Root 'previous-v012-ru.patch';$delta012=Join-Path $Root 'upgrade-v012-ru.patch'
     $previous013=Join-Path $Root 'previous-v013-ru.patch';$delta013=Join-Path $Root 'upgrade-v013-ru.patch'
-    $previousPatches=@($previous,$previous012,$previous013);$deltas=@($delta,$delta012,$delta013)
+    $previous020=Join-Path $Root 'previous-v020-ru.patch';$delta020=Join-Path $Root 'upgrade-v020-ru.patch'
+    $previousPatches=@($previous,$previous012,$previous013,$previous020);$deltas=@($delta,$delta012,$delta013,$delta020)
     $fresh=Join-Path $testRoot 'fresh'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'applied') 'Fresh installation receives latest full patch'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated latest installation is idempotent'
@@ -35,14 +36,20 @@ try {
     Check ((Initialize-PeakCutCheckout $git $from012 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.1.2 upgrade is idempotent'
     $from013=Join-Path $testRoot 'from013'
     Initialize-PeakCutCheckout $git $from013 $source $base $previous013 | Out-Null
-    $backendBefore=(Get-FileHash (Join-Path $from013 'studio/server.py')).Hash
     $data=Join-Path $from013 'data';New-Item -ItemType Directory $data|Out-Null
     [IO.File]::WriteAllText((Join-Path $data 'keep.txt'),'Existing clips and settings fixture')
-    Check ((Initialize-PeakCutCheckout $git $from013 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.1.3 receives UI update'
+    Check ((Initialize-PeakCutCheckout $git $from013 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.1.3 receives Reliability update'
     Check ((Get-FileHash (Join-Path $from013 'web/index.html')).Hash -eq (Get-FileHash (Join-Path $Root 'web/index.html')).Hash) 'Updated Russian UI matches release'
-    Check ((Get-FileHash (Join-Path $from013 'studio/server.py')).Hash -eq $backendBefore) 'UI update retains running backend code'
-    Check ([IO.File]::ReadAllText((Join-Path $data 'keep.txt')) -eq 'Existing clips and settings fixture') 'Existing data survives UI update'
-    Check ((Initialize-PeakCutCheckout $git $from013 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated UI update is idempotent'
+    Check ((Get-FileHash (Join-Path $from013 'studio/server.py')).Hash -eq (Get-FileHash (Join-Path $Root 'studio/server.py')).Hash) 'Upgrade installs current download handling'
+    Check ([IO.File]::ReadAllText((Join-Path $data 'keep.txt')) -eq 'Existing clips and settings fixture') 'Existing data survives Reliability update'
+    Check ((Initialize-PeakCutCheckout $git $from013 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated Reliability update is idempotent'
+    $from020=Join-Path $testRoot 'from020'
+    Initialize-PeakCutCheckout $git $from020 $source $base $previous020 | Out-Null
+    Check ((Initialize-PeakCutCheckout $git $from020 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.2.0 receives the reliability update'
+    foreach($name in @('studio/facecam.py','studio/server.py','web/index.html')) {
+        Check ((Get-FileHash (Join-Path $from020 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "Upgraded $name matches this release"
+    }
+    Check ((Initialize-PeakCutCheckout $git $from020 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.2.0 upgrade is idempotent'
     $edited=Join-Path $testRoot 'edited';Initialize-PeakCutCheckout $git $edited $source $base $previous | Out-Null
     $target=Join-Path $edited 'tools/start_ru.ps1';[IO.File]::AppendAllText($target,"`n# Personal launcher edit`n")
     $hashes=@{};foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')){$hashes[$name]=(Get-FileHash (Join-Path $edited "tools/$name")).Hash}

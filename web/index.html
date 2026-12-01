@@ -3065,14 +3065,14 @@ function firstAsk(c, r, existed) {
       const v = d.returnValue, auto = !!d.querySelector("#fa_auto")?.checked;
       d.innerHTML = "";
       try {
-        if (v === "no" || (v === "save" && !auto)) return;
+        if (v === "no" || (v === "save" && !auto && !c.auto_watch)) return;
         if (v === "rec") {
           startingJob(c); res();              // on to their page now: the recording shows as starting while it is set up
           try { startedJob(c, await send(`/api/creators/${encodeURIComponent(c.id)}/live`, {})); }
           catch (e) { startedJob(c, null); throw e; }
         }
-        if (auto) Object.assign(c, await send(`/api/creators/${encodeURIComponent(c.id)}`, {auto_watch: true}, "PUT"));
-        toast(v === "rec" ? `Идёт запись ${c.name}. Клипы появятся после сборки.${auto ? " Следующие эфиры тоже будут записываться автоматически." : ""}` : `Новые эфиры ${c.name} будут записываться автоматически.`, "ok");
+        if (auto !== !!c.auto_watch) Object.assign(c, await send(`/api/creators/${encodeURIComponent(c.id)}`, {auto_watch: auto}, "PUT"));
+        toast(v === "rec" ? `Идёт запись ${c.name}. Клипы появятся после сборки.${auto ? " Следующие эфиры тоже будут записываться автоматически." : ""}` : auto ? `Новые эфиры ${c.name} будут записываться автоматически.` : `Автозапись ${c.name} выключена.`, "ok");
       } catch (e) { toast(e.message, "bad"); } finally { res(); }
     };
     d.returnValue = "no"; d.showModal();
@@ -4123,7 +4123,7 @@ function clipHtml(j, c) {
       ${c.status === "done" && !personalMode() ? clipWhere(c) : ""}
       <div class="clip-foot">
         ${busyClip ? "" : `<label class="selck" title="Выбрать клип"><input type="checkbox" data-sel="${key}" ${sel().has(key) ? "checked" : ""} aria-label="Выбрать клип"></label>`}
-        ${c.status === "done" ? `<a class="btn sm icon ghost" href="${m}${esc(c.file)}?download=1" title="Скачать MP4" aria-label="Скачать MP4">${ic("down")}</a>` : ""}
+        ${c.status === "done" ? `<a class="btn sm icon ghost" href="${m}${esc(c.file)}?download=1&v=${encodeURIComponent(c.version || 0)}" title="Скачать MP4" aria-label="Скачать MP4">${ic("down")}</a>` : ""}
         <button class="btn sm icon ghost" data-act="copy" ${a} title="Скопировать текст клипа" aria-label="Скопировать текст клипа">${ic("copy")}</button>
         ${busyClip ? "" : `<button class="btn sm icon ghost" data-act="delclip" ${a} title="Удалить этот клип" aria-label="Удалить этот клип">${ic("trash")}</button>`}
         <span class="grow"></span>
@@ -4181,8 +4181,13 @@ function liveFill(top, j) {
   set("callsub", `Запросы ИИ${L.skipped ? ` · пропущено: ${L.skipped}` : ""}${L.rejected ? ` · отклонено: ${L.rejected}` : ""}`);
   const chat = L.chat_state;
   set("chatstatus", chat ? (chat.connected ? `Чат подключён · сообщений: ${chat.messages || 0}` : "Чат переподключается") : "");
-  set("clips", j.clips.length);
+  set("clips", j.clips.filter(c => c.status === "done").length);
   set("pend", L.pending_clips || 0);
+  top.querySelectorAll('[data-act="clipnow"]').forEach(b => {
+    const seconds = Number(b.dataset.s), ready = (L.buffer_sec || 0) >= seconds;
+    b.disabled = !ready || b.dataset.busy === "1";
+    b.title = ready ? `Сохранить последние ${seconds} сек.` : `Накапливаем видеобуфер: нужно ${seconds} сек.`;
+  });
   sparkFill(top.querySelector('[data-l="level"]'), L.level, -55, -8);
   if (L.chat) sparkFill(top.querySelector('[data-l="chat"]'), L.chat, 0, Math.max(4, ...L.chat));
   put(top.querySelector('[data-l="verdicts"]'), (L.verdicts || []).length ? L.verdicts.slice(0, 4).map(v => `<div>${fmt(v.t)} · ${v.transcript != null ? "слова: " + v.transcript : ""}${v.reaction != null ? " · реакция: " + v.reaction : ""} · <span class="sub">${esc(ruStage(v.result))}</span></div>`).join("") : "<div class='sub'>Первая проверка скоро…</div>");
@@ -4198,7 +4203,7 @@ function liveHtml(j) {
         <button class="btn danger" data-act="stoplive" data-j="${j.id}">${ic("stop")}Остановить запись</button></div></div>
     <div class="stats"><div class="stat"><b data-l="el" data-lel="${esc(j.id)}">${fmt(L.elapsed)}</b><span>Записано</span></div><div class="stat"><b data-l="buf"></b><span>В видеобуфере</span></div>
       <div class="stat">${everyPick(j.creator, L.every_min ?? 1)}<span>${L.every_min === 0 ? (L.auto?.warming ? "ИИ изучает эфир" : L.auto?.waiting ? "Обнаружен всплеск активности, скоро проверка ИИ" : `ИИ проверяет всплески · обнаружено: ${L.auto?.spikes || 0}`) : "Интервал проверок ИИ"}</span></div>
-      <div class="stat"><b data-l="calls"></b><span data-l="callsub">Запросы ИИ</span></div><div class="stat"><b data-l="clips"></b><span>Готовится клипов</span></div>
+      <div class="stat"><b data-l="calls"></b><span data-l="callsub">Запросы ИИ</span></div><div class="stat"><b data-l="clips"></b><span>Готовые клипы</span></div>
       ${L.pending_clips ? `<div class="stat"><b data-l="pend"></b><span>Ручной клип в обработке</span></div>` : ""}</div>
     <p class="sub" data-l="chatstatus"></p>
     <div class="meters">
@@ -4403,7 +4408,7 @@ function drawCreatorForm() {
         <label class="f">Максимум публикаций в аккаунте за день<input data-k="daily_cap" type="number" value="${c.daily_cap}"></label>
         <label class="f span">Подпись к каждой публикации: автор, ссылка или пометка рекламы<input data-k="post_footer" value="${esc(c.post_footer || "")}" placeholder="Клип из эфира @streamer"></label>
         <label class="f">Видимость публикаций в YouTube и TikTok<select data-k="privacy">${opts({public:"Все", unlisted:"По ссылке", private:"Только владелец"}, c.privacy)}</select></label></div></div>
-    <div class="card danger-card"><h2>Удалить стримера</h2><p class="help">Будут удалены ${esc(c.name)}, настройки, все видео и клипы этого стримера. Отменить удаление нельзя.</p>
+    <div class="card danger-card"><h2>Удалить стримера</h2><p class="help">Будут удалены стример ${esc(c.name)} и его настройки. Видео и клипы можно оставить в разделе «Все видео»: выбор появится перед удалением.</p>
       <button class="btn danger" data-act="delcreator">${ic("trash")}Удалить стримера</button></div>
     <div class="savebar" id="savebar"><span>${ic("warn")}Есть несохранённые изменения</span><button class="btn ghost" data-act="cdiscard">Отменить</button><button class="btn primary" data-act="csave">${ic("check")}Сохранить изменения</button></div>`;
 }
@@ -6156,7 +6161,7 @@ function drawClipDlg(full) {
           <div id="cdlater" hidden><div id="cdcal"></div><div id="schtp"></div></div>
           <button class="btn primary ce-go" data-act="cdgo">${ic("send")}Опубликовать сейчас</button>`)
         : `<div class="ce-empty">${ic("plug")}<span>Подключите аккаунт для публикации.</span><button class="btn sm" data-act="go" data-v="settings" data-t="apps">Подключить</button></div>`}
-        </div><div class="ce-foot">${c.status === "done" ? `<a class="btn sm ${personalMode()?"primary":"ghost"}" href="${m}${esc(c.file)}?download=1">${ic("down")}Скачать MP4</a>` : ""}<span class="grow"></span>
+        </div><div class="ce-foot">${c.status === "done" ? `<a class="btn sm ${personalMode()?"primary":"ghost"}" href="${m}${esc(c.file)}?download=1&v=${encodeURIComponent(c.version || 0)}">${ic("down")}Скачать MP4</a>` : ""}<span class="grow"></span>
           <button class="btn sm ghost" data-act="delclip" data-j="${j.id}" data-c="${esc(c.id)}">${ic("trash")}Удалить</button></div>
       </div></div>`;
     cdCal(); schTp(); cdLabel(); vpWire();
@@ -6714,7 +6719,12 @@ document.addEventListener("click", async e => {
       toast("Запись остановлена. Готовые клипы сохранены.", "ok");
       send(`/api/live/${d.j}/stop`, {auto: r.pick || ""}).catch(e => toast(e.message, "bad")).finally(tick); return;
     }
-    if (a === "clipnow") { await send(`/api/live/${d.j}/clip`, {seconds:Number(d.s)}); return toast(`Сохраняем последние ${d.s} сек…`, "ok"); }
+    if (a === "clipnow") {
+      b.dataset.busy = "1"; b.disabled = true;
+      try { await send(`/api/live/${d.j}/clip`, {seconds:Number(d.s)}); toast(`Сохраняем последние ${d.s} сек…`, "ok"); }
+      finally { delete b.dataset.busy; const j = jobOf(d.j); b.disabled = !j || (liveOf(j).buffer_sec || 0) < Number(d.s); await tick(); }
+      return;
+    }
     if (a === "resendverify") {
       b.disabled = true;
       try { const r = await send("/api/auth/resend-verification"); if (r.verified) { S.status = await api("/api/status"); drawShell(); return toast("Почта уже подтверждена.", "ok"); }

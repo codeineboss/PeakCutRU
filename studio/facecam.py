@@ -151,7 +151,7 @@ def _plausible(x0, y0, x1, y1, still, light, game, share=STILL_SHARE):
         return None
     cut = max(STILL_MIN, STILL_FRAC * game)
     moving = float(np.median(inside))
-    if game >= 1.0 and moving > STILL_FRAC * game:
+    if game > 0.0 and moving > STILL_FRAC * game:
         return None                    # compression borders in low-contrast noise move like the whole game
     if moving > cut:
         return None                    # it changes with the game: it is the game

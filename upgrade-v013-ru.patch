@@ -1,15 +1,140 @@
+diff --git a/studio/facecam.py b/studio/facecam.py
+index 01f93e5..bab6901 100644
+--- a/studio/facecam.py
++++ b/studio/facecam.py
+@@ -151,7 +151,7 @@ def _plausible(x0, y0, x1, y1, still, light, game, share=STILL_SHARE):
+         return None
+     cut = max(STILL_MIN, STILL_FRAC * game)
+     moving = float(np.median(inside))
+-    if game >= 1.0 and moving > STILL_FRAC * game:
++    if game > 0.0 and moving > STILL_FRAC * game:
+         return None                    # compression borders in low-contrast noise move like the whole game
+     if moving > cut:
+         return None                    # it changes with the game: it is the game
+diff --git a/studio/server.py b/studio/server.py
+index 487df7b..b82f1e4 100644
+--- a/studio/server.py
++++ b/studio/server.py
+@@ -1428,7 +1428,8 @@ def media_file(jid: str, name: str, download: int = 0):
+         clip = next((c for c in job.get("clips", []) if Path(str(c.get("file") or "")).name == name), None)
+         if clip:
+             save_as = account.clip_title_name(clip, Path(name).stem) + ".mp4"
+-    return FileResponse(f, filename=save_as if download else None, headers={"Cache-Control": "private, max-age=300"})
++    return FileResponse(f, filename=save_as if download else None,
++                        headers={"Cache-Control": "private, no-store" if download else "private, max-age=300"})
+ 
+ 
+ # ================================================================ creators and live recording
+diff --git a/tests/run.py b/tests/run.py
+index d9a0e48..b7e8bff 100644
+--- a/tests/run.py
++++ b/tests/run.py
+@@ -82,6 +82,7 @@ def main() -> int:
+                 ("long logs, the machine monitor, failed recordings, admin day totals", ["tests/test_robustness.py"]),
+                 ("speech models for other languages: Arabic, downloads, the second machine", ["tests/test_speech.py"]),
+                 ("post text: write again with AI, edit, post without re-making", ["tests/test_post_text.py"]),
++                ("MP4 downloads after re-rendering", ["tests/test_media_downloads.py"]),
+                 ("live recording stops and empty stream URLs", ["tests/test_live.py"]),
+                 ("deleting keeps what was not asked for; a stopped stream is skipped", ["tests/test_keep_on_delete.py"]),
+                 ("content schedule: by day, moved, posted now, owner only", ["tests/test_schedule.py"]),
+diff --git a/tests/test_asr_worker.py b/tests/test_asr_worker.py
+index da7831e..96c79c2 100644
+--- a/tests/test_asr_worker.py
++++ b/tests/test_asr_worker.py
+@@ -21,6 +21,8 @@ c = TestClient(asr_worker.app)
+ body = (np.zeros(16000, dtype="<i2")).tobytes()
+ H = {"authorization": "Bearer t", "x-lens": "16000"}
+ 
++# The decoder is a stand-in: this resource/restart test needs no downloaded speech model.
++asr_worker.fetch_model.ready = lambda lang: True
+ transcribe.decode_pieces = lambda pieces, lang=None: [(["hi"], [0.1]) for _ in pieces]
+ asr_worker._card_share = lambda: 0.40
+ r = c.post("/decode", content=body, headers=H)
+diff --git a/tests/test_media_downloads.py b/tests/test_media_downloads.py
+new file mode 100644
+index 0000000..0a41bea
+--- /dev/null
++++ b/tests/test_media_downloads.py
+@@ -0,0 +1,59 @@
++"""MP4 downloads follow re-renders instead of remaining in the browser cache."""
++import os
++import sys
++import tempfile
++from pathlib import Path
++
++sys.path.insert(0, ".")
++
++
++def check(name, ok):
++    if not ok:
++        raise AssertionError(name)
++    print("PASS " + name)
++
++
++def main(data):
++    os.environ.update(PEAKCUT_DATA=data, DATABASE_URL="", PEAKCUT_ACCOUNTS="0")
++    from fastapi.testclient import TestClient
++    from studio import auth, config, ctx, db, jobs, server
++    db.init()
++    client = TestClient(server.app, base_url=config.PUBLIC_URL)
++    try:
++        with ctx.as_user(auth.local_user().id):
++            job = jobs.create({"type":"file", "name":"Видео"}, {}, enqueue=False)
++            clip = {"id":"clip1", "file":"clip1.mp4", "status":"done", "version":1, "title":"Русский клип"}
++            job.update(status="done", clips=[clip])
++            folder = Path(job["dir"])/"clips"
++            folder.mkdir(exist_ok=True)
++            video = folder/"clip1.mp4"
++            video.write_bytes(b"first render")
++            jobs.save(job)
++        path = f"/media/{job['id']}/clip1.mp4"
++        first = client.get(path+"?download=1&v=1")
++        check("MP4 download is private and must not be cached", first.status_code == 200 and first.headers['cache-control'] == 'private, no-store')
++        check("download keeps the Cyrillic clip title", 'filename*=utf-8' in first.headers['content-disposition'].lower() and '%D0%A0' in first.headers['content-disposition'])
++        video.write_bytes(b"second render without subtitles")
++        clip['version'] = 2
++        second = client.get(path+"?download=1&v=2")
++        check("a re-render downloads the current file", second.content == b"second render without subtitles" and second.content != first.content)
++        preview = client.get(path+"?v=2")
++        check("versioned video preview retains its short private cache", preview.status_code == 200 and preview.headers['cache-control'] == 'private, max-age=300')
++        check("preview is not forced into an attachment", 'content-disposition' not in preview.headers)
++        markup = (Path(__file__).resolve().parents[1]/'web/index.html').read_text()
++        check("both MP4 download buttons include the rendered version", markup.count('?download=1&v=${encodeURIComponent(c.version || 0)}') == 2 and '?download=1"' not in markup)
++        with ctx.as_user('another_user'):
++            try:
++                server.media_file(job['id'],'clip1.mp4',1)
++            except Exception as error:
++                check("another owner cannot read a downloaded clip", getattr(error,'status_code',None) == 404)
++            else:
++                raise AssertionError("Cross-owner clip download")
++    finally:
++        client.close()
++        db.engine.dispose()
++
++
++if __name__ == '__main__':
++    with tempfile.TemporaryDirectory(prefix='pc-media-download-') as data:
++        main(data)
+diff --git a/tests/test_resource_limits.py b/tests/test_resource_limits.py
+index b29f873..632548c 100644
+--- a/tests/test_resource_limits.py
++++ b/tests/test_resource_limits.py
+@@ -40,4 +40,10 @@ a, b = int(facecam.W * .25), int(facecam.H * .25)
+ assert facecam._plausible(0, 0, a, b, still, light, 4.0) is None
+ still[:b, :a] = .2
+ assert facecam._plausible(0, 0, a, b, still, light, 4.0) is not None
++# Even noise below one grey level must not become a high-confidence camera.
++for game in (0.99, 0.5, 0.2):
++    still = np.full((facecam.H, facecam.W), game, dtype=np.float32)
++    assert facecam._plausible(0, 0, a, b, still, light, game) is None
++    still[:b, :a] = game * .05
++    assert facecam._plausible(0, 0, a, b, still, light, game) is not None
+ print("Resource budgets and low-contrast webcam checks passed")
 diff --git a/tools/install_ru.ps1 b/tools/install_ru.ps1
-index b6e265c..64f775d 100644
+index b6e265c..a985d66 100644
 --- a/tools/install_ru.ps1
 +++ b/tools/install_ru.ps1
-@@ -1,5 +1,5 @@
- ﻿param([string]$InstallPath = '', [string]$PackagePath = $PSScriptRoot,
--      [switch]$SkipBenchmark, [switch]$NoStart, [string]$ResultPath = '')
-+      [switch]$SkipBenchmark, [switch]$NoStart, [switch]$UpdateOnly, [string]$ResultPath = '')
- $ErrorActionPreference = 'Stop'
- if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem) { throw 'Windows x64 is required.' }
- . (Join-Path $PSScriptRoot 'ru_common.ps1')
-@@ -15,15 +15,37 @@ $previousPatch = Join-Path $PackagePath 'previous-ru.patch'
+@@ -15,10 +15,16 @@ $previousPatch = Join-Path $PackagePath 'previous-ru.patch'
  $upgradePatch = Join-Path $PackagePath 'upgrade-ru.patch'
  $previousV012 = Join-Path $PackagePath 'previous-v012-ru.patch'
  $upgradeV012 = Join-Path $PackagePath 'upgrade-v012-ru.patch'
@@ -17,41 +142,44 @@ index b6e265c..64f775d 100644
 -$upgradePatches = @($upgradePatch,$upgradeV012)
 +$previousV013 = Join-Path $PackagePath 'previous-v013-ru.patch'
 +$upgradeV013 = Join-Path $PackagePath 'upgrade-v013-ru.patch'
-+$previousPatches = @($previousPatch,$previousV012,$previousV013)
-+$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013)
++$previousV020 = Join-Path $PackagePath 'previous-v020-ru.patch'
++$upgradeV020 = Join-Path $PackagePath 'upgrade-v020-ru.patch'
++$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020)
++$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020)
  foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256),
 -    @($previousV012,$manifest.previous_v012_sha256),@($upgradeV012,$manifest.upgrade_v012_sha256))) {
 +    @($previousV012,$manifest.previous_v012_sha256),@($upgradeV012,$manifest.upgrade_v012_sha256),
-+    @($previousV013,$manifest.previous_v013_sha256),@($upgradeV013,$manifest.upgrade_v013_sha256))) {
++    @($previousV013,$manifest.previous_v013_sha256),@($upgradeV013,$manifest.upgrade_v013_sha256),
++    @($previousV020,$manifest.previous_v020_sha256),@($upgradeV020,$manifest.upgrade_v020_sha256))) {
      if (-not (Test-Path -LiteralPath $entry[0] -PathType Leaf) -or
          (Get-FileHash -Algorithm SHA256 -LiteralPath $entry[0]).Hash.ToLowerInvariant() -ne $entry[1]) {
          throw 'Upgrade package checksum mismatch. Existing projects were retained.'
+@@ -64,7 +70,11 @@ $disk = @($drives | Where-Object DeviceID -eq $driveName)
+ $minimum = if ($isOwned) { 3GB } else { 20GB }
+ if (-not $disk.Count -or [long]$disk[0].FreeSpace -lt $minimum) { throw 'The selected disk has insufficient free space. No model download started.' }
+ $installationLock = Enter-PeakCutMutex $InstallPath 'installation'
++$applicationLock = $null
+ try {
++    # Backend changes require a closed application; never alter its files while recording.
++    try { $applicationLock = Enter-PeakCutMutex $InstallPath 'application' }
++    catch { throw 'Close PeakCut in Settings > App before updating. Stop recordings first; then retry. Existing files were retained.' }
+     if (-not $isOwned) {
+         $toolsRoot = $InstallPath + '-Tools-' + [guid]::NewGuid().ToString('N').Substring(0,8)
+         $marker = @{schema=1; root=$InstallPath; repository=$repository; base_commit=$baseCommit; tools=$toolsRoot}
+@@ -127,9 +137,10 @@ try {
+     if ($SkipBenchmark) { $launchArgs += '-SkipBenchmark' }
+     if ($NoStart) { $launchArgs += '-SetupOnly' }
+     Write-Host "Preparing $InstallPath. No changes are pushed or published."
++    Exit-PeakCutMutex $applicationLock; $applicationLock = $null
+     & powershell @launchArgs
+     if ($LASTEXITCODE -ne 0) { throw 'Setup stopped. Retry this installer or tools/start_ru.ps1 -Setup; no existing files were deleted.' }
+     if ($ResultPath) {
+         Write-PeakCutUtf8 $ResultPath (@{schema=1;root=$InstallPath;tools=$toolsRoot;repository=$repository;base_commit=$baseCommit} | ConvertTo-Json)
      }
- }
-+# A completed 0.1.3 installation needs only static UI and launcher files. No process is stopped.
-+if ($UpdateOnly) {
-+    if (-not $InstallPath) { throw 'UI update requires the existing installation path.' }
-+    $InstallPath = [IO.Path]::GetFullPath($InstallPath).TrimEnd('\')
-+    $marker = Read-PeakCutJson ($InstallPath + '.install.json')
-+    if (-not (Test-PeakCutInstallMarker $marker $InstallPath $repository $baseCommit)) { throw 'UI update requires an owned installation.' }
-+    Add-PeakCutToolPaths ([string]$marker.tools)
-+    $git = (Get-Command git -ErrorAction Stop).Source
-+    $installationLock = Enter-PeakCutMutex $InstallPath 'installation'
-+    try {
-+        $oldCheck = Invoke-PeakCutGit $git @('-C',$InstallPath,'apply','--reverse','--check',$previousV013)
-+        $newCheck = Invoke-PeakCutGit $git @('-C',$InstallPath,'apply','--reverse','--check',$patchFile)
-+        if ($oldCheck.Code -ne 0 -and $newCheck.Code -ne 0) { throw 'This installation needs full setup. UI update did not change it.' }
-+        Initialize-PeakCutCheckout $git $InstallPath $repository $baseCommit $patchFile $previousPatches $upgradePatches | Out-Null
-+        if ($ResultPath) { Write-PeakCutUtf8 $ResultPath ($marker | ConvertTo-Json) }
-+        Write-Host 'Russian interface updated. Recordings and model processes were retained. Reload the browser page.'
-+    } finally { Exit-PeakCutMutex $installationLock }
-+    return
-+}
- $os = Get-CimInstance Win32_OperatingSystem
- if ([int]$os.BuildNumber -lt 19045) { throw 'Ollama requires Windows 10 22H2 (build 19045) or newer.' }
- $drives = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Select-Object DeviceID, Size, FreeSpace)
+-} finally { Exit-PeakCutMutex $installationLock }
++} finally { Exit-PeakCutMutex $applicationLock; Exit-PeakCutMutex $installationLock }
 diff --git a/web/index.html b/web/index.html
-index a5ae52d..930f8b9 100644
+index a5ae52d..a096e11 100644
 --- a/web/index.html
 +++ b/web/index.html
 @@ -3,7 +3,7 @@
@@ -570,7 +698,7 @@ index a5ae52d..930f8b9 100644
    d.onclose = () => { if (d.open) return; const v = d.returnValue; d.innerHTML = ""; if (v === "add") dzAdd(null, k).catch(e => toast(e.message, "bad")); else if (v === "open" && mine) go("c:" + mine.id, "clips"); };
    d.returnValue = "no"; d.showModal();
    watchLive(d.querySelector("iframe"));
-@@ -2985,10 +3056,10 @@ function firstAsk(c, r, existed) {
+@@ -2985,23 +3056,23 @@ function firstAsk(c, r, existed) {
    return new Promise(res => {
      const d = $("#formdlg"), lv = r.live;
      d.innerHTML = `<form method="dialog" class="dlg first">
@@ -585,12 +713,19 @@ index a5ae52d..930f8b9 100644
      d.onclose = async () => {
        if (d.open) return;          // a late "closed" from the popup before this one: this one is still up
        const v = d.returnValue, auto = !!d.querySelector("#fa_auto")?.checked;
-@@ -3001,7 +3072,7 @@ function firstAsk(c, r, existed) {
+       d.innerHTML = "";
+       try {
+-        if (v === "no" || (v === "save" && !auto)) return;
++        if (v === "no" || (v === "save" && !auto && !c.auto_watch)) return;
+         if (v === "rec") {
+           startingJob(c); res();              // on to their page now: the recording shows as starting while it is set up
+           try { startedJob(c, await send(`/api/creators/${encodeURIComponent(c.id)}/live`, {})); }
            catch (e) { startedJob(c, null); throw e; }
          }
-         if (auto) Object.assign(c, await send(`/api/creators/${encodeURIComponent(c.id)}`, {auto_watch: true}, "PUT"));
+-        if (auto) Object.assign(c, await send(`/api/creators/${encodeURIComponent(c.id)}`, {auto_watch: true}, "PUT"));
 -        toast(v === "rec" ? `Recording ${c.name}. Clips appear as they're made.${auto ? " Their next streams are recorded by themselves too." : ""}` : `${c.name}'s streams will be recorded by themselves from now on.`, "ok");
-+        toast(v === "rec" ? `Идёт запись ${c.name}. Клипы появятся после сборки.${auto ? " Следующие эфиры тоже будут записываться автоматически." : ""}` : `Новые эфиры ${c.name} будут записываться автоматически.`, "ok");
++        if (auto !== !!c.auto_watch) Object.assign(c, await send(`/api/creators/${encodeURIComponent(c.id)}`, {auto_watch: auto}, "PUT"));
++        toast(v === "rec" ? `Идёт запись ${c.name}. Клипы появятся после сборки.${auto ? " Следующие эфиры тоже будут записываться автоматически." : ""}` : auto ? `Новые эфиры ${c.name} будут записываться автоматически.` : `Автозапись ${c.name} выключена.`, "ok");
        } catch (e) { toast(e.message, "bad"); } finally { res(); }
      };
      d.returnValue = "no"; d.showModal();
@@ -1399,10 +1534,11 @@ index a5ae52d..930f8b9 100644
 +      ${c.status === "done" && !personalMode() ? clipWhere(c) : ""}
        <div class="clip-foot">
 -        ${busyClip ? "" : `<label class="selck" title="Select this clip"><input type="checkbox" data-sel="${key}" ${sel().has(key) ? "checked" : ""} aria-label="Select this clip"></label>`}
-+        ${busyClip ? "" : `<label class="selck" title="Выбрать клип"><input type="checkbox" data-sel="${key}" ${sel().has(key) ? "checked" : ""} aria-label="Выбрать клип"></label>`}
-         ${c.status === "done" ? `<a class="btn sm icon ghost" href="${m}${esc(c.file)}?download=1" title="Скачать MP4" aria-label="Скачать MP4">${ic("down")}</a>` : ""}
+-        ${c.status === "done" ? `<a class="btn sm icon ghost" href="${m}${esc(c.file)}?download=1" title="Скачать MP4" aria-label="Скачать MP4">${ic("down")}</a>` : ""}
 -        <button class="btn sm icon ghost" data-act="copy" ${a} title="Copy post text" aria-label="Copy post text">${ic("copy")}</button>
 -        ${busyClip ? "" : `<button class="btn sm icon ghost" data-act="delclip" ${a} title="Delete this clip" aria-label="Delete this clip">${ic("trash")}</button>`}
++        ${busyClip ? "" : `<label class="selck" title="Выбрать клип"><input type="checkbox" data-sel="${key}" ${sel().has(key) ? "checked" : ""} aria-label="Выбрать клип"></label>`}
++        ${c.status === "done" ? `<a class="btn sm icon ghost" href="${m}${esc(c.file)}?download=1&v=${encodeURIComponent(c.version || 0)}" title="Скачать MP4" aria-label="Скачать MP4">${ic("down")}</a>` : ""}
 +        <button class="btn sm icon ghost" data-act="copy" ${a} title="Скопировать текст клипа" aria-label="Скопировать текст клипа">${ic("copy")}</button>
 +        ${busyClip ? "" : `<button class="btn sm icon ghost" data-act="delclip" ${a} title="Удалить этот клип" aria-label="Удалить этот клип">${ic("trash")}</button>`}
          <span class="grow"></span>
@@ -1425,7 +1561,7 @@ index a5ae52d..930f8b9 100644
      <div class="pick-menu" role="listbox">${EVERY.map(([k, l, h]) => `<button type="button" class="pick-opt" role="option" data-v="${k}" aria-selected="${k === cur[0]}"><span class="pl">${l}</span>${h ? `<small class="ph">${h}</small>` : ""}${ic("check").replace("<svg", '<svg class="tick"')}</button>`).join("")}</div></div>`;
  }
  const liveOf = j => j.live || {elapsed:0, lines:[], level:[], chat:null, checks:0, buffer_sec:0, pending_clips:0};
-@@ -4100,29 +4176,29 @@ function liveFill(top, j) {
+@@ -4100,29 +4176,34 @@ function liveFill(top, j) {
    if (!t || base < t.shown - 10) LIVE_T.set(j.id, {base, at: Date.now(), shown: base});
    else { t.base = base; t.at = Date.now(); if (base > t.shown) t.shown = base; }
    set("el", fmt(LIVE_T.get(j.id).shown));
@@ -1436,8 +1572,14 @@ index a5ae52d..930f8b9 100644
 +  set("callsub", `Запросы ИИ${L.skipped ? ` · пропущено: ${L.skipped}` : ""}${L.rejected ? ` · отклонено: ${L.rejected}` : ""}`);
    const chat = L.chat_state;
    set("chatstatus", chat ? (chat.connected ? `Чат подключён · сообщений: ${chat.messages || 0}` : "Чат переподключается") : "");
-   set("clips", j.clips.length);
+-  set("clips", j.clips.length);
++  set("clips", j.clips.filter(c => c.status === "done").length);
    set("pend", L.pending_clips || 0);
++  top.querySelectorAll('[data-act="clipnow"]').forEach(b => {
++    const seconds = Number(b.dataset.s), ready = (L.buffer_sec || 0) >= seconds;
++    b.disabled = !ready || b.dataset.busy === "1";
++    b.title = ready ? `Сохранить последние ${seconds} сек.` : `Накапливаем видеобуфер: нужно ${seconds} сек.`;
++  });
    sparkFill(top.querySelector('[data-l="level"]'), L.level, -55, -8);
    if (L.chat) sparkFill(top.querySelector('[data-l="chat"]'), L.chat, 0, Math.max(4, ...L.chat));
 -  put(top.querySelector('[data-l="verdicts"]'), (L.verdicts || []).length ? L.verdicts.slice(0, 4).map(v => `<div>${fmt(v.t)} · ${v.transcript != null ? "words " + v.transcript : ""}${v.reaction != null ? " · reaction " + v.reaction : ""} · <span class="sub">${esc(v.result)}</span></div>`).join("") : "<div class='sub'>First check soon…</div>");
@@ -1459,11 +1601,11 @@ index a5ae52d..930f8b9 100644
 -      <div class="stat">${everyPick(j.creator, L.every_min ?? 1)}<span>${L.every_min === 0 ? (L.auto?.warming ? "AI checks: learning the stream" : L.auto?.waiting ? "AI checks: jump spotted, checking soon" : `AI checks on jumps · ${L.auto?.spikes || 0} so far`) : "AI checks every"}</span></div>
 -      <div class="stat"><b data-l="calls"></b><span data-l="callsub">AI calls</span></div><div class="stat"><b data-l="clips"></b><span>Готовится клипов</span></div>
 +      <div class="stat">${everyPick(j.creator, L.every_min ?? 1)}<span>${L.every_min === 0 ? (L.auto?.warming ? "ИИ изучает эфир" : L.auto?.waiting ? "Обнаружен всплеск активности, скоро проверка ИИ" : `ИИ проверяет всплески · обнаружено: ${L.auto?.spikes || 0}`) : "Интервал проверок ИИ"}</span></div>
-+      <div class="stat"><b data-l="calls"></b><span data-l="callsub">Запросы ИИ</span></div><div class="stat"><b data-l="clips"></b><span>Готовится клипов</span></div>
++      <div class="stat"><b data-l="calls"></b><span data-l="callsub">Запросы ИИ</span></div><div class="stat"><b data-l="clips"></b><span>Готовые клипы</span></div>
        ${L.pending_clips ? `<div class="stat"><b data-l="pend"></b><span>Ручной клип в обработке</span></div>` : ""}</div>
      <p class="sub" data-l="chatstatus"></p>
      <div class="meters">
-@@ -4177,20 +4253,20 @@ setInterval(() => {
+@@ -4177,20 +4258,20 @@ setInterval(() => {
  function jobHtml(j) {
    const busy = j.status === "queued" || j.status === "running";
    const who = !creatorId() && j.creator ? S.creators.find(c => c.id === j.creator)?.name : "";
@@ -1494,7 +1636,7 @@ index a5ae52d..930f8b9 100644
  }
  /* ---- selecting several videos and clips: delete or download them together */
  const sel = () => (S.sel = S.sel || new Set());
-@@ -4207,7 +4283,7 @@ function selClips() {          // every finished clip the selection covers, for
+@@ -4207,7 +4288,7 @@ function selClips() {          // every finished clip the selection covers, for
  }
  function drawSelBar() {
    let bar = $("#selbar");
@@ -1503,7 +1645,7 @@ index a5ae52d..930f8b9 100644
    for (const k of [...sel()]) {   // forget what is no longer there
      const p = k.split(":"), j = jobOf(p[1]);
      if (!j || (p[0] === "c" && !j.clips.some(c => c.id === p[2]))) sel().delete(k);
-@@ -4215,24 +4291,24 @@ function drawSelBar() {
+@@ -4215,24 +4296,24 @@ function drawSelBar() {
    const n = sel().size, dl = selClips().length, shown = $("#jobs");
    bar.classList.toggle("on", n > 0 && !!shown);
    if (!n) return;
@@ -1537,7 +1679,7 @@ index a5ae52d..930f8b9 100644
      const i = $("#typedconfirm");
      i.addEventListener("input", () => { $("#typedok").disabled = i.value.trim().toLowerCase() !== mustType.toLowerCase(); });
      d.onclose = () => res(d.returnValue === "yes" ? i.value.trim() : null); d.returnValue = "no"; d.showModal(); i.focus();
-@@ -4249,7 +4325,7 @@ function drawJobs() {
+@@ -4249,7 +4330,7 @@ function drawJobs() {
      list = list.filter(j => j.status !== "live"); }
    if (!list.length) {
      root.querySelectorAll("section").forEach(e => e.remove());
@@ -1546,7 +1688,7 @@ index a5ae52d..930f8b9 100644
      return;
    }
    $(".empty", root)?.remove();
-@@ -4266,20 +4342,20 @@ function drawJobs() {
+@@ -4266,20 +4347,20 @@ function drawJobs() {
  /* ============================================================ creator pages */
  function costHint(every) {
    every = Number(every) || 1;
@@ -1574,7 +1716,7 @@ index a5ae52d..930f8b9 100644
    }).join("");
  }
  async function saveChannels(chs, main) {
-@@ -4289,55 +4365,55 @@ async function saveChannels(chs, main) {
+@@ -4289,55 +4370,55 @@ async function saveChannels(chs, main) {
  }
  function drawCreatorForm() {
    const c = creator(), box = $("#cform"); if (!c || !box) return;
@@ -1652,7 +1794,7 @@ index a5ae52d..930f8b9 100644
 +        <label class="f">Максимум публикаций в аккаунте за день<input data-k="daily_cap" type="number" value="${c.daily_cap}"></label>
 +        <label class="f span">Подпись к каждой публикации: автор, ссылка или пометка рекламы<input data-k="post_footer" value="${esc(c.post_footer || "")}" placeholder="Клип из эфира @streamer"></label>
 +        <label class="f">Видимость публикаций в YouTube и TikTok<select data-k="privacy">${opts({public:"Все", unlisted:"По ссылке", private:"Только владелец"}, c.privacy)}</select></label></div></div>
-+    <div class="card danger-card"><h2>Удалить стримера</h2><p class="help">Будут удалены ${esc(c.name)}, настройки, все видео и клипы этого стримера. Отменить удаление нельзя.</p>
++    <div class="card danger-card"><h2>Удалить стримера</h2><p class="help">Будут удалены стример ${esc(c.name)} и его настройки. Видео и клипы можно оставить в разделе «Все видео»: выбор появится перед удалением.</p>
 +      <button class="btn danger" data-act="delcreator">${ic("trash")}Удалить стримера</button></div>
 +    <div class="savebar" id="savebar"><span>${ic("warn")}Есть несохранённые изменения</span><button class="btn ghost" data-act="cdiscard">Отменить</button><button class="btn primary" data-act="csave">${ic("check")}Сохранить изменения</button></div>`;
  }
@@ -1668,7 +1810,7 @@ index a5ae52d..930f8b9 100644
  S.mc ||= {list: [], usage: {}, at: 0};
  const camps = c => c === LIBC || !c ? S.mc.list : (c.campaign_keys || []).map(k => S.mc.list.find(e => e.key === k)).filter(Boolean);
  async function loadMyCamps() {
-@@ -4352,29 +4428,29 @@ function drawCampBar() {
+@@ -4352,29 +4433,29 @@ function drawCampBar() {
    const box = $("#campbar"), c = creator(); if (!box) return;
    if (!c) return put(box, "");
    const list = S.mc.list, cur = list.find(e => e.key === c.campaign_use);
@@ -1712,7 +1854,7 @@ index a5ae52d..930f8b9 100644
  }
  async function loadCampDetail(id) {
    if (!id || S.cpd[id]) return;
-@@ -4382,7 +4458,7 @@ async function loadCampDetail(id) {
+@@ -4382,7 +4463,7 @@ async function loadCampDetail(id) {
    try { S.cpd[id] = await api("/api/campaigns/" + encodeURIComponent(id)); } catch (e) { S.cpd[id] = {err: e.message}; }
    $$(`[data-more="${id}"]`).forEach(el => put(el, campMore(id)));
  }
@@ -1721,7 +1863,7 @@ index a5ae52d..930f8b9 100644
  const LOGO_BOX = {s:[220, 70], m:[320, 100], l:[420, 130]};     // the most room a logo gets on a 1080x1920 clip, as the renderer
  const campLogoUrl = (c, e) => `/api/my-campaigns/${e.key}/logo?v=${S.logoV || 0}`;
  const isMovie = f => /\.(mp4|mov|webm)$/i.test(f || "");
-@@ -4396,82 +4472,82 @@ function campGeo(layout) {
+@@ -4396,82 +4477,82 @@ function campGeo(layout) {
  }
  function campPreview(c, e) {
    const r = campRules(c, e), g = campGeo(r.layout), y = v => (v / 19.2).toFixed(2) + "%", look = CAP_LOOK[r.style] || CAP_LOOK.bounce;
@@ -1840,7 +1982,7 @@ index a5ae52d..930f8b9 100644
  }
  function campRedraw(c, key) {      // after one campaign changed: its row, without closing it or losing focus elsewhere
    const e = camps(c).find(x => x.key === key), row = $(`.cmp-row[data-key="${key}"]`);
-@@ -4503,24 +4579,24 @@ async function campSave(c, key, body) {
+@@ -4503,24 +4584,24 @@ async function campSave(c, key, body) {
  function campStartDlg(c, e) {
    const r = campRules(c, e), live = liveOn(c).length > 0, rec = !!c.live_job, src = c.channel ? (live && !rec ? "live" : rec ? "link" : "wait") : "link";
    const opt = (v, title, sub, extra = "", off = false) => `<label class="st-opt${off ? " off" : ""}"><input type="radio" name="st_src" value="${v}"${v === src ? " checked" : ""}${off ? " disabled" : ""}><span><b>${title}</b><small>${sub}</small>${extra}</span></label>`;
@@ -1880,7 +2022,7 @@ index a5ae52d..930f8b9 100644
    return new Promise(res => {
      d.onclose = () => {
        if (d.open) return;
-@@ -4529,7 +4605,7 @@ function campStartDlg(c, e) {
+@@ -4529,7 +4610,7 @@ function campStartDlg(c, e) {
      };
      $("form", d).addEventListener("submit", ev => {
        const s = $("input[name=st_src]:checked", d)?.value;
@@ -1889,7 +2031,7 @@ index a5ae52d..930f8b9 100644
      });
      $$("input[name=st_src]", d).forEach(i => i.addEventListener("change", () => { if (i.value === "link") setTimeout(() => $("#st_url")?.focus(), 0); }));
      d.returnValue = "no"; d.showModal();
-@@ -4545,27 +4621,27 @@ function campFlow(c, e) {
+@@ -4545,27 +4626,27 @@ function campFlow(c, e) {
    const one = c && e, t = one ? campStats(c, e) : null, all = S.mc.list.map(y => ({x: LIBC, y}));
    const tot = one ? t : all.reduce((a, {x, y}) => { const k = campStats(x, y); return {made: a.made + k.made, planned: a.planned + k.planned, posted: a.posted + k.posted}; }, {made: 0, planned: 0, posted: 0});
    const steps = [
@@ -1927,7 +2069,7 @@ index a5ae52d..930f8b9 100644
  }
  function campPick(c) {
    const all = S.cp.rows;
-@@ -4573,20 +4649,20 @@ function campPick(c) {
+@@ -4573,20 +4654,20 @@ function campPick(c) {
    const q = (S.cp.cq || "").trim().toLowerCase(), have = new Set(camps(c).map(e => e.id).filter(Boolean));
    const rows = all.filter(r => !q || (r.title + " " + r.brand + " " + r.category + " " + r.about).toLowerCase().includes(q));
    const show = S.cp.call || q ? rows : rows.slice(0, 6);
@@ -1955,7 +2097,7 @@ index a5ae52d..930f8b9 100644
  }
  function campRefresh() {       // after a campaign was added, changed or removed
    drawShell(); drawCampBar(); drawJobs();
-@@ -4601,20 +4677,20 @@ async function campSend(method, tail, body, cid) {
+@@ -4601,20 +4682,20 @@ async function campSend(method, tail, body, cid) {
    if (out.campaigns) S.mc.list = out.campaigns;
    S.campOpen = method === "DELETE" ? null : out.campaign?.key;
    await loadMyCamps(); campRefresh();
@@ -1985,7 +2127,7 @@ index a5ae52d..930f8b9 100644
      d.onclose = () => {
        if (d.open) return;
        const f = d.returnValue === "yes" ? {name: $("#cd_name").value, rate: $("#cd_rate").value || 0, url: $("#cd_url").value, brief: $("#cd_brief").value} : null;
-@@ -4625,7 +4701,7 @@ function campDlg(e) {       // set a campaign up by hand, or change one
+@@ -4625,7 +4706,7 @@ function campDlg(e) {       // set a campaign up by hand, or change one
  }
  function campMark(key, busy) {     // the line beside Save: saving… / all changes saved
    const m = $(`[data-saved="${key}"]`); if (!m) return;
@@ -1994,7 +2136,7 @@ index a5ae52d..930f8b9 100644
  }
  const campTimers = {};
  document.addEventListener("input", e => {
-@@ -4648,7 +4724,7 @@ document.addEventListener("change", async e => {
+@@ -4648,7 +4729,7 @@ document.addEventListener("change", async e => {
      if (t.id === "camp_use") {             // Clips page: the campaign new clips are for
        Object.assign(c, await send(`/api/creators/${encodeURIComponent(c.id)}`, {campaign_use: t.value}, "PUT"));
        const cur = camps(c).find(x => x.key === c.campaign_use);
@@ -2003,7 +2145,7 @@ index a5ae52d..930f8b9 100644
      } else if (t.dataset.ck) {             // a campaign's own look and rules: saved as soon as they are changed
        clearTimeout(campTimers[t.dataset.ck + (t.dataset.f || t.dataset.r)]);
        if (t.dataset.lastSaved === t.value) return campMark(t.dataset.ck, false);
-@@ -4659,24 +4735,24 @@ document.addEventListener("change", async e => {
+@@ -4659,24 +4740,24 @@ document.addEventListener("change", async e => {
        if (t.dataset.f === "hashtags") t.value = out.campaign.hashtags.map(x => "#" + x).join(" ");
        if (t.dataset.r && t.dataset.r !== "focus") t.value = out.campaign.rules[t.dataset.r];
        if (t.dataset.r === "min_len" || t.dataset.r === "max_len") $$(`[data-ck="${t.dataset.ck}"][data-r$="_len"]`).forEach(i => i.value = out.campaign.rules[i.dataset.r]);
@@ -2033,7 +2175,7 @@ index a5ae52d..930f8b9 100644
  function barChart(daily) {
    const W = 720, H = 230, pl = 30, pb = 28, pt = 12, n = daily.length, ch = H - pt - pb;
    const peak = Math.max(1, ...daily.map(d => Math.max(d.clips, d.posted)));
-@@ -4685,7 +4761,7 @@ function barChart(daily) {
+@@ -4685,7 +4766,7 @@ function barChart(daily) {
    let g = "";
    for (let i = 0; i <= 4; i++) g += `<line class="gl" x1="${pl}" x2="${W}" y1="${y(i * step)}" y2="${y(i * step)}"/><text x="${pl - 8}" y="${y(i * step) + 4}" text-anchor="end">${i * step}</text>`;
    daily.forEach((d, i) => {
@@ -2042,7 +2184,7 @@ index a5ae52d..930f8b9 100644
      g += `<g><title>${lab}: ${d.clips} clips made, ${d.posted} posted${d.views ? ", " + d.views.toLocaleString() + " views" : ""}</title>
        <rect class="b1" x="${cx - bw - 1}" y="${y(d.clips)}" width="${bw}" height="${Math.max(0, ch * d.clips / top)}" rx="3"/>
        <rect class="b2" x="${cx + 1}" y="${y(d.posted)}" width="${bw}" height="${Math.max(0, ch * d.posted / top)}" rx="3"/>
-@@ -4703,7 +4779,7 @@ function nextSteps(o) {
+@@ -4703,7 +4784,7 @@ function nextSteps(o) {
    if (S.creators.length && !S.creators.some(c => c.auto_watch)) st.push(["Turn on auto-record", "Record by itself whenever a streamer goes live.", "go:c:" + S.creators[0].id + ":setup"]);
    return st;
  }
@@ -2051,7 +2193,7 @@ index a5ae52d..930f8b9 100644
    const o = S.overview, box = $("#ov"); if (!o || !box) return;
    const sum = k => o.creators.reduce((a, r) => a + r[k], 0);
    const d14 = k => (o.daily || []).reduce((a, d) => a + d[k], 0);
-@@ -4728,12 +4804,12 @@ function drawOverview() {
+@@ -4728,12 +4809,12 @@ function drawOverview() {
      <div class="card"><div class="card-head"><div><h2>Streamers</h2></div></div>
        ${o.creators.length ? `<div class="scroll"><table><tr><th>Streamer</th><th>Status</th><th>Auto-post</th><th class="num">Clips today</th><th class="num">Posted today</th><th class="num">Waiting</th><th class="num">Failed</th><th class="num">Views</th><th class="num">Est. $</th></tr>
        ${o.creators.map(r => `<tr><td><a class="lnk" href="#" data-act="go" data-v="c:${esc(r.id)}">${esc(r.name)}</a></td><td>${state(r)}</td><td>${r.autopost ? `<span class="pill ok">On</span>` : `<span class="pill">Off</span>`}</td><td class="num">${r.clips_today} <span class="sub">/ ${r.clips_total}</span></td><td class="num">${r.posted_today} <span class="sub">/ ${r.posted_total}</span></td><td class="num">${r.queued}</td><td class="num">${r.failed}</td><td class="num">${r.views.toLocaleString()}</td><td class="num">${r.earnings.toFixed(2)}</td></tr>`).join("")}</table></div>`
@@ -2066,7 +2208,7 @@ index a5ae52d..930f8b9 100644
        : `<p class="help">Nothing queued or posted yet.</p>`}</div>`);
  }
  
-@@ -4748,8 +4824,8 @@ function schMarkSeen() { try { localStorage.setItem("schSeen", JSON.stringify({w
+@@ -4748,8 +4829,8 @@ function schMarkSeen() { try { localStorage.setItem("schSeen", JSON.stringify({w
  function schDot() {
    const w = S.status.waiting_posts || 0, p = S.status.posted_posts || 0, seen = schSeen() || {w: 0, p: 0};
    if (S.view === "schedule") return "";
@@ -2077,7 +2219,7 @@ index a5ae52d..930f8b9 100644
    return "";
  }
  function schMonday(t = Date.now()) { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); }
-@@ -4758,9 +4834,9 @@ const schKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String
+@@ -4758,9 +4839,9 @@ const schKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String
  const schTime = t => new Date(t * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
  const schPlat = (k, big) => { const a = APPS_BAR[k]; return a ? `<span class="sch-plat${big ? " big" : ""}" style="background:${a[1]}" title="${esc(a[0])}">${a[2]}</span>` : ""; };
  const schShort = t => { const d = new Date(t * 1000), h = d.getHours(); return `${h % 12 || 12}${d.getMinutes() ? ":" + String(d.getMinutes()).padStart(2, "0") : ""}${h < 12 ? "a" : "p"}`; };
@@ -2090,7 +2232,7 @@ index a5ae52d..930f8b9 100644
  const schPill = p => { const [k, l] = schStat(p); return `<span class="pill ${{ok: "ok", bad: "bad", warn: "warn", run: "warn", wait: ""}[k] || ""}">${esc(l)}</span>`; };
  // The planner, in the spirit of Meta's: a Week view (seven columns, posts stacked by time, nothing to scroll inside)
  // and a Month view (the whole month in one screen). On the right, the campaigns: what each has ready, planned, posted.
-@@ -4793,7 +4869,7 @@ function schCampaigns() { return S.mc.list.map(e => ({e, c: null, use: false}));
+@@ -4793,7 +4874,7 @@ function schCampaigns() { return S.mc.list.map(e => ({e, c: null, use: false}));
  function schCard(g) {       // one video at one time, with a badge per platform it goes to
    const RANK = {run: 5, bad: 4, warn: 3, wait: 2, ok: 1, off: 0}, p0 = g[0], cp = schCamp(p0);
    const st = g.map(p => schStat(p)[0]).sort((x, y) => RANK[y] - RANK[x])[0], drag = g.every(p => p.status === "scheduled");
@@ -2099,7 +2241,7 @@ index a5ae52d..930f8b9 100644
    return `<div class="sch-card ${st}" role="button" tabindex="0" data-act="schopen" data-id="${esc(p0.id)}"${drag ? ` draggable="true" data-drag="${esc(g.map(p => p.id).join(","))}"` : ""} title="${esc(`${schTime(p0.at)} · ${p0.title}`)}">
      <div class="sch-ct"><time>${esc(schTime(p0.at))}</time><em>${st === "run" ? `<i class="cw-spin"></i>` : ""}${label}</em></div>
      <div class="sch-cm">${p0.cover ? `<img src="${esc(p0.cover)}" alt="" loading="lazy" draggable="false">` : `<span class="noimg">${ic("film")}</span>`}
-@@ -4806,23 +4882,23 @@ function schGroups(list) {
+@@ -4806,23 +4887,23 @@ function schGroups(list) {
  }
  function drawSchedule() {
    const box = $("#sched"), s = schState(), d = s.data; if (!box || !d) return;
@@ -2133,7 +2275,7 @@ index a5ae52d..930f8b9 100644
    }
    const today = schKey(Date.now()), by = {}, plats = [...new Set(accs.map(a => a.platform))], cnt = {};
    posts.forEach(p => (by[schKey(p.at * 1000)] ||= []).push(p));
-@@ -4834,19 +4910,19 @@ function drawSchedule() {
+@@ -4834,19 +4915,19 @@ function drawSchedule() {
    if (s.mode === "month") {
      grid = `<div class="sch-mh">${days.slice(0, 7).map(x => `<span>${f(x.t, {weekday: "long"})}</span>`).join("")}</div><div class="sch-mg" style="grid-template-rows:repeat(${n / 7},minmax(0,1fr))">${days.map(x => {
        const gs = schGroups(x.list), more = gs.length - 3, open = !x.past && !x.full;
@@ -2157,7 +2299,7 @@ index a5ae52d..930f8b9 100644
    }
    const keep = window.scrollY;
    put(box, `<div class="sch-wrap">${tools}${note}<div class="sch-main"><div class="sch-cal">${grid}</div></div></div>`);
-@@ -4856,9 +4932,9 @@ function drawSchedule() {
+@@ -4856,9 +4937,9 @@ function drawSchedule() {
  }
  function schActs(p, small) {
    const b = small ? "btn sm" : "btn";      // type=button: inside the post's dialog they must not close it before acting
@@ -2170,7 +2312,7 @@ index a5ae52d..930f8b9 100644
    return "";
  }
  // Add a video to a day: on the left every finished clip, narrowed by streamer, video or campaign and sorted;
-@@ -4866,26 +4942,26 @@ function schActs(p, small) {
+@@ -4866,26 +4947,26 @@ function schActs(p, small) {
  const schClips = () => S.jobs.flatMap(j => j.clips.filter(c => c.status === "done").map(c => ({j, c, cp: campOf(j)})));
  function schAddOpen(t, hh) {
    const s = schState(), d = $("#schdlg"), accs = s.data?.accounts || [], day = new Date(+t);
@@ -2206,7 +2348,7 @@ index a5ae52d..930f8b9 100644
        </div></div></form>`;
    schPick(); schSel(); schTp();
    if (!d.open) d.showModal();
-@@ -4896,10 +4972,10 @@ function schPick() {      // the filters and the clip grid
+@@ -4896,10 +4977,10 @@ function schPick() {      // the filters and the clip grid
    const cps = [...new Map(all.filter(x => x.cp).map(x => [x.cp.key, x.cp])).values()];
    if (f.job && !jobsIn.some(j => j.id === f.job)) f.job = "";
    const opt = (k, first, list) => `<select data-sf="${k}" aria-label="${esc(first)}"><option value="">${esc(first)}</option>${list.map(([v, l]) => `<option value="${esc(v)}"${f[k] === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
@@ -2221,7 +2363,7 @@ index a5ae52d..930f8b9 100644
    const busy = new Set((schState().data?.posts || []).filter(p => p.status !== "cancelled" && p.status !== "failed").map(p => p.job + "/" + p.clip));
    const q = f.q.trim().toLowerCase();
    let list = all.filter(({j, c, cp}) => (!f.cr || j.creator === f.cr) && (!f.job || j.id === f.job)
-@@ -4909,14 +4985,14 @@ function schPick() {      // the filters and the clip grid
+@@ -4909,14 +4990,14 @@ function schPick() {      // the filters and the clip grid
    if (f.sort === "fresh") list.sort((x, y) => busy.has(x.j.id + "/" + x.c.id) - busy.has(y.j.id + "/" + y.c.id));
    put($("#schpick"), list.length ? list.map(({j, c, cp}) => { const on = a.j === j.id && a.c === c.id, used = busy.has(j.id + "/" + c.id);
      return `<button type="button" class="sch-pc${on ? " on" : ""}" data-act="schpick" data-j="${esc(j.id)}" data-c="${esc(c.id)}">
@@ -2241,7 +2383,7 @@ index a5ae52d..930f8b9 100644
  }
  const schHl = h => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
  function schTp() {     // time picker: quick picks, then an hour column and a minute column that scroll
-@@ -4924,25 +5000,25 @@ function schTp() {     // time picker: quick picks, then an hour column and a mi
+@@ -4924,25 +5005,25 @@ function schTp() {     // time picker: quick picks, then an hour column and a mi
    const nowMin = schKey(a.t) === schKey(Date.now()) ? new Date().getHours() * 60 + new Date().getMinutes() : -1;
    const gone = (h, m) => h * 60 + m <= nowMin;
    if (gone(a.h, a.m)) { const n = Math.ceil((nowMin + 1) / 5) * 5; a.h = Math.min(23, Math.floor(n / 60)); a.m = n >= 1440 ? 55 : n % 60; }
@@ -2273,7 +2415,7 @@ index a5ae52d..930f8b9 100644
    } catch (e) { toast(e.message, "bad"); }
  }
  function schCloseDlg() { const d = $("#schdlg"); if (d.open) d.close(); }   // its own dialog: closing it never answers the next question
-@@ -4950,69 +5026,69 @@ const schFind = id => (schState().data?.posts || []).find(p => p.id === id);
+@@ -4950,69 +5031,69 @@ const schFind = id => (schState().data?.posts || []).find(p => p.id === id);
  // What went wrong with a post, in plain words, and what to do about it: [headline, explanation, the fix to offer]
  const schLocalCopy = /^(localhost|127\.0\.0\.1|\[::1\])$|\.(local|test|localhost)$/.test(location.hostname);
  function schWhy(p) {
@@ -2373,7 +2515,7 @@ index a5ae52d..930f8b9 100644
    catch (e) { toast(e.message, "bad"); }
    loadSchedule();
  }
-@@ -5030,7 +5106,7 @@ document.addEventListener("change", e => {
+@@ -5030,7 +5111,7 @@ document.addEventListener("change", e => {
    if (e.target.name === "cuse" && creator()) {
      const c = creator(), k = e.target.value;
      send(`/api/creators/${encodeURIComponent(c.id)}`, {campaign_use: k, campaign_keys: k ? [...new Set([...(c.campaign_keys || []), k])] : c.campaign_keys}, "PUT")
@@ -2382,7 +2524,7 @@ index a5ae52d..930f8b9 100644
      return;
    }
    if (e.target.dataset?.sf && S.schAdd) { S.schAdd.f[e.target.dataset.sf] = e.target.value; return schPick(); }
-@@ -5061,7 +5137,7 @@ document.addEventListener("drop", e => {
+@@ -5061,7 +5142,7 @@ document.addEventListener("drop", e => {
    const old = new Date(p.at * 1000), t = new Date(Number(day.dataset.day));
    t.setHours(day.dataset.h != null ? +day.dataset.h : old.getHours(), old.getMinutes(), 0, 0);
    if (t.getTime() === old.getTime()) return;
@@ -2391,7 +2533,7 @@ index a5ae52d..930f8b9 100644
    ids.split(",").forEach(id => schMove(id, t.getTime() / 1000));
  });
  
-@@ -5090,26 +5166,26 @@ document.addEventListener("input", e => {
+@@ -5090,26 +5171,26 @@ document.addEventListener("input", e => {
  // Services that cost nothing to start with, as their own pages described them in November 2026. Trial credits that
  // run out are not listed.
  const AI_FREE = [
@@ -2430,7 +2572,7 @@ index a5ae52d..930f8b9 100644
    d.onclose = () => { if (!d.open) d.innerHTML = ""; };
    d.showModal();
  }
-@@ -5131,19 +5207,20 @@ document.addEventListener("keydown", e => {
+@@ -5131,19 +5212,20 @@ document.addEventListener("keydown", e => {
    const opts = [...d.querySelectorAll(".dd-opt")], at = opts.indexOf(document.activeElement);
    opts[Math.max(0, Math.min(opts.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)))]?.focus();
  });
@@ -2454,7 +2596,7 @@ index a5ae52d..930f8b9 100644
        <div class="f" id="ai_pick"></div>
        <button class="btn primary" data-act="aisave">Сохранить и проверить</button>
      </div>
-@@ -5163,7 +5240,7 @@ function aiPickDraw() {
+@@ -5163,7 +5245,7 @@ function aiPickDraw() {
    box.innerHTML = typing
      ? `<span>Модель${f.list?.length ? ` <button type="button" class="ai-link" data-act="aitype" data-v="0">Показать список</button>` : ""}</span><input id="ai_model_type" value="${esc(f.main)}" placeholder="Имя модели" spellcheck="false">`
      : `<span>Модель</span>${aiDrop("model", f.main || (f.busy ? "Проверка…" : f.list ? "Выбери модель" : "Проверка подключения…"),
@@ -2463,7 +2605,7 @@ index a5ae52d..930f8b9 100644
    const mv = $("#ai_model"); if (mv) mv.value = [f.main, f.backup].filter(Boolean).join(", ");
  }
  let aiFindTimer = 0, aiFindN = 0;
-@@ -5186,8 +5263,8 @@ async function aiFind() {
+@@ -5186,8 +5268,8 @@ async function aiFind() {
    } catch (e) {
      if (n !== aiFindN) return;
      f.list = null;
@@ -2474,7 +2616,7 @@ index a5ae52d..930f8b9 100644
    } finally { if (n === aiFindN) { f.busy = false; aiPickDraw(); } }
  }
  async function loadUsage() {
-@@ -5202,36 +5279,37 @@ function tokenChart(daily) {
+@@ -5202,36 +5284,37 @@ function tokenChart(daily) {
    let g = "";
    for (let i = 0; i <= 3; i++) { const v = top * i / 3; g += `<line class="gl" x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end">${fmtK(Math.round(v))}</text>`; }
    daily.forEach((d, i) => {
@@ -2531,7 +2673,7 @@ index a5ae52d..930f8b9 100644
  }
  
  
-@@ -5243,14 +5321,14 @@ S.tpl ||= {builtin: [], own: [], default: "b-bounce", fonts: {}, em: {}, anims:
+@@ -5243,14 +5326,14 @@ S.tpl ||= {builtin: [], own: [], default: "b-bounce", fonts: {}, em: {}, anims:
  async function loadTpls() { try { S.tpl = await api("/api/templates"); tplFonts(); } catch {} }
  const tplAll = () => [...S.tpl.own, ...S.tpl.builtin];
  const tplOf = id => tplAll().find(t => t.id === id) || null;
@@ -2548,7 +2690,7 @@ index a5ae52d..930f8b9 100644
  // campGeo for a style: with the streamer's cam stacked at the top or bottom, the game fills the rest of the frame,
  // the captions sit on the line between, and the heading goes in the game
  function tplGeo(look) {
-@@ -5302,7 +5380,7 @@ function tplCap(look, o = {}) {
+@@ -5302,7 +5385,7 @@ function tplCap(look, o = {}) {
      return `<span data-i="${i}"${key ? " data-key" : ""}${act && c.anim === "box" ? ' class="bx"' : ""} style="${st.join(";")}">${esc(w)}</span>`;
    };
    const inner = words.map(word).join(" ");
@@ -2557,7 +2699,7 @@ index a5ae52d..930f8b9 100644
  }
  // The words of a playing preview, every frame, the way the clip draws them (render.build_ass): the word being said
  // grows to its pop size in 90 ms and settles in the next 110 ms, then shrinks back once said; Fill colours each word
-@@ -5339,7 +5417,7 @@ function tplPrev(look, o = {}) {
+@@ -5339,7 +5422,7 @@ function tplPrev(look, o = {}) {
    const mov = o.video ? tplVid(gv) : pic;
    // the fill behind the video is a picture blurred on the server: blurring in the browser made long pages lag
    const fill = `<div class="tp9-fill" style="background-image:url('${tplSrc("blur.jpg")}')"></div>`;
@@ -2566,7 +2708,7 @@ index a5ae52d..930f8b9 100644
    const half = at => `<div class="tp9-half ${at}"${vb}>${mov}</div>`;
    const band = look.layout === "podcast" ? half("up") + half("low")
      : g.stack ? `<div class="tp9-band" style="top:${pct(g.top)};height:${pct(g.h)}"${vb}>${mov}</div>`
-@@ -5350,11 +5428,11 @@ function tplPrev(look, o = {}) {
+@@ -5350,11 +5433,11 @@ function tplPrev(look, o = {}) {
    const real = sc ? (o.video === "full" ? tplVid(view) : `<img src="${tplSrc("jpg")}" alt="" decoding="async" style="${view}">`) : "";
    // corners: % of the cam box's shorter side (50: fully round), as the clip draws them
    const cs = look.cam_style || {}, cst = (cs.r && m ? `border-radius:${tplPx(Math.min(cs.r, 50) / 100 * Math.min(m.w * 10.8, m.h * 19.2))};` : "") + (cs.bw ? `--cb:inset 0 0 0 ${tplPx(cs.bw)} #${cs.bc || "FFFFFF"};` : "");
@@ -2580,7 +2722,7 @@ index a5ae52d..930f8b9 100644
    if (o.play) S.tplPlay[o.play] = look;
    const n = Math.max(1, Math.min(look.cap.per, 5)), group = o.play ? Math.floor(performance.now() / 1000 / TPL_STEP / n) : null;
    return `<div class="tp9${o.mini ? " mini" : ""}${o.focus ? " f-" + o.focus : ""}"${o.play ? ` data-play="${esc(o.play)}"` : ""}>${band}${cam}${hook}${tplCap(look, {...o, group})}${o.edit ? `<div class="tp9-guide" hidden></div>` : ""}</div>`;
-@@ -5399,16 +5477,16 @@ function tplWatch() { $$(".tp9[data-play]:not([data-io]),video.tpv:not([data-io]
+@@ -5399,16 +5482,16 @@ function tplWatch() { $$(".tp9[data-play]:not([data-io]),video.tpv:not([data-io]
  // The style of a video, streamer or clip: a chip showing the style; it opens the big picker.
  function tplChip(id, val, o = {}) {
    const t = tplOf(val), def = tplOf(S.tpl.default);
@@ -2600,7 +2742,7 @@ index a5ae52d..930f8b9 100644
    const r = btn.getBoundingClientRect(), w = 200, h = w * 16 / 9 + 40;
    const up = r.top > h + 16;
    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
-@@ -5427,14 +5505,14 @@ function tplPickDlg(id, made) {
+@@ -5427,14 +5510,14 @@ function tplPickDlg(id, made) {
      <span class="tpd-n"><b title="${esc(name)}">${esc(name)}</b>${tag ? `<em>${tag}</em>` : ""}</span></button>`;
    S.tpdArgs = [id, made];
    const f = S.tpdF || "all";
@@ -2622,7 +2764,7 @@ index a5ae52d..930f8b9 100644
    const filter = k => { S.tpdF = k; $$(".tpd-f button", d).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === k)));
      $$(".tpd-card", d).forEach(c => c.hidden = k !== "all" && c.dataset.kind !== k && c.dataset.kind !== "made"); };
    d.onclick = e => { const fb = e.target.closest("[data-f]"); if (fb) return filter(fb.dataset.f);
-@@ -5447,24 +5525,24 @@ function tplPickDlg(id, made) {
+@@ -5447,24 +5530,24 @@ function tplPickDlg(id, made) {
  async function tplVideoDlg() {
    let d = $("#tpvdlg");
    if (!d) { d = document.createElement("dialog"); d.id = "tpvdlg"; d.className = "tpd tpv-dlg"; document.body.append(d); }
@@ -2654,7 +2796,7 @@ index a5ae52d..930f8b9 100644
    } catch (er) { put($(".tpv-list", d), `<div class="dz-empty">${esc(er.message)}</div>`); }
  }
  function tplRefresh() {           // every preview open now plays the new video
-@@ -5479,65 +5557,65 @@ function tplChoose(id, v) {
+@@ -5479,65 +5562,65 @@ function tplChoose(id, v) {
  }
  function tplCard(t) {
    const def = t.id === S.tpl.default, id = esc(t.id);
@@ -2757,7 +2899,7 @@ index a5ae52d..930f8b9 100644
    S.styv = copy ? "new" : t.id;
    if (!quiet) remember("styles", S.styv);
    drawTplTab();
-@@ -5560,18 +5638,18 @@ function tplRoute() {
+@@ -5560,18 +5643,18 @@ function tplRoute() {
    if (k !== "new" && (!t || t.builtin)) { S.styv = ""; remember("styles", "", "replace"); return drawTplTab(); }
    if (d && d.key === k && Date.now() - d.t < 7 * 864e5) {
      S.tplEdit = {id: d.id, name: d.name, look: d.look, tab: d.tab || "captions", dirty: true};
@@ -2783,7 +2925,7 @@ index a5ae52d..930f8b9 100644
          `<button type="button" role="tab" data-act="tpltab" data-k="${k}" aria-pressed="${E.tab === k}">${l}</button>`).join("")}</div><div id="tpectl"></div></div></div></div>`;
    tplPaint(); tplCtl();
  }
-@@ -5597,13 +5675,13 @@ function tplCtl() {
+@@ -5597,13 +5680,13 @@ function tplCtl() {
    const tile = (path, v, inner, on, title = "") => `<button type="button" class="tpe-opt${on ? " on" : ""}" data-tf="${path}" data-v="${esc(v)}" aria-pressed="${on}"${title ? ` title="${esc(title)}"` : ""}>${inner}</button>`;
    const colors = (path, label) => { const cur = path.split(".").reduce((o, k) => o[k], E.look);
      return `<div class="tpe-row"><span>${label}</span><div class="tpe-sw">${TPL_COLORS.map(x => `<button type="button" class="swc${x === cur ? " on" : ""}" style="background:#${x}" data-tf="${path}" data-v="${x}" aria-label="#${x}"></button>`).join("")}
@@ -2800,7 +2942,7 @@ index a5ae52d..930f8b9 100644
      `<button type="button" class="tpe-opt${same(part, v) ? " on" : ""}" data-act="tplpre" data-k="${E.tab}" data-i="${i}">${E.tab === "heading" ? hookSample(v) : E.tab === "captions" ? capSample(v, i) : tplPrev(look(v), {mini: true, play: `pre-${E.tab}-${i}`, video: false})}<em>${esc(name)}</em></button>`).join("")}</div></div>`;
    // a caption preset as its captions alone, as big as the tile allows (fewer words at a time, bigger), still moving
    const capSample = (v, i) => {
-@@ -5615,47 +5693,47 @@ function tplCtl() {
+@@ -5615,47 +5698,47 @@ function tplCtl() {
      return `<div class="tp9 cps" data-play="${key}" style="background-image:url('${tplSrc("blur.jpg")}')">${tplCap(L, {group: Math.floor(performance.now() / 1000 / TPL_STEP / per)})}</div>`;
    };
    // a heading preset as the heading itself, big enough to read, on a picture of the video
@@ -2876,7 +3018,7 @@ index a5ae52d..930f8b9 100644
    }
  }
  function tplSet(path, v) {
-@@ -5672,9 +5750,9 @@ document.addEventListener("input", e => {
+@@ -5672,9 +5755,9 @@ document.addEventListener("input", e => {
    const t = e.target; if (!S.tplEdit) return;
    if (t.id === "tpe_name") { S.tplEdit.name = t.value; S.tplEdit.dirty = true; return; }
    if (t.dataset.tr === "cam_style.bw" && (Number(t.value) > 0) !== (S.tplEdit.look.cam_style?.bw > 0)) { tplSet(t.dataset.tr, Number(t.value)); return tplCtl(); }
@@ -2889,7 +3031,7 @@ index a5ae52d..930f8b9 100644
    if (t.dataset.tc) { tplSet(t.dataset.tc, t.value.slice(1).toUpperCase()); }
  });
  document.addEventListener("change", e => {
-@@ -5683,15 +5761,15 @@ document.addEventListener("change", e => {
+@@ -5683,15 +5766,15 @@ document.addEventListener("change", e => {
    if (t.dataset.tc) tplCtl();
  });
  // Where the streamer's camera is in their stream: a picture of it with the box on top, to move and resize.
@@ -2911,7 +3053,7 @@ index a5ae52d..930f8b9 100644
  }
  document.addEventListener("pointerdown", e => {
    const el = e.target.closest("#camcard .camf-box"); if (!el) return;
-@@ -5718,15 +5796,15 @@ function tplFit(kind, look, b) {
+@@ -5718,15 +5801,15 @@ function tplFit(kind, look, b) {
  const fitStyle = f => `left:${(f.x * 100).toFixed(2)}%;top:${(f.y * 100).toFixed(2)}%;width:${(f.w * 100).toFixed(2)}%;height:${(f.h * 100).toFixed(2)}%`;
  function srcPic(kind, b, label) {
    const f = tplFit(kind, S.tplEdit.look, b);
@@ -2932,7 +3074,7 @@ index a5ae52d..930f8b9 100644
  }
  // the handles on a box's four corners (nw, ne, sw, se): pull one to resize from that corner
  const RS = ["nw", "ne", "sw", "se"].map(k => `<i class="rs ${k}" data-rs="${k}"></i>`).join("");
-@@ -5771,7 +5849,7 @@ document.addEventListener("pointerdown", e => {
+@@ -5771,7 +5854,7 @@ document.addEventListener("pointerdown", e => {
      const cb = $(".tpe-src .camf-box.cam"), f = cb?.querySelector(".fit");
      if (f && S.tplEdit.look.cam_src) f.style.cssText = fitStyle(tplFit("cam", S.tplEdit.look, S.tplEdit.look.cam_src)); }});
  }, true);
@@ -2941,7 +3083,7 @@ index a5ae52d..930f8b9 100644
  document.addEventListener("click", e => {
    const el = e.target.closest("#tpestage [data-pick=video]"); if (!el || !S.tplEdit) return;
    if (S.tplEdit.tab !== "layout") { S.tplEdit.tab = "layout"; $$(".tpe-tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === "layout"))); tplCtl(); tplPaint(); }
-@@ -5796,7 +5874,7 @@ document.addEventListener("pointerdown", e => {
+@@ -5796,7 +5879,7 @@ document.addEventListener("pointerdown", e => {
    el.addEventListener("pointermove", move); el.addEventListener("pointerup", up);
  });
  async function tplAct(a, d) {
@@ -2950,7 +3092,7 @@ index a5ae52d..930f8b9 100644
    if (a === "tplcopy") return tplOpen(tplOf(d.id), true);
    if (a === "tpledit") return tplOpen(tplOf(d.id), false);
    if (a === "tpltab") { S.tplEdit.tab = d.k; $$(".tpe-tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === d.k))); tplPaint(); return tplCtl(); }
-@@ -5811,38 +5889,38 @@ async function tplAct(a, d) {
+@@ -5811,38 +5894,38 @@ async function tplAct(a, d) {
    if (a === "tplaicam") {
      S.tplAiBusy = true; tplCtl();
      try { const out = await send("/api/templates/sample/cam", {}); S.tpl = out;
@@ -2998,7 +3140,7 @@ index a5ae52d..930f8b9 100644
    }
    if (a === "tplvideo") return tplVideoDlg();
    if (a === "gotpls") { closePicks(); for (const x of ["#tpldlg", "#clipdlg"]) if ($(x)?.open) $(x).close(); return go("styles"); }
-@@ -5854,13 +5932,13 @@ document.addEventListener("change", async e => {
+@@ -5854,13 +5937,13 @@ document.addEventListener("change", async e => {
      if (t.id === "camp_lang") {
        const c = creator(); if (!c) return;
        Object.assign(c, await send(`/api/creators/${encodeURIComponent(c.id)}`, {cap_lang: t.value}, "PUT"));
@@ -3014,7 +3156,7 @@ index a5ae52d..930f8b9 100644
      }
      if (t.id === "cd_tpl" || t.id === "cd_captions") {
        const j = jobOf(D.jid), c = j?.clips.find(x => x.id === D.cid), b = $("#clipdlg [data-act=cdremake]");
-@@ -5874,86 +5952,89 @@ document.addEventListener("change", async e => {
+@@ -5874,86 +5957,89 @@ document.addEventListener("change", async e => {
  // With sign-in off there is no profile or password to manage. The AI section is for whoever runs the server.
  // The AI service, model and key are set on the AI page itself (next to what the AI has been used for), not here.
  const setTabs = () => [
@@ -3157,7 +3299,7 @@ index a5ae52d..930f8b9 100644
      }
      if (tab === "alerts") {
        const [a, delivery] = await Promise.all([api("/api/settings"), api("/api/alerts/status")]);
-@@ -5976,8 +6057,8 @@ async function drawSettings() {
+@@ -5976,8 +6062,8 @@ async function drawSettings() {
            <div class="apptx"><b>${name}</b><span>${desc}</span>${list}</div><div class="appact">${action}</div></div>`;
        const mine = plat => conn.filter(a => (a.platform || a.label || "").toLowerCase().includes(plat));
        const listOf = arr => arr.length ? `<div class="applist">${arr.map(a => `<div class="accrow"><span class="accav" aria-hidden="true">${esc((a.name || "?").replace(/^@/, "").charAt(0))}</span>
@@ -3168,7 +3310,7 @@ index a5ae52d..930f8b9 100644
        const yt = '<svg viewBox="0 0 28 20" aria-hidden="true"><path fill="#FF0000" d="M27.4 3.12A3.52 3.52 0 0 0 24.92.64C22.73 0 14 0 14 0S5.27 0 3.08.64A3.52 3.52 0 0 0 .6 3.12C0 5.33 0 10 0 10s0 4.67.6 6.88a3.52 3.52 0 0 0 2.48 2.48C5.27 20 14 20 14 20s8.73 0 10.92-.64a3.52 3.52 0 0 0 2.48-2.48C28 14.67 28 10 28 10s0-4.67-.6-6.88z"/><path fill="#fff" d="M11.2 14.29 18.47 10 11.2 5.71z"/></svg>';
        const ig = '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="pcIgGrad" cx="28%" cy="108%" r="140%"><stop offset="0" stop-color="#FFDD55"/><stop offset=".1" stop-color="#FFDD55"/><stop offset=".5" stop-color="#FF543E"/><stop offset=".7" stop-color="#C837AB"/><stop offset="1" stop-color="#3771C8"/></radialGradient></defs><path fill="url(#pcIgGrad)" d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23a3.7 3.7 0 0 1-.9 1.38c-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16zM12 5.84a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32zm0 10.16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.85a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88z"/></svg>';
        const tt = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#25F4EE" transform="translate(-.7 -.7)" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.3 0 .59.04.86.13v-3.5a6.37 6.37 0 0 0-.86-.05A6.34 6.34 0 0 0 3.15 15.7a6.34 6.34 0 0 0 10.86 4.43 6.3 6.3 0 0 0 1.81-4.43V8.73a8.2 8.2 0 0 0 4.77 1.52V6.8a4.85 4.85 0 0 1-1-.11z"/><path fill="#FE2C55" transform="translate(.7 .7)" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.3 0 .59.04.86.13v-3.5a6.37 6.37 0 0 0-.86-.05A6.34 6.34 0 0 0 3.15 15.7a6.34 6.34 0 0 0 10.86 4.43 6.3 6.3 0 0 0 1.81-4.43V8.73a8.2 8.2 0 0 0 4.77 1.52V6.8a4.85 4.85 0 0 1-1-.11z"/><path fill="#000" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.3 0 .59.04.86.13v-3.5a6.37 6.37 0 0 0-.86-.05A6.34 6.34 0 0 0 3.15 15.7a6.34 6.34 0 0 0 10.86 4.43 6.3 6.3 0 0 0 1.81-4.43V8.73a8.2 8.2 0 0 0 4.77 1.52V6.8a4.85 4.85 0 0 1-1-.11z"/></svg>';
-@@ -6000,28 +6081,28 @@ async function drawSettings() {
+@@ -6000,28 +6086,28 @@ async function drawSettings() {
            "Until TikTok reviews your app, clips are posted as private: only the account owner sees them."]};
        const card = (pf, name, logo, bg, desc) => {
          const accs = mine(pf), st = setup?.[pf], open = S.setupOpen === pf, g = GUIDE[pf];
@@ -3213,7 +3355,7 @@ index a5ae52d..930f8b9 100644
          </div></section>`;
      }
    } catch (e) { body.innerHTML = `<div class="set-load">${esc(e.message)}</div>`; }
-@@ -6035,12 +6116,12 @@ function drawClipDlg(full) {
+@@ -6035,12 +6121,12 @@ function drawClipDlg(full) {
    if (!c) { if (dlg.open) dlg.close(); return; }
    const m = `/media/${j.id}/`, sig = c.status + c.version;
    const stage = c.status === "done" ? `<div class="vp"><video src="${m}${esc(c.file)}?v=${c.version}" poster="${m}${esc(c.cover)}?v=${c.version}" autoplay playsinline></video>
@@ -3232,7 +3374,7 @@ index a5ae52d..930f8b9 100644
    if (full) {
      // The clip editor. Left: the clip, and a live preview drawn in the browser while you change the big text, captions,
      // layout or trim (nothing is made on the server until you press Update video). Right: posting and the post text,
-@@ -6056,32 +6137,32 @@ function drawClipDlg(full) {
+@@ -6056,32 +6142,32 @@ function drawClipDlg(full) {
      dlg.innerHTML = `<div class="ce2 ce3">
        <div class="ce2-l"><div class="ce2-box"><div id="stage" class="ce2-vid">${stage}</div></div></div>
        <div class="ce2-r">
@@ -3270,7 +3412,7 @@ index a5ae52d..930f8b9 100644
 -          <button class="btn sm ghost" data-act="delclip" data-j="${j.id}" data-c="${esc(c.id)}">${ic("trash")}Delete</button></div>
 +          <button class="btn primary ce-go" data-act="cdgo">${ic("send")}Опубликовать сейчас</button>`)
 +        : `<div class="ce-empty">${ic("plug")}<span>Подключите аккаунт для публикации.</span><button class="btn sm" data-act="go" data-v="settings" data-t="apps">Подключить</button></div>`}
-+        </div><div class="ce-foot">${c.status === "done" ? `<a class="btn sm ${personalMode()?"primary":"ghost"}" href="${m}${esc(c.file)}?download=1">${ic("down")}Скачать MP4</a>` : ""}<span class="grow"></span>
++        </div><div class="ce-foot">${c.status === "done" ? `<a class="btn sm ${personalMode()?"primary":"ghost"}" href="${m}${esc(c.file)}?download=1&v=${encodeURIComponent(c.version || 0)}">${ic("down")}Скачать MP4</a>` : ""}<span class="grow"></span>
 +          <button class="btn sm ghost" data-act="delclip" data-j="${j.id}" data-c="${esc(c.id)}">${ic("trash")}Удалить</button></div>
        </div></div>`;
      cdCal(); schTp(); cdLabel(); vpWire();
@@ -3281,7 +3423,7 @@ index a5ae52d..930f8b9 100644
  }
  // The clip as it will look with the changes, drawn over its own cover frame: the video band where the layout puts it,
  // the big text, the captions in their style, and the campaign's logo. Same geometry the server draws with.
-@@ -6091,7 +6172,7 @@ function cdPaint() {
+@@ -6091,7 +6177,7 @@ function cdPaint() {
    const cr = S.creators.find(x => x.id === j.creator), e = campOf(j), m = `/media/${j.id}/`;
    const lay = cdVal(c, "layout"), sty = cdVal(c, "style"), g = campGeo(lay), o = campGeo(c.layout), look = CAP_LOOK[sty] || CAP_LOOK.bounce;
    const y = v => (v / 19.2).toFixed(2) + "%", k = g.h / o.h;
@@ -3290,7 +3432,7 @@ index a5ae52d..930f8b9 100644
    const cap = (look.up ? words.map(w => w.toUpperCase()) : words);
    const cover = `${m}${esc(c.cover)}?v=${c.version}`;
    let logo = "";
-@@ -6104,7 +6185,7 @@ function cdPaint() {
+@@ -6104,7 +6190,7 @@ function cdPaint() {
    put($("#cdprev"), `<div class="cp9">
      <img class="cp9-fill" src="${cover}" alt="">
      <div class="cp9-band" style="top:${y(g.top)};height:${y(g.h)}"><img src="${cover}" alt="" style="width:${(k * 100).toFixed(1)}%;top:${(-o.top / o.h * 100).toFixed(2)}%"></div>
@@ -3299,7 +3441,7 @@ index a5ae52d..930f8b9 100644
      ${e?.overlay_text ? `<div class="cp9-note" style="top:${y(g.hook + 120)}">${esc(e.overlay_text)}</div>` : ""}
      <div class="cp9-cap" style="top:${y(g.cap)};font-family:${look.font},sans-serif;font-weight:${look.w || 400}">${cap.slice(0, -1).map(esc).join(" ")} <span style="color:${look.hl}">${esc(cap.at(-1) || "")}</span></div>
      ${logo}</div>`);
-@@ -6123,7 +6204,7 @@ function cdSave(kind) {    // saved a moment after the last change: the post tex
+@@ -6123,7 +6209,7 @@ function cdSave(kind) {    // saved a moment after the last change: the post tex
    clearTimeout(D["t" + kind]);
    D["t" + kind] = setTimeout(async () => {
      const body = kind === "text" ? Object.fromEntries($$("#clipdlg [data-tx]").map(i => [i.dataset.tx, i.value])) : {draft: D.draft};
@@ -3308,7 +3450,7 @@ index a5ae52d..930f8b9 100644
      catch (e) { toast(e.message, "bad"); }
    }, 600);
  }
-@@ -6162,16 +6243,16 @@ function cdCal() {
+@@ -6162,16 +6248,16 @@ function cdCal() {
    const box = $("#cdcal"); if (!box) return;
    const m = D.cal, [g0, n] = schGrid(m, "month"), today = schKey(Date.now()), sel = schKey(S.schAdd.t), mon = new Date(m).getMonth();
    const first = schMonth(), last = schMonth(Date.now() + 365 * SCH_DAY);
@@ -3329,7 +3471,7 @@ index a5ae52d..930f8b9 100644
  }
  function postText() {   // the post text as it is in the clip editor right now
    const v = k => $(`#clipdlg [data-tx="${k}"]`)?.value || "";
-@@ -6195,7 +6276,7 @@ async function tick() {
+@@ -6195,7 +6281,7 @@ async function tick() {
      const fresh = !!got.jobs, stale = Date.now() - (S.ovAt || 0) > 20000;
      S.syncV = got.v;
      if (!fresh) {                                   // nothing of ours changed on the server
@@ -3338,7 +3480,7 @@ index a5ae52d..930f8b9 100644
        return;
      }
      const {jobs, creators, accounts} = got;
-@@ -6210,7 +6291,7 @@ async function tick() {
+@@ -6210,7 +6296,7 @@ async function tick() {
      });
      if (got.ai) S.status.ai = got.ai;
      if (got.unread != null) { const more = got.unread > (S.status.unread || 0); S.status.unread = got.unread; if (more) checkNew(); }
@@ -3347,7 +3489,7 @@ index a5ae52d..930f8b9 100644
      if (creatorId() && !creator()) return go("overview");
      render();
    } catch {}
-@@ -6262,7 +6343,7 @@ document.addEventListener("change", async e => {
+@@ -6262,7 +6348,7 @@ document.addEventListener("change", async e => {
    if (t.id === "upd_auto") {
      try {
        const st = await send("/api/update/auto", {on: t.checked}, "PUT");
@@ -3356,7 +3498,7 @@ index a5ae52d..930f8b9 100644
        if (t.checked && (await api("/api/update")).found && st.can) updWatch();      // one is waiting: it starts now
      }
      catch (err) { t.checked = !t.checked; toast(err.message, "bad"); }
-@@ -6275,8 +6356,8 @@ document.addEventListener("change", async e => {
+@@ -6275,8 +6361,8 @@ document.addEventListener("change", async e => {
      return render();
    }
    if (t.dataset.every !== undefined) {
@@ -3367,7 +3509,7 @@ index a5ae52d..930f8b9 100644
      catch (err) { toast(err.message, "bad"); }
      return;
    }
-@@ -6284,7 +6365,7 @@ document.addEventListener("change", async e => {
+@@ -6284,7 +6370,7 @@ document.addEventListener("change", async e => {
    if (t.name === "mainch") return;  // saved by its own click handler
    if (t.closest("#cform") && t.type === "radio") { $$("#cform .plan").forEach(l => l.classList.toggle("on", l.contains(t))); return saveCreator(true); }
    if (!t.closest("#cform") || t.type !== "checkbox") return;
@@ -3376,7 +3518,7 @@ index a5ae52d..930f8b9 100644
    saveCreator(true);
  });
  
-@@ -6294,15 +6375,15 @@ document.addEventListener("click", async e => {
+@@ -6294,15 +6380,15 @@ document.addEventListener("click", async e => {
    if (b.tagName === "A") e.preventDefault();
    try {
      if (a === "go") { closePops();
@@ -3395,7 +3537,7 @@ index a5ae52d..930f8b9 100644
      }
      if (a === "aifree") return aiFreeOpen();
      if (a === "aiuse") {                            // chosen in the pop-up: set the card to that service
-@@ -6340,9 +6421,9 @@ document.addEventListener("click", async e => {
+@@ -6340,9 +6426,9 @@ document.addEventListener("click", async e => {
          let ok = null, why = "";
          try { ok = await send("/api/ai/test"); } catch (err) { why = err.message; }
          S.status = await api("/api/status"); drawShell(); await drawAiKey(); loadUsage();
@@ -3408,7 +3550,7 @@ index a5ae52d..930f8b9 100644
        } finally { b.disabled = false; }
        return;
      }
-@@ -6361,7 +6442,7 @@ document.addEventListener("click", async e => {
+@@ -6361,7 +6447,7 @@ document.addEventListener("click", async e => {
        return;
      }
      if (a === "speechget" || a === "speechdel") {
@@ -3417,7 +3559,7 @@ index a5ae52d..930f8b9 100644
        b.disabled = true;
        try { await send("/api/speech/" + encodeURIComponent(d.v), {}, a === "speechget" ? "POST" : "DELETE"); }
        finally { S.status = await api("/api/status"); await drawSettings(); }
-@@ -6391,19 +6472,19 @@ document.addEventListener("click", async e => {
+@@ -6391,19 +6477,19 @@ document.addEventListener("click", async e => {
      if (a === "regetfile") {            // the file of a video YouTube would not hand over: into the box on Home
  
        if (S.view !== "overview") go("overview");
@@ -3441,7 +3583,7 @@ index a5ae52d..930f8b9 100644
        dlg.onclose = async () => {
          if (dlg.returnValue !== "yes") return;
          try { const c = await send("/api/creators", {name:$("#nc_name").value, channel:$("#nc_chan").value}); await tick(); go("c:" + c.id, c.channel ? "clips" : "setup"); toast("Стример добавлен", "ok"); }
-@@ -6430,18 +6511,18 @@ document.addEventListener("click", async e => {
+@@ -6430,18 +6516,18 @@ document.addEventListener("click", async e => {
        const foot = S.creators.find(x => x.id === jobOf(d.j).creator)?.post_footer;
        // A description the person wrote is copied as written; otherwise only the tags it does not already end with are added.
        const tags = saved.fixed_description ? "" : (c.hashtags || []).filter(h => !(c.description || "").includes("#" + h)).map(h => "#" + h).join(" ");
@@ -3464,7 +3606,7 @@ index a5ae52d..930f8b9 100644
      }
      if (a === "dlall") return zipDownload((jobOf(d.j)?.clips || []).filter(c => c.status === "done").map(c => d.j + "." + c.id));
      if (a === "seldl") return zipDownload(selClips());
-@@ -6454,44 +6535,44 @@ document.addEventListener("click", async e => {
+@@ -6454,44 +6540,44 @@ document.addEventListener("click", async e => {
      if (a === "seldel") {
        const {jobsSel, clipsSel} = selParts();
        const inVids = jobsSel.reduce((t, id) => t + nClips(jobOf(id)), 0);
@@ -3521,7 +3663,7 @@ index a5ae52d..930f8b9 100644
        const full = /^https?:\/\//.test(v) ? v : "https://" + v;
        return saveChannels({...creator().channels, [k]: full});
      }
-@@ -6504,11 +6585,11 @@ document.addEventListener("click", async e => {
+@@ -6504,11 +6590,11 @@ document.addEventListener("click", async e => {
      if (a === "cpopen") { $("#formdlg").open && $("#formdlg").close(); return go("campaigns", d.k); }
      if (a === "cpmine") {
        b.disabled = true;
@@ -3535,7 +3677,7 @@ index a5ae52d..930f8b9 100644
      }
      if (a === "campfix") {       // jump to the field that's missing
        const row = $(`.cmp-row[data-key="${d.key}"]`); if (row) row.open = true;
-@@ -6525,7 +6606,7 @@ document.addEventListener("click", async e => {
+@@ -6525,7 +6611,7 @@ document.addEventListener("click", async e => {
      if (a === "campdrop") {
        const e = S.mc.list.find(x => x.key === d.key); if (!e) return;
        const u = (S.mc.usage || {})[e.key] || {videos: 0, clips: 0};
@@ -3544,7 +3686,7 @@ index a5ae52d..930f8b9 100644
        await campSend("DELETE", "/" + e.key); return go("campaigns", "mine");
      }
      if (a === "campcolor") { const c = LIBC; await campSave(c, d.key, {color: Number(d.n)}); drawCampBar(); drawJobs(); return; }
-@@ -6538,7 +6619,7 @@ document.addEventListener("click", async e => {
+@@ -6538,7 +6624,7 @@ document.addEventListener("click", async e => {
        const out = await campSave(c, d.key, body);
        const h = $(`[data-ck="${d.key}"][data-f="hashtags"]`, row); if (h) h.value = out.campaign.hashtags.map(x => "#" + x).join(" ");
        campMark(d.key, false);
@@ -3553,7 +3695,7 @@ index a5ae52d..930f8b9 100644
      }
      if ((a === "camplook" || a === "camprule") && $(".cpg")) {     // on a campaign's page: kept until Save
        cpgDraft(d.key, a === "camprule" ? {rules: {[d.r]: d.v}} : {[d.f]: d.v});
-@@ -6548,9 +6629,9 @@ document.addEventListener("click", async e => {
+@@ -6548,9 +6634,9 @@ document.addEventListener("click", async e => {
      if (a === "cpgap") return cpgApSet(d.key, {[d.f]: Number(d.v)});
      if (a === "cpgsave") {
        const body = S.cpg[d.key] || {}; if (!Object.keys(body.rules || {}).length) delete body.rules;
@@ -3565,7 +3707,7 @@ index a5ae52d..930f8b9 100644
      if (a === "camplook" || a === "camprule") {      // logo place and size, caption style and layout: one click, saved
        const c = LIBC;
        await campSave(c, d.key, a === "camprule" ? {rules: {[d.r]: d.v}} : {[d.f]: d.v});
-@@ -6568,21 +6649,21 @@ document.addEventListener("click", async e => {
+@@ -6568,21 +6654,21 @@ document.addEventListener("click", async e => {
        if (pick.src === "live") {
          const j = await send(`/api/creators/${encodeURIComponent(c.id)}/live`, {});
          if (j?.id) { c.live_job = j.id; if (!jobOf(j.id)) S.jobs.unshift(j); }
@@ -3591,7 +3733,7 @@ index a5ae52d..930f8b9 100644
        } finally { b.disabled = false; }
        return;
      }
-@@ -6591,17 +6672,17 @@ document.addEventListener("click", async e => {
+@@ -6591,17 +6677,17 @@ document.addEventListener("click", async e => {
      if (a === "gtago") return gtaGo(b, d.k);
      if (a === "gtaopen") { $("#formdlg").close(); return go("c:" + d.c, "clips"); }
      if (a === "canceljob") {
@@ -3613,7 +3755,7 @@ index a5ae52d..930f8b9 100644
        } catch (e) { b.disabled = false; b.innerHTML = was; throw e; }
        return tick();
      }
-@@ -6609,35 +6690,35 @@ document.addEventListener("click", async e => {
+@@ -6609,35 +6695,40 @@ document.addEventListener("click", async e => {
      if (a === "dzgroup") { S.dz.group = d.g; return drawDiscover(); }
      if (a === "dzkind") { S.dz.kind = d.g; S.dz.live = null; drawDiscover(); return loadDiscover(true); }
      if (a === "golive") {
@@ -3650,7 +3792,12 @@ index a5ae52d..930f8b9 100644
        send(`/api/live/${d.j}/stop`, {auto: r.pick || ""}).catch(e => toast(e.message, "bad")).finally(tick); return;
      }
 -    if (a === "clipnow") { await send(`/api/live/${d.j}/clip`, {seconds:Number(d.s)}); return toast(`Clipping the last ${d.s} seconds…`, "ok"); }
-+    if (a === "clipnow") { await send(`/api/live/${d.j}/clip`, {seconds:Number(d.s)}); return toast(`Сохраняем последние ${d.s} сек…`, "ok"); }
++    if (a === "clipnow") {
++      b.dataset.busy = "1"; b.disabled = true;
++      try { await send(`/api/live/${d.j}/clip`, {seconds:Number(d.s)}); toast(`Сохраняем последние ${d.s} сек…`, "ok"); }
++      finally { delete b.dataset.busy; const j = jobOf(d.j); b.disabled = !j || (liveOf(j).buffer_sec || 0) < Number(d.s); await tick(); }
++      return;
++    }
      if (a === "resendverify") {
        b.disabled = true;
 -      try { const r = await send("/api/auth/resend-verification"); if (r.verified) { S.status = await api("/api/status"); drawShell(); return toast("Your email is already confirmed.", "ok"); }
@@ -3660,7 +3807,7 @@ index a5ae52d..930f8b9 100644
        catch (e) { toast(e.message, "bad"); }
        b.disabled = false; return;
      }
-@@ -6648,19 +6729,19 @@ document.addEventListener("click", async e => {
+@@ -6648,19 +6739,19 @@ document.addEventListener("click", async e => {
        const v = $("#cd_tpl")?.value, caps = $("#cd_captions")?.checked;
        const body = {...(v ? {template: v} : {}), ...(caps !== undefined ? {captions: caps} : {})};
        await send(`/api/jobs/${D.jid}/clips/${D.cid}/render`, body); toast("Клип собирается заново", "ok"); await tick(); return drawClipDlg(true); }
@@ -3684,7 +3831,7 @@ index a5ae52d..930f8b9 100644
        return;
      }
      if (a === "updhow") return updateHow();
-@@ -6680,14 +6761,14 @@ document.addEventListener("click", async e => {
+@@ -6680,14 +6771,14 @@ document.addEventListener("click", async e => {
      }
      if (a === "storsave") {
        const s = await send("/api/storage", {path: $("#stor_new").value, move: $("#stor_move").checked}, "PUT");
@@ -3703,7 +3850,7 @@ index a5ae52d..930f8b9 100644
      }
      if (a === "bell") return openBell();
      if (a === "feedback") return openFeedback("bug");
-@@ -6698,9 +6779,9 @@ document.addEventListener("click", async e => {
+@@ -6698,9 +6789,9 @@ document.addEventListener("click", async e => {
      if (a === "csave") return void await saveCreator();
      if (a === "camfind" || a === "camnone" || a === "camset") {
        const c = creator(); if (!c) return;
@@ -3715,7 +3862,7 @@ index a5ae52d..930f8b9 100644
          finally { b.disabled = false; } }
        else if (a === "camnone") Object.assign(c, await send(`/api/creators/${encodeURIComponent(c.id)}`, {cam: null, cam_auto: false, cam_none: true}, "PUT"));
        else { $("#camcard [data-k=cam]").value = JSON.stringify({x: 0, y: 0.35, w: 0.25, h: 0.25}); c.cam = {x: 0, y: 0.35, w: 0.25, h: 0.25}; c.cam_auto = false; dirty(true); }
-@@ -6711,13 +6792,13 @@ document.addEventListener("click", async e => {
+@@ -6711,13 +6802,13 @@ document.addEventListener("click", async e => {
        pick.type = "file"; pick.accept = "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/quicktime,video/webm";
        pick.onchange = async () => {
          const f = pick.files[0]; if (!f) return;
@@ -3731,7 +3878,7 @@ index a5ae52d..930f8b9 100644
          } catch (e2) { b.disabled = false; toast(e2.message, "bad"); }
        };
        return pick.click();
-@@ -6725,9 +6806,9 @@ document.addEventListener("click", async e => {
+@@ -6725,9 +6816,9 @@ document.addEventListener("click", async e => {
      if (a === "logoremove") {
        await api(`/api/my-campaigns/${d.key}/logo`, {method: "DELETE"});
        await loadMyCamps(); S.logoV = Date.now(); S.campOpen = d.key;
@@ -3743,7 +3890,7 @@ index a5ae52d..930f8b9 100644
      if (a === "schadd") return schAddOpen(d.t, d.hh);
      if (a === "schaddgo") return schAddGo();
      if (a === "schgo") { schCloseDlg(); return go("settings", "apps"); }
-@@ -6748,30 +6829,30 @@ document.addEventListener("click", async e => {
+@@ -6748,30 +6839,30 @@ document.addEventListener("click", async e => {
      if (a === "schmove") {
        const p = schFind(d.id); if (!p) return;
        schCloseDlg();
@@ -3782,7 +3929,7 @@ index a5ae52d..930f8b9 100644
        await api(`/api/accounts/${d.id}`, {method:"DELETE"}); await tick(); return drawSettings();
      }
      if (a === "cdview") return cdView(d.k);
-@@ -6781,12 +6862,12 @@ document.addEventListener("click", async e => {
+@@ -6781,12 +6872,12 @@ document.addEventListener("click", async e => {
      if (a === "cdupdate" || a === "cdcopy") {
        const j = jobOf(D.jid), c = j?.clips.find(x => x.id === D.cid), body = {};
        ["hook", "style", "layout", "start", "end"].forEach(k => body[k] = cdVal(c, k));
@@ -3799,7 +3946,7 @@ index a5ae52d..930f8b9 100644
      if (a === "cdtab") { D.tab = d.k; $$("#clipdlg [data-pane]").forEach(x => x.hidden = x.dataset.pane !== d.k); $$("#clipdlg .ce-tabs button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.k === d.k))); return; }
      if (a === "cdwhen") { D.when = d.k; $("#cdlater").hidden = d.k !== "later"; $$("#clipdlg .ce-when button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.k === d.k))); if (d.k === "later") schTp(); return cdLabel(); }
      if (a === "cdday") { S.schAdd.t = +d.t; cdCal(); return schTp(); }
-@@ -6797,24 +6878,24 @@ document.addEventListener("click", async e => {
+@@ -6797,24 +6888,24 @@ document.addEventListener("click", async e => {
      if (a === "cdcamp") { $("#clipdlg").close(); S.campOpen = d.k; return go("c:" + d.c, "campaign"); }
      if (a === "cdtext") {
        const body = {}; $$("#clipdlg [data-t]").forEach(i => body[i.dataset.f] = i.value);
@@ -3830,7 +3977,7 @@ index a5ae52d..930f8b9 100644
        }
        return tick();
      }
-@@ -6822,35 +6903,35 @@ document.addEventListener("click", async e => {
+@@ -6822,35 +6913,35 @@ document.addEventListener("click", async e => {
        const body = {}; $$("#clipdlg [data-f]").forEach(i => {
          body[i.dataset.f] = i.type === "checkbox" ? i.checked : i.type === "number" ? Number(i.value) : i.value;
        });
@@ -3876,7 +4023,7 @@ index a5ae52d..930f8b9 100644
        return tick();
      }
    } catch (err) { b.disabled = false; toast(err.message, "bad"); }
-@@ -6865,28 +6946,28 @@ $("#main").addEventListener("scroll", () => $(".topbar").classList.toggle("stuck
+@@ -6865,28 +6956,28 @@ $("#main").addEventListener("scroll", () => $(".topbar").classList.toggle("stuck
    if (q.get("connected") || q.get("connect_error")) {
      const ok = q.get("connected"), err = q.get("connect_error"), nm = q.get("name");
      history.replaceState(null, "", location.pathname);

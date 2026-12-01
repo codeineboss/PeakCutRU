@@ -1,5 +1,4 @@
-﻿param([string]$Installer,[string]$ResultFile,[string]$InstallRoot='', [switch]$UpdateOnly)
+﻿param([string]$Installer,[string]$ResultFile)
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=New-Object System.Text.UTF8Encoding($false)
-if ($UpdateOnly) { & $Installer -NoStart -ResultPath $ResultFile -InstallPath $InstallRoot -UpdateOnly }
-else { & $Installer -NoStart -ResultPath $ResultFile }
+& $Installer -NoStart -ResultPath $ResultFile
