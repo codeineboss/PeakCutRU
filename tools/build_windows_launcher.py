@@ -11,7 +11,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'tools/windows_launcher'
-FILES = ['Install-PeakCutRU.ps1', 'ru_common.ps1', 'manifest.json', 'peakcut-ru.patch']
+FILES = ['Install-PeakCutRU.ps1', 'ru_common.ps1', 'manifest.json', 'peakcut-ru.patch', 'previous-ru.patch', 'upgrade-ru.patch']
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -41,7 +41,8 @@ def main():
     parser.add_argument('--output', type=Path, default=ROOT / 'downloads/PeakCutRU-Setup.exe')
     args = parser.parse_args()
     manifest = json.loads((ROOT / 'manifest.json').read_text())
-    assert sha(ROOT / 'peakcut-ru.patch') == manifest['patch_sha256'], 'Patch checksum mismatch'
+    for name,key in [('peakcut-ru.patch','patch_sha256'),('previous-ru.patch','previous_patch_sha256'),('upgrade-ru.patch','upgrade_patch_sha256')]:
+        assert sha(ROOT / name) == manifest[key], 'Patch checksum mismatch: '+name
     assert (ROOT / FILES[0]).read_bytes() == (ROOT / 'tools/install_ru.ps1').read_bytes()
     assert (ROOT / FILES[1]).read_bytes() == (ROOT / 'tools/ru_common.ps1').read_bytes()
     payload = SOURCE / 'payload.zip'

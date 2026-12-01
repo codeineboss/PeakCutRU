@@ -117,7 +117,7 @@ function Assert-PeakCutGit([string]$Git, [string[]]$CommandArgs) {
 }
 
 function Initialize-PeakCutCheckout([string]$Git, [string]$Root, [string]$Repository,
-    [string]$BaseCommit, [string]$Patch) {
+    [string]$BaseCommit, [string]$Patch, [string]$PreviousPatch = '', [string]$UpgradePatch = '') {
     if (-not (Test-Path -LiteralPath (Join-Path $Root '.git'))) {
         if ((Test-Path -LiteralPath $Root) -and @(Get-ChildItem -LiteralPath $Root -Force).Count) {
             throw 'The owned installation folder is incomplete and not empty. Inspect it before retrying; nothing was deleted.'
@@ -148,6 +148,16 @@ function Initialize-PeakCutCheckout([string]$Git, [string]$Root, [string]$Reposi
     }
     $already = Invoke-PeakCutGit $Git @('-C', $Root, 'apply', '--reverse', '--check', $Patch)
     if ($already.Code -eq 0) { return 'already-applied' }
+    if ($PreviousPatch -and $UpgradePatch) {
+        $legacy = Invoke-PeakCutGit $Git @('-C', $Root, 'apply', '--reverse', '--check', $PreviousPatch)
+        if ($legacy.Code -eq 0) {
+            # Check both worktree and index before the atomic application; never reset local edits.
+            Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--check', '--index', $UpgradePatch) | Out-Null
+            Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--index', $UpgradePatch) | Out-Null
+            Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--reverse', '--check', $Patch) | Out-Null
+            return 'upgraded'
+        }
+    }
     if ((Assert-PeakCutGit $Git @('-C', $Root, 'status', '--porcelain'))) {
         throw 'The patch is partial or the files were edited. Existing edits were preserved; no patch was reapplied.'
     }
@@ -222,9 +232,48 @@ function Get-PeakCutListenerIds([int]$Port) {
         Select-Object -ExpandProperty OwningProcess -Unique)
 }
 
-function Start-PeakCutOllama([string]$DataRoot, [string]$Executable, [int]$Port = 11435) {
+function Resolve-PeakCutExecutable([string]$Path) {
+    for ($i = 0; $i -lt 8; $i++) {
+        $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+        if ($item.PSIsContainer) { throw 'The Ollama executable is a directory.' }
+        $target = @($item.Target)[0]
+        if (-not $target -or -not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $item.FullName }
+        $Path = [string]$target
+        if (-not [IO.Path]::IsPathRooted($Path)) { $Path = Join-Path $item.DirectoryName $Path }
+    }
+    throw 'The Ollama executable link could not be resolved.'
+}
+
+function Select-PeakCutOllamaPort([int]$PreferredPort, [int]$AvoidPort = 0) {
+    if ($PreferredPort -lt 1024 -or $PreferredPort -gt 65535) { throw 'Invalid dedicated Ollama port.' }
+    for ($candidate = $PreferredPort; $candidate -le [Math]::Min(65535, $PreferredPort + 64); $candidate++) {
+        if ($candidate -ne $AvoidPort -and @(Get-PeakCutListenerIds $candidate).Count -eq 0) { return $candidate }
+    }
+    throw 'No free dedicated Ollama port was found. Existing processes were retained.'
+}
+
+function Update-PeakCutManagedAIAddress([string]$DataRoot, [int[]]$OldPorts, [int]$NewPort) {
+    $path = Join-Path $DataRoot 'ai.json'
+    $saved = Read-PeakCutJson $path
+    if (-not $saved -or $saved.provider -ne 'ollama') { return }
+    $address = ([string]$saved.base_url).TrimEnd('/').ToLowerInvariant()
+    $managed = @($OldPorts | Where-Object { $_ -ge 11435 -and $_ -le 11499 } | ForEach-Object {
+        "http://127.0.0.1:$_/v1"; "http://localhost:$_/v1"
+    })
+    $next = "http://127.0.0.1:$NewPort/v1"
+    if ($managed -contains $address -and $address -ne $next) {
+        $saved.base_url = $next
+        $temporary = $path + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
+        try {
+            Write-PeakCutUtf8 $temporary ($saved | ConvertTo-Json -Depth 30)
+            [IO.File]::Replace($temporary, $path, [NullString]::Value)
+        } finally { if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary } }
+    }
+}
+
+function Start-PeakCutOllama([string]$DataRoot, [string]$Executable, [int]$Port = 11435, [int]$AvoidPort = 0) {
+    $Executable = Resolve-PeakCutExecutable $Executable
     $models = Join-Path $DataRoot 'ollama'
-    $env:OLLAMA_HOST = "127.0.0.1:$Port"
     $env:OLLAMA_MODELS = $models
     $env:OLLAMA_NO_CLOUD = '1'
     $env:OLLAMA_NUM_PARALLEL = '1'
@@ -238,10 +287,24 @@ function Start-PeakCutOllama([string]$DataRoot, [string]$Executable, [int]$Port 
     try {
         New-Item -ItemType Directory -Force $models, (Join-Path $DataRoot 'logs') | Out-Null
         $marker = Read-PeakCutJson $markerFile
-        $listeners = @(Get-PeakCutListenerIds $Port)
-        if ($marker) { $info = Get-PeakCutProcessInfo ([int]$marker.process_id) }
-        if (-not (Test-PeakCutRuntimeOwner $marker $info $listeners $models $Executable $Port)) {
-            if ($listeners.Count) { throw "Port $Port belongs to another process. Nothing was stopped." }
+        $owned = $false
+        $savedPort = 0; $savedProcess = 0
+        if ($marker -and [int]::TryParse([string]$marker.port, [ref]$savedPort) -and
+            [int]::TryParse([string]$marker.process_id, [ref]$savedProcess) -and
+            $savedPort -ge 1024 -and $savedPort -le 65535 -and $savedPort -ne $AvoidPort) {
+            $info = Get-PeakCutProcessInfo $savedProcess
+            $listeners = @(Get-PeakCutListenerIds $savedPort)
+            # Resolve older markers written using a WinGet link, but still require the exact process identity.
+            $comparison = $marker | Select-Object *
+            try { $comparison.executable = Resolve-PeakCutExecutable ([string]$marker.executable) } catch { }
+            $owned = Test-PeakCutRuntimeOwner $comparison $info $listeners $models $Executable $savedPort
+            if ($owned) { $Port = $savedPort; $marker = $comparison }
+        }
+        if (-not $owned) {
+            $Port = Select-PeakCutOllamaPort $Port $AvoidPort
+        }
+        $env:OLLAMA_HOST = "127.0.0.1:$Port"
+        if (-not $owned) {
             $stamp = [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
             $outLog = Join-Path $DataRoot "logs\ollama-$stamp.out.log"
             $errorLog = Join-Path $DataRoot "logs\ollama-$stamp.err.log"
@@ -270,8 +333,9 @@ function Start-PeakCutOllama([string]$DataRoot, [string]$Executable, [int]$Port 
             Start-Sleep -Seconds 1
         }
         if (-not $ready) { throw 'Dedicated Ollama did not answer within 60 seconds. See data/logs/ollama-*.err.log.' }
+        Write-Host "Dedicated Ollama ready on 127.0.0.1:$Port"
+        return $Port
     } catch {
-        # Terminate only the child this invocation created, after checking its identity again.
         if ($startedHere) {
             $current = Get-PeakCutProcessInfo ([int]$info.process_id)
             if (Test-PeakCutRuntimeOwner $marker $current @() $models $Executable $Port) {

@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -21,7 +22,7 @@ func makePayload(t *testing.T, extra string, duplicate bool, validManifest bool)
 	if !validManifest {
 		hash = "wrong"
 	}
-	manifest, _ := json.Marshal(map[string]string{"repository": repository, "base_commit": baseCommit, "patch_sha256": hash})
+	manifest, _ := json.Marshal(map[string]string{"repository": repository, "base_commit": baseCommit, "patch_sha256": hash, "previous_patch_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_patch_sha256": fmt.Sprintf("%x", sha256.Sum256(nil))})
 	files := map[string][]byte{"Install-PeakCutRU.ps1": []byte("param()\r\n"), "ru_common.ps1": []byte("# helper\n"), "manifest.json": manifest, "peakcut-ru.patch": patch}
 	for _, name := range required {
 		f, err := w.Create(name)

@@ -19,9 +19,10 @@ const repository = "https://github.com/haziqahmedqasmi/PeakCut.git"
 const baseCommit = "9bfd8818ed2399b580c5a0d499a5288d94afe7b9"
 
 var payloadSHA string // Supplied by the reproducible build script.
-var required = []string{"Install-PeakCutRU.ps1", "ru_common.ps1", "manifest.json", "peakcut-ru.patch"}
+var required = []string{"Install-PeakCutRU.ps1", "ru_common.ps1", "manifest.json", "peakcut-ru.patch", "previous-ru.patch", "upgrade-ru.patch"}
 
 type installation struct {
+	Payload    string `json:"payload_sha256,omitempty"`
 	Schema     int    `json:"schema"`
 	Root       string `json:"root"`
 	Tools      string `json:"tools"`
@@ -117,6 +118,8 @@ func extractPayload(data []byte, dest, want string) error {
 		Repository string `json:"repository"`
 		Base       string `json:"base_commit"`
 		Hash       string `json:"patch_sha256"`
+		Previous   string `json:"previous_patch_sha256"`
+		Upgrade    string `json:"upgrade_patch_sha256"`
 	}
 	raw, err := os.ReadFile(filepath.Join(dest, "manifest.json"))
 	if err != nil {
@@ -132,6 +135,16 @@ func extractPayload(data []byte, dest, want string) error {
 	sum = sha256.Sum256(patch)
 	if manifest.Repository != repository || manifest.Base != baseCommit || manifest.Hash != hex.EncodeToString(sum[:]) {
 		return errors.New("манифест патча не соответствует пакету")
+	}
+	for name, want := range map[string]string{"previous-ru.patch": manifest.Previous, "upgrade-ru.patch": manifest.Upgrade} {
+		data, e := os.ReadFile(filepath.Join(dest, name))
+		if e != nil {
+			return e
+		}
+		hash := sha256.Sum256(data)
+		if want != hex.EncodeToString(hash[:]) {
+			return fmt.Errorf("контрольная сумма %s не совпала", name)
+		}
 	}
 	return nil
 }

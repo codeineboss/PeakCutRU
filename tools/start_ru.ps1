@@ -26,7 +26,7 @@ $env:PEAKCUT_PUBLIC_URL = "http://127.0.0.1:$portNumber"
 $env:PEAKCUT_UPDATE_CHECK = '0'
 $env:PEAKCUT_ACCOUNTS = '0'
 $env:PEAKCUT_AI_PROVIDER = 'ollama'
-$env:PEAKCUT_AI_BASE_URL = 'http://127.0.0.1:11435/v1'
+
 $env:PIP_CACHE_DIR = Join-Path $env:PEAKCUT_DATA 'pip-cache'
 $env:TEMP = Join-Path $env:PEAKCUT_DATA 'tmp'
 $env:TMP = $env:TEMP
@@ -59,7 +59,14 @@ try {
     if (-not (Test-Path -LiteralPath $python -PathType Leaf)) { throw 'Run this script once with -Setup.' }
     Invoke-PeakCutChecked $python @('-c', "import sys,struct; assert sys.version_info[:2]==(3,12) and struct.calcsize('P')==8, 'Existing .venv must use Python 3.12 x64; it was not replaced'")
     $ollamaExecutable = (Get-Command ollama).Source
-    Start-PeakCutOllama $env:PEAKCUT_DATA $ollamaExecutable
+    $oldPorts = @(11435)
+    $oldRuntime = Read-PeakCutJson (Join-Path $env:PEAKCUT_DATA 'ollama-runtime.json')
+    $oldPort = 0
+    if ($oldRuntime -and [int]::TryParse([string]$oldRuntime.port, [ref]$oldPort) -and
+        (Get-PeakCutPathKey ([string]$oldRuntime.models)) -eq (Get-PeakCutPathKey (Join-Path $env:PEAKCUT_DATA 'ollama'))) { $oldPorts += $oldPort }
+    $managedPort = Start-PeakCutOllama $env:PEAKCUT_DATA $ollamaExecutable -AvoidPort $portNumber
+    $env:PEAKCUT_AI_BASE_URL = "http://127.0.0.1:$managedPort/v1"
+    Update-PeakCutManagedAIAddress $env:PEAKCUT_DATA $oldPorts $managedPort
     if ($Setup) {
         Invoke-PeakCutChecked $python @('-m', 'pip', 'install', '--disable-pip-version-check', '-r', 'requirements.txt')
         # Pull is idempotent: an already-present model is verified instead of downloaded again.
@@ -70,7 +77,7 @@ try {
     }
     # Benchmarks only report alternatives; Gemma remains the selected default. Dashboard settings still win.
     if ($SetupOnly) {
-        Write-Host "Setup complete. Data: $env:PEAKCUT_DATA. Gemma is available on 127.0.0.1:11435."
+        Write-Host "Setup complete. Data: $env:PEAKCUT_DATA. Gemma is available on 127.0.0.1:$managedPort."
         return
     }
     $url = "http://localhost:$portNumber"

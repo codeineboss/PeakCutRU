@@ -11,6 +11,14 @@ $manifest = Read-PeakCutJson $manifestFile
 if (-not $manifest -or $manifest.base_commit -ne $baseCommit -or $manifest.repository -ne $repository -or
     -not (Test-Path -LiteralPath $patchFile -PathType Leaf)) { throw 'Extract the full verified package: patch and manifest are missing or invalid.' }
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $patchFile).Hash.ToLowerInvariant() -ne $manifest.patch_sha256) { throw 'Patch checksum mismatch. No projects were changed.' }
+$previousPatch = Join-Path $PackagePath 'previous-ru.patch'
+$upgradePatch = Join-Path $PackagePath 'upgrade-ru.patch'
+foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256))) {
+    if (-not (Test-Path -LiteralPath $entry[0] -PathType Leaf) -or
+        (Get-FileHash -Algorithm SHA256 -LiteralPath $entry[0]).Hash.ToLowerInvariant() -ne $entry[1]) {
+        throw 'Upgrade package checksum mismatch. Existing projects were retained.'
+    }
+}
 $os = Get-CimInstance Win32_OperatingSystem
 if ([int]$os.BuildNumber -lt 19045) { throw 'Ollama requires Windows 10 22H2 (build 19045) or newer.' }
 $drives = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Select-Object DeviceID, Size, FreeSpace)
@@ -76,11 +84,12 @@ try {
     }
     Install-PeakCutTool 'git' 'Git.Git' 'Git'
     Invoke-PeakCutChecked 'git' @('--version')
-    Initialize-PeakCutCheckout (Get-Command git).Source $InstallPath $repository $baseCommit $patchFile | Out-Null
+    Initialize-PeakCutCheckout (Get-Command git).Source $InstallPath $repository $baseCommit $patchFile $previousPatch $upgradePatch | Out-Null
     $dataPath = Join-Path $InstallPath 'data'
     $env:PEAKCUT_DATA = $dataPath
     $env:OLLAMA_MODELS = Join-Path $dataPath 'ollama'
-    $env:OLLAMA_HOST = '127.0.0.1:11435'
+    # The Ollama installer may autostart its desktop app: do not make it claim our dedicated port.
+    Remove-Item Env:OLLAMA_HOST -ErrorAction SilentlyContinue
     $env:OLLAMA_NO_CLOUD = '1'
     if (-not (Find-PeakCutPython312)) {
         if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw 'winget is required for Python 3.12 x64.' }

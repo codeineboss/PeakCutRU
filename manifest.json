@@ -2,6 +2,8 @@
   "repository": "https://github.com/haziqahmedqasmi/PeakCut.git",
   "base_commit": "9bfd8818ed2399b580c5a0d499a5288d94afe7b9",
   "branch": "peakcut-ru",
-  "patch_sha256": "f7b7587327f0c13f15f61ad40ed8479f810e52461cc222d92c7b7a9463ed3c47",
-  "selected_model": "gemma3:4b"
+  "patch_sha256": "86bd930fb32af7e7b9fea004ee608ca94920ec5b9f07a23fa399ef1bfcf20d5b",
+  "selected_model": "gemma3:4b",
+  "previous_patch_sha256": "f7b7587327f0c13f15f61ad40ed8479f810e52461cc222d92c7b7a9463ed3c47",
+  "upgrade_patch_sha256": "fce391167fa21aacc862de8d4d9a42bb14c0c8126dbbe18a156dacf4ddc383dc"
 }

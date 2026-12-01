@@ -1,0 +1,35 @@
+param([string]$Root = (Join-Path $PSScriptRoot '..'))
+$ErrorActionPreference='Stop'
+$Root=[IO.Path]::GetFullPath($Root)
+. (Join-Path $Root 'tools/ru_common.ps1')
+function Check([bool]$Condition,[string]$Name) {if(-not $Condition){throw "FAILED: $Name"};Write-Host "PASS $Name"}
+$testRoot=Join-Path ([IO.Path]::GetTempPath()) ('pc-upgrade-test-'+[guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory $testRoot | Out-Null
+try {
+    $git=(Get-Command git).Source
+    $source=Join-Path $testRoot 'fixture.git';$base='9bfd8818ed2399b580c5a0d499a5288d94afe7b9'
+    Invoke-PeakCutChecked $git @('clone','--quiet','--bare','--shared',$Root,$source)
+    Invoke-PeakCutChecked $git @('--git-dir',$source,'update-ref','refs/heads/fixture-upstream',$base)
+    Invoke-PeakCutChecked $git @('--git-dir',$source,'symbolic-ref','HEAD','refs/heads/fixture-upstream')
+    $patch=Join-Path $Root 'peakcut-ru.patch';$previous=Join-Path $Root 'previous-ru.patch';$delta=Join-Path $Root 'upgrade-ru.patch'
+    $fresh=Join-Path $testRoot 'fresh'
+    Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previous $delta) -eq 'applied') 'Fresh installation receives latest full patch'
+    Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previous $delta) -eq 'already-applied') 'Repeated latest installation is idempotent'
+    $old=Join-Path $testRoot 'old'
+    Initialize-PeakCutCheckout $git $old $source $base $previous | Out-Null
+    $personal=Join-Path $old 'README.md';[IO.File]::AppendAllText($personal,"`nMy personal note`n")
+    $before=[IO.File]::ReadAllText($personal)
+    Check ((Initialize-PeakCutCheckout $git $old $source $base $patch $previous $delta) -eq 'upgraded') 'Previous frozen build is upgraded without reset'
+    Check ([IO.File]::ReadAllText($personal) -eq $before) 'Unrelated personal edit survives upgrade'
+    foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')) {
+        Check ((Get-FileHash (Join-Path $old "tools/$name")).Hash -eq (Get-FileHash (Join-Path $Root "tools/$name")).Hash) "Installed $name matches fixed script"
+    }
+    Check ((Initialize-PeakCutCheckout $git $old $source $base $patch $previous $delta) -eq 'already-applied') 'Repeating upgraded installation does not apply twice'
+    $edited=Join-Path $testRoot 'edited';Initialize-PeakCutCheckout $git $edited $source $base $previous | Out-Null
+    $target=Join-Path $edited 'tools/start_ru.ps1';[IO.File]::AppendAllText($target,"`n# Personal launcher edit`n")
+    $hashes=@{};foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')){$hashes[$name]=(Get-FileHash (Join-Path $edited "tools/$name")).Hash}
+    $refused=$false;try{Initialize-PeakCutCheckout $git $edited $source $base $patch $previous $delta|Out-Null}catch{$refused=$true}
+    Check $refused 'Changed launcher is refused without overwriting it'
+    foreach($name in $hashes.Keys){Check ((Get-FileHash (Join-Path $edited "tools/$name")).Hash -eq $hashes[$name]) 'Refused upgrade did not partially alter scripts'}
+    Write-Host 'Real Git full-patch and migration tests passed'
+} finally {Remove-Item -LiteralPath $testRoot -Recurse -Force}

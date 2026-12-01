@@ -8684,12 +8684,12 @@ index 0000000000000000000000000000000000000000..a890e5dbf52a837319638ea4e5462b0e
 +    run_cases(a.worker,a.output,a.fixtures) if a.worker else main(a)
 diff --git a/tools/install_ru.ps1 b/tools/install_ru.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..bb53b3c5764c9a71b750d440fa82dc385b23f3f5
+index 0000000000000000000000000000000000000000..3a159b023505befe497e578e535fdd4c70ab54e8
 --- /dev/null
 +++ b/tools/install_ru.ps1
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,130 @@
 +﻿param([string]$InstallPath = '', [string]$PackagePath = $PSScriptRoot,
-+      [switch]$SkipBenchmark, [switch]$NoStart)
++      [switch]$SkipBenchmark, [switch]$NoStart, [string]$ResultPath = '')
 +$ErrorActionPreference = 'Stop'
 +if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem) { throw 'Windows x64 is required.' }
 +. (Join-Path $PSScriptRoot 'ru_common.ps1')
@@ -8701,6 +8701,14 @@ index 0000000000000000000000000000000000000000..bb53b3c5764c9a71b750d440fa82dc38
 +if (-not $manifest -or $manifest.base_commit -ne $baseCommit -or $manifest.repository -ne $repository -or
 +    -not (Test-Path -LiteralPath $patchFile -PathType Leaf)) { throw 'Extract the full verified package: patch and manifest are missing or invalid.' }
 +if ((Get-FileHash -Algorithm SHA256 -LiteralPath $patchFile).Hash.ToLowerInvariant() -ne $manifest.patch_sha256) { throw 'Patch checksum mismatch. No projects were changed.' }
++$previousPatch = Join-Path $PackagePath 'previous-ru.patch'
++$upgradePatch = Join-Path $PackagePath 'upgrade-ru.patch'
++foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256))) {
++    if (-not (Test-Path -LiteralPath $entry[0] -PathType Leaf) -or
++        (Get-FileHash -Algorithm SHA256 -LiteralPath $entry[0]).Hash.ToLowerInvariant() -ne $entry[1]) {
++        throw 'Upgrade package checksum mismatch. Existing projects were retained.'
++    }
++}
 +$os = Get-CimInstance Win32_OperatingSystem
 +if ([int]$os.BuildNumber -lt 19045) { throw 'Ollama requires Windows 10 22H2 (build 19045) or newer.' }
 +$drives = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Select-Object DeviceID, Size, FreeSpace)
@@ -8766,11 +8774,12 @@ index 0000000000000000000000000000000000000000..bb53b3c5764c9a71b750d440fa82dc38
 +    }
 +    Install-PeakCutTool 'git' 'Git.Git' 'Git'
 +    Invoke-PeakCutChecked 'git' @('--version')
-+    Initialize-PeakCutCheckout (Get-Command git).Source $InstallPath $repository $baseCommit $patchFile | Out-Null
++    Initialize-PeakCutCheckout (Get-Command git).Source $InstallPath $repository $baseCommit $patchFile $previousPatch $upgradePatch | Out-Null
 +    $dataPath = Join-Path $InstallPath 'data'
 +    $env:PEAKCUT_DATA = $dataPath
 +    $env:OLLAMA_MODELS = Join-Path $dataPath 'ollama'
-+    $env:OLLAMA_HOST = '127.0.0.1:11435'
++    # The Ollama installer may autostart its desktop app: do not make it claim our dedicated port.
++    Remove-Item Env:OLLAMA_HOST -ErrorAction SilentlyContinue
 +    $env:OLLAMA_NO_CLOUD = '1'
 +    if (-not (Find-PeakCutPython312)) {
 +        if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw 'winget is required for Python 3.12 x64.' }
@@ -8799,19 +8808,22 @@ index 0000000000000000000000000000000000000000..bb53b3c5764c9a71b750d440fa82dc38
 +    Remove-Item Env:PEAKCUT_DATA -ErrorAction SilentlyContinue
 +    $env:PEAKCUT_TOOLS_DIR = $toolsRoot
 +    $launch = Join-Path $InstallPath 'tools\start_ru.ps1'
-+    $launchArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$launch,'-Setup')
++    $launchArgs = @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$launch,'-Setup')
 +    if ($SkipBenchmark) { $launchArgs += '-SkipBenchmark' }
 +    if ($NoStart) { $launchArgs += '-SetupOnly' }
 +    Write-Host "Preparing $InstallPath. No changes are pushed or published."
 +    & powershell @launchArgs
 +    if ($LASTEXITCODE -ne 0) { throw 'Setup stopped. Retry this installer or tools/start_ru.ps1 -Setup; no existing files were deleted.' }
++    if ($ResultPath) {
++        Write-PeakCutUtf8 $ResultPath (@{schema=1;root=$InstallPath;tools=$toolsRoot;repository=$repository;base_commit=$baseCommit} | ConvertTo-Json)
++    }
 +} finally { Exit-PeakCutMutex $installationLock }
 diff --git a/tools/ru_common.ps1 b/tools/ru_common.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..81cbc8d35372645982af9c6378ae8f7aa4e543cc
+index 0000000000000000000000000000000000000000..f649f949c7eac084deb46b10930d4dc267212477
 --- /dev/null
 +++ b/tools/ru_common.ps1
-@@ -0,0 +1,283 @@
+@@ -0,0 +1,347 @@
 +﻿# Shared by the Windows installer and launcher. No commands run when this file is dot-sourced.
 +function Get-PeakCutPathKey([string]$Path) {
 +    return $Path.Replace('/', '\').TrimEnd('\').ToUpperInvariant()
@@ -8931,7 +8943,7 @@ index 0000000000000000000000000000000000000000..81cbc8d35372645982af9c6378ae8f7a
 +}
 +
 +function Initialize-PeakCutCheckout([string]$Git, [string]$Root, [string]$Repository,
-+    [string]$BaseCommit, [string]$Patch) {
++    [string]$BaseCommit, [string]$Patch, [string]$PreviousPatch = '', [string]$UpgradePatch = '') {
 +    if (-not (Test-Path -LiteralPath (Join-Path $Root '.git'))) {
 +        if ((Test-Path -LiteralPath $Root) -and @(Get-ChildItem -LiteralPath $Root -Force).Count) {
 +            throw 'The owned installation folder is incomplete and not empty. Inspect it before retrying; nothing was deleted.'
@@ -8962,6 +8974,16 @@ index 0000000000000000000000000000000000000000..81cbc8d35372645982af9c6378ae8f7a
 +    }
 +    $already = Invoke-PeakCutGit $Git @('-C', $Root, 'apply', '--reverse', '--check', $Patch)
 +    if ($already.Code -eq 0) { return 'already-applied' }
++    if ($PreviousPatch -and $UpgradePatch) {
++        $legacy = Invoke-PeakCutGit $Git @('-C', $Root, 'apply', '--reverse', '--check', $PreviousPatch)
++        if ($legacy.Code -eq 0) {
++            # Check both worktree and index before the atomic application; never reset local edits.
++            Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--check', '--index', $UpgradePatch) | Out-Null
++            Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--index', $UpgradePatch) | Out-Null
++            Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--reverse', '--check', $Patch) | Out-Null
++            return 'upgraded'
++        }
++    }
 +    if ((Assert-PeakCutGit $Git @('-C', $Root, 'status', '--porcelain'))) {
 +        throw 'The patch is partial or the files were edited. Existing edits were preserved; no patch was reapplied.'
 +    }
@@ -9036,9 +9058,48 @@ index 0000000000000000000000000000000000000000..81cbc8d35372645982af9c6378ae8f7a
 +        Select-Object -ExpandProperty OwningProcess -Unique)
 +}
 +
-+function Start-PeakCutOllama([string]$DataRoot, [string]$Executable, [int]$Port = 11435) {
++function Resolve-PeakCutExecutable([string]$Path) {
++    for ($i = 0; $i -lt 8; $i++) {
++        $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
++        if ($item.PSIsContainer) { throw 'The Ollama executable is a directory.' }
++        $target = @($item.Target)[0]
++        if (-not $target -or -not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $item.FullName }
++        $Path = [string]$target
++        if (-not [IO.Path]::IsPathRooted($Path)) { $Path = Join-Path $item.DirectoryName $Path }
++    }
++    throw 'The Ollama executable link could not be resolved.'
++}
++
++function Select-PeakCutOllamaPort([int]$PreferredPort, [int]$AvoidPort = 0) {
++    if ($PreferredPort -lt 1024 -or $PreferredPort -gt 65535) { throw 'Invalid dedicated Ollama port.' }
++    for ($candidate = $PreferredPort; $candidate -le [Math]::Min(65535, $PreferredPort + 64); $candidate++) {
++        if ($candidate -ne $AvoidPort -and @(Get-PeakCutListenerIds $candidate).Count -eq 0) { return $candidate }
++    }
++    throw 'No free dedicated Ollama port was found. Existing processes were retained.'
++}
++
++function Update-PeakCutManagedAIAddress([string]$DataRoot, [int[]]$OldPorts, [int]$NewPort) {
++    $path = Join-Path $DataRoot 'ai.json'
++    $saved = Read-PeakCutJson $path
++    if (-not $saved -or $saved.provider -ne 'ollama') { return }
++    $address = ([string]$saved.base_url).TrimEnd('/').ToLowerInvariant()
++    $managed = @($OldPorts | Where-Object { $_ -ge 11435 -and $_ -le 11499 } | ForEach-Object {
++        "http://127.0.0.1:$_/v1"; "http://localhost:$_/v1"
++    })
++    $next = "http://127.0.0.1:$NewPort/v1"
++    if ($managed -contains $address -and $address -ne $next) {
++        $saved.base_url = $next
++        $temporary = $path + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
++        try {
++            Write-PeakCutUtf8 $temporary ($saved | ConvertTo-Json -Depth 30)
++            [IO.File]::Replace($temporary, $path, [NullString]::Value)
++        } finally { if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary } }
++    }
++}
++
++function Start-PeakCutOllama([string]$DataRoot, [string]$Executable, [int]$Port = 11435, [int]$AvoidPort = 0) {
++    $Executable = Resolve-PeakCutExecutable $Executable
 +    $models = Join-Path $DataRoot 'ollama'
-+    $env:OLLAMA_HOST = "127.0.0.1:$Port"
 +    $env:OLLAMA_MODELS = $models
 +    $env:OLLAMA_NO_CLOUD = '1'
 +    $env:OLLAMA_NUM_PARALLEL = '1'
@@ -9052,10 +9113,24 @@ index 0000000000000000000000000000000000000000..81cbc8d35372645982af9c6378ae8f7a
 +    try {
 +        New-Item -ItemType Directory -Force $models, (Join-Path $DataRoot 'logs') | Out-Null
 +        $marker = Read-PeakCutJson $markerFile
-+        $listeners = @(Get-PeakCutListenerIds $Port)
-+        if ($marker) { $info = Get-PeakCutProcessInfo ([int]$marker.process_id) }
-+        if (-not (Test-PeakCutRuntimeOwner $marker $info $listeners $models $Executable $Port)) {
-+            if ($listeners.Count) { throw "Port $Port belongs to another process. Nothing was stopped." }
++        $owned = $false
++        $savedPort = 0; $savedProcess = 0
++        if ($marker -and [int]::TryParse([string]$marker.port, [ref]$savedPort) -and
++            [int]::TryParse([string]$marker.process_id, [ref]$savedProcess) -and
++            $savedPort -ge 1024 -and $savedPort -le 65535 -and $savedPort -ne $AvoidPort) {
++            $info = Get-PeakCutProcessInfo $savedProcess
++            $listeners = @(Get-PeakCutListenerIds $savedPort)
++            # Resolve older markers written using a WinGet link, but still require the exact process identity.
++            $comparison = $marker | Select-Object *
++            try { $comparison.executable = Resolve-PeakCutExecutable ([string]$marker.executable) } catch { }
++            $owned = Test-PeakCutRuntimeOwner $comparison $info $listeners $models $Executable $savedPort
++            if ($owned) { $Port = $savedPort; $marker = $comparison }
++        }
++        if (-not $owned) {
++            $Port = Select-PeakCutOllamaPort $Port $AvoidPort
++        }
++        $env:OLLAMA_HOST = "127.0.0.1:$Port"
++        if (-not $owned) {
 +            $stamp = [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
 +            $outLog = Join-Path $DataRoot "logs\ollama-$stamp.out.log"
 +            $errorLog = Join-Path $DataRoot "logs\ollama-$stamp.err.log"
@@ -9084,8 +9159,9 @@ index 0000000000000000000000000000000000000000..81cbc8d35372645982af9c6378ae8f7a
 +            Start-Sleep -Seconds 1
 +        }
 +        if (-not $ready) { throw 'Dedicated Ollama did not answer within 60 seconds. See data/logs/ollama-*.err.log.' }
++        Write-Host "Dedicated Ollama ready on 127.0.0.1:$Port"
++        return $Port
 +    } catch {
-+        # Terminate only the child this invocation created, after checking its identity again.
 +        if ($startedHere) {
 +            $current = Get-PeakCutProcessInfo ([int]$info.process_id)
 +            if (Test-PeakCutRuntimeOwner $marker $current @() $models $Executable $Port) {
@@ -9097,10 +9173,10 @@ index 0000000000000000000000000000000000000000..81cbc8d35372645982af9c6378ae8f7a
 +}
 diff --git a/tools/start_ru.ps1 b/tools/start_ru.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..f98da07e3cd2190bcf0fbc985841924c7bb6c338
+index 0000000000000000000000000000000000000000..43aafa48b93a926d98261e4869e287d615e8bfe4
 --- /dev/null
 +++ b/tools/start_ru.ps1
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,102 @@
 +﻿param([switch]$Setup, [switch]$SetupOnly, [switch]$SkipBrowser, [switch]$SkipBenchmark)
 +$ErrorActionPreference = 'Stop'
 +if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem) {
@@ -9129,7 +9205,7 @@ index 0000000000000000000000000000000000000000..f98da07e3cd2190bcf0fbc985841924c
 +$env:PEAKCUT_UPDATE_CHECK = '0'
 +$env:PEAKCUT_ACCOUNTS = '0'
 +$env:PEAKCUT_AI_PROVIDER = 'ollama'
-+$env:PEAKCUT_AI_BASE_URL = 'http://127.0.0.1:11435/v1'
++
 +$env:PIP_CACHE_DIR = Join-Path $env:PEAKCUT_DATA 'pip-cache'
 +$env:TEMP = Join-Path $env:PEAKCUT_DATA 'tmp'
 +$env:TMP = $env:TEMP
@@ -9162,7 +9238,14 @@ index 0000000000000000000000000000000000000000..f98da07e3cd2190bcf0fbc985841924c
 +    if (-not (Test-Path -LiteralPath $python -PathType Leaf)) { throw 'Run this script once with -Setup.' }
 +    Invoke-PeakCutChecked $python @('-c', "import sys,struct; assert sys.version_info[:2]==(3,12) and struct.calcsize('P')==8, 'Existing .venv must use Python 3.12 x64; it was not replaced'")
 +    $ollamaExecutable = (Get-Command ollama).Source
-+    Start-PeakCutOllama $env:PEAKCUT_DATA $ollamaExecutable
++    $oldPorts = @(11435)
++    $oldRuntime = Read-PeakCutJson (Join-Path $env:PEAKCUT_DATA 'ollama-runtime.json')
++    $oldPort = 0
++    if ($oldRuntime -and [int]::TryParse([string]$oldRuntime.port, [ref]$oldPort) -and
++        (Get-PeakCutPathKey ([string]$oldRuntime.models)) -eq (Get-PeakCutPathKey (Join-Path $env:PEAKCUT_DATA 'ollama'))) { $oldPorts += $oldPort }
++    $managedPort = Start-PeakCutOllama $env:PEAKCUT_DATA $ollamaExecutable -AvoidPort $portNumber
++    $env:PEAKCUT_AI_BASE_URL = "http://127.0.0.1:$managedPort/v1"
++    Update-PeakCutManagedAIAddress $env:PEAKCUT_DATA $oldPorts $managedPort
 +    if ($Setup) {
 +        Invoke-PeakCutChecked $python @('-m', 'pip', 'install', '--disable-pip-version-check', '-r', 'requirements.txt')
 +        # Pull is idempotent: an already-present model is verified instead of downloaded again.
@@ -9173,7 +9256,7 @@ index 0000000000000000000000000000000000000000..f98da07e3cd2190bcf0fbc985841924c
 +    }
 +    # Benchmarks only report alternatives; Gemma remains the selected default. Dashboard settings still win.
 +    if ($SetupOnly) {
-+        Write-Host "Setup complete. Data: $env:PEAKCUT_DATA. Gemma is available on 127.0.0.1:11435."
++        Write-Host "Setup complete. Data: $env:PEAKCUT_DATA. Gemma is available on 127.0.0.1:$managedPort."
 +        return
 +    }
 +    $url = "http://localhost:$portNumber"

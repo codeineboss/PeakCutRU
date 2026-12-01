@@ -433,7 +433,7 @@ func flow(repair bool) {
 	ui.logPath = logPath
 	ui.Unlock()
 	m, readyErr := readInstallation(filepath.Join(base, "ready.json"))
-	if readyErr != nil || !matchingMarker(m) || repair {
+	if readyErr != nil || !matchingMarker(m) || m.Payload != payloadSHA || repair {
 		update("Первый запуск: проверка компьютера и установка зависимостей. Модели загрузятся автоматически; это может занять несколько минут.")
 		dir, err := os.MkdirTemp(base, "package-")
 		if err != nil {
@@ -467,6 +467,7 @@ func flow(repair bool) {
 			fail(err)
 			return
 		}
+		m.Payload = payloadSHA
 		data, _ := json.MarshalIndent(m, "", "  ")
 		if err = os.WriteFile(filepath.Join(base, "ready.json"), data, 0600); err != nil {
 			fail(err)
