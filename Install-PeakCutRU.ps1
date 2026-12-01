@@ -13,7 +13,12 @@ if (-not $manifest -or $manifest.base_commit -ne $baseCommit -or $manifest.repos
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $patchFile).Hash.ToLowerInvariant() -ne $manifest.patch_sha256) { throw 'Patch checksum mismatch. No projects were changed.' }
 $previousPatch = Join-Path $PackagePath 'previous-ru.patch'
 $upgradePatch = Join-Path $PackagePath 'upgrade-ru.patch'
-foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256))) {
+$previousV012 = Join-Path $PackagePath 'previous-v012-ru.patch'
+$upgradeV012 = Join-Path $PackagePath 'upgrade-v012-ru.patch'
+$previousPatches = @($previousPatch,$previousV012)
+$upgradePatches = @($upgradePatch,$upgradeV012)
+foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256),
+    @($previousV012,$manifest.previous_v012_sha256),@($upgradeV012,$manifest.upgrade_v012_sha256))) {
     if (-not (Test-Path -LiteralPath $entry[0] -PathType Leaf) -or
         (Get-FileHash -Algorithm SHA256 -LiteralPath $entry[0]).Hash.ToLowerInvariant() -ne $entry[1]) {
         throw 'Upgrade package checksum mismatch. Existing projects were retained.'
@@ -84,7 +89,7 @@ try {
     }
     Install-PeakCutTool 'git' 'Git.Git' 'Git'
     Invoke-PeakCutChecked 'git' @('--version')
-    Initialize-PeakCutCheckout (Get-Command git).Source $InstallPath $repository $baseCommit $patchFile $previousPatch $upgradePatch | Out-Null
+    Initialize-PeakCutCheckout (Get-Command git).Source $InstallPath $repository $baseCommit $patchFile $previousPatches $upgradePatches | Out-Null
     $dataPath = Join-Path $InstallPath 'data'
     $env:PEAKCUT_DATA = $dataPath
     $env:OLLAMA_MODELS = Join-Path $dataPath 'ollama'

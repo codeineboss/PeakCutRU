@@ -8018,10 +8018,10 @@ index 0000000000000000000000000000000000000000..ecdf34115ad267ad6c5ac7a3424c83b8
 +print('Russian selection bounds, payoff evidence and language checks passed')
 diff --git a/tests/test_russian_profile.py b/tests/test_russian_profile.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..4b904745b6d22900fd21cd1f4ce86fa42d9547d0
+index 0000000000000000000000000000000000000000..17549552b20d4d416674696ba429be3b76a12056
 --- /dev/null
 +++ b/tests/test_russian_profile.py
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,98 @@
 +"""Russian defaults, Cyrillic on finished clips and the local AI/Telegram integration."""
 +import os
 +import sys
@@ -8041,70 +8041,80 @@ index 0000000000000000000000000000000000000000..4b904745b6d22900fd21cd1f4ce86fa4
 +    os.environ.pop("PEAKCUT_AI_MODELS", None)
 +    from studio import ai, alerts, auth, brain, creators, ctx, db, fetch_model, jobs, render, server, hashtags
 +
-+    db.init()
-+    assert fetch_model.DEFAULT == "ru"
-+    assert ai.models() == ["gemma3:4b"]
-+    assert ai.base_url() == "http://127.0.0.1:11434/v1"
-+    assert not brain.needs_translation("ru-RU")
-+    assert "keep Cyrillic" in brain._rules(15, 60, "Русская речь")
-+    client = TestClient(server.app, base_url="http://localhost")
-+    status = client.get("/api/status").json()
-+    assert status["speech"]["ru"]["default"]
-+    assert not status["speech"]["en"]["default"]
-+    assert status["cap_langs"]["ru"] == "Русский"
++    client = None
++    try:
++        db.init()
++        assert fetch_model.DEFAULT == "ru"
++        assert ai.models() == ["gemma3:4b"]
++        assert ai.base_url() == "http://127.0.0.1:11434/v1"
++        assert not brain.needs_translation("ru-RU")
++        assert "keep Cyrillic" in brain._rules(15, 60, "Русская речь")
++        client = TestClient(server.app, base_url="http://localhost")
++        status = client.get("/api/status").json()
++        assert status["speech"]["ru"]["default"]
++        assert not status["speech"]["en"]["default"]
++        assert status["cap_langs"]["ru"] == "Русский"
 +
-+    words = [{"w": word, "s": i * 0.5, "e": i * 0.5 + 0.35}
-+             for i, word in enumerate(("Это", "точно", "клип"))]
-+    title = "Как это вообще получилось?"
-+    meta = brain._tidy({"title": title, "hook": title, "highlight_words": ["получилось"]}, 0, 6)
-+    assert meta["title"] == title
-+    assert "Как это" in meta["hook"]
-+    assert meta["highlight_words"] == ["получилось"]
-+    assert hashtags._tag("#Неожиданный_поворот") == "неожиданныйповорот"
-+    assert "кириллица" in hashtags.make("кириллица кириллица это просто так", ai_tags=["клип"])
-+    assert hashtags.channel_tag("Русский канал Live") == "русскийканал"
++        words = [{"w": word, "s": i * 0.5, "e": i * 0.5 + 0.35}
++                 for i, word in enumerate(("Это", "точно", "клип"))]
++        title = "Как это вообще получилось?"
++        meta = brain._tidy({"title": title, "hook": title, "highlight_words": ["получилось"]}, 0, 6)
++        assert meta["title"] == title
++        assert "Как это" in meta["hook"]
++        assert meta["highlight_words"] == ["получилось"]
++        assert hashtags._tag("#Неожиданный_поворот") == "неожиданныйповорот"
++        assert "кириллица" in hashtags.make("кириллица кириллица это просто так", ai_tags=["клип"])
++        assert hashtags.channel_tag("Русский канал Live") == "русскийканал"
 +
-+    with ctx.as_user(auth.local_user().id):
-+        creator = creators.create({"name": "Русский канал"})
-+        assert creator["lang"] == "ru"
-+        assert creators.create({"name": "English channel", "lang": "en"})["lang"] == "en"
-+        job = jobs.create({"type": "file", "name": "тест"}, {}, enqueue=False,
-+                          creator=creator["id"], kind="live")
-+        assert job["options"]["lang"] == "ru"
-+        source = Path(data) / "source.mp4"
-+        source.touch()
-+        job.update(source_path=str(source), duration=6, width=320, height=180, lang="ru")
-+        clip = dict(meta, id="clip001", status="queued")
-+        job["clips"] = [clip]
-+        (Path(job["dir"]) / "clips").mkdir(exist_ok=True)
++        with ctx.as_user(auth.local_user().id):
++            creator = creators.create({"name": "Русский канал"})
++            assert creator["lang"] == "ru"
++            assert creators.create({"name": "English channel", "lang": "en"})["lang"] == "en"
++            job = jobs.create({"type": "file", "name": "тест"}, {}, enqueue=False,
++                              creator=creator["id"], kind="live")
++            assert job["options"]["lang"] == "ru"
++            source = Path(data) / "source.mp4"
++            source.touch()
++            job.update(source_path=str(source), duration=6, width=320, height=180, lang="ru")
++            clip = dict(meta, id="clip001", status="queued")
++            job["clips"] = [clip]
++            (Path(job["dir"]) / "clips").mkdir(exist_ok=True)
 +
-+        def render_stub(_src, _out_dir, _name, clip_options, captions, *_args, **_kwargs):
-+            assert clip_options["script"] == "ru"
-+            assert [w["w"] for w in captions] == ["Это", "точно", "клип"]
-+            ass = render.build_ass(captions, 0, 6, clip_options["hook"], "bounce", ["клип"], 400, 1400,
-+                                   script=clip_options["script"])
-+            assert "Noto Sans Bold" in ass and "Как это" in ass and "КЛИП" in ass
-+            return {}
++            def render_stub(_src, _out_dir, _name, clip_options, captions, *_args, **_kwargs):
++                assert clip_options["script"] == "ru"
++                assert [w["w"] for w in captions] == ["Это", "точно", "клип"]
++                ass = render.build_ass(captions, 0, 6, clip_options["hook"], "bounce", ["клип"], 400, 1400,
++                                       script=clip_options["script"])
++                assert "Noto Sans Bold" in ass and "Как это" in ass and "КЛИП" in ass
++                return {}
 +
-+        with patch.object(brain, "ask_ai", side_effect=RuntimeError("No model in this test")) as ask, \
-+                patch.object(render, "render_clip", side_effect=render_stub), \
-+                patch.object(alerts, "notify") as notify:
-+            jobs.render_one(job, clip, words)
-+            assert clip["status"] == "done", clip.get("error")
-+            jobs.render_one(job, clip, words)
-+            notify.assert_called_once_with(f"Клип готов · 00:00:00 от начала записи\n{title}")
-+            ask.assert_not_called()  # timed Russian captions render even when the text model is busy
++            with patch.object(brain, "ask_ai", side_effect=RuntimeError("No model in this test")) as ask, \
++                    patch.object(render, "render_clip", side_effect=render_stub), \
++                    patch.object(alerts, "notify") as notify:
++                jobs.render_one(job, clip, words)
++                assert clip["status"] == "done", clip.get("error")
++                jobs.render_one(job, clip, words)
++                notify.assert_called_once_with(f"Клип готов · 00:00:00 от начала записи\n{title}")
++                ask.assert_not_called()  # timed Russian captions render even when the text model is busy
 +
-+    saved = client.put("/api/settings", json={"telegram_token": "test-value", "telegram_chat": "123"}).json()
-+    assert saved["telegram_token"] is True and saved["telegram_chat"] == "123"
-+    assert "test-value" not in client.get("/api/settings").text
-+    import logging
-+    record = logging.LogRecord("httpx", logging.INFO, "", 0,
-+                               'HTTP Request: POST https://api.telegram.org/bottest-value/sendMessage "200 OK"', (), None)
-+    alerts._BotLogFilter().filter(record)
-+    assert "test-value" not in record.getMessage()
-+    assert "/bot<redacted>/sendMessage" in record.getMessage()
-+    print("Russian profile passed")
++        saved = client.put("/api/settings", json={"telegram_token": "test-value", "telegram_chat": "123"}).json()
++        assert saved["telegram_token"] is True and saved["telegram_chat"] == "123"
++        assert "test-value" not in client.get("/api/settings").text
++        import logging
++        record = logging.LogRecord("httpx", logging.INFO, "", 0,
++                                   'HTTP Request: POST https://api.telegram.org/bottest-value/sendMessage "200 OK"', (), None)
++        alerts._BotLogFilter().filter(record)
++        assert "test-value" not in record.getMessage()
++        assert "/bot<redacted>/sendMessage" in record.getMessage()
++        print("Russian profile passed")
++
++    finally:
++        try:
++            if client is not None:
++                client.close()
++        finally:
++            # Windows cannot remove the temporary SQLite file while pooled handles remain open.
++            db.engine.dispose()
 +
 +
 +if __name__ == "__main__":
@@ -8684,10 +8694,10 @@ index 0000000000000000000000000000000000000000..a890e5dbf52a837319638ea4e5462b0e
 +    run_cases(a.worker,a.output,a.fixtures) if a.worker else main(a)
 diff --git a/tools/install_ru.ps1 b/tools/install_ru.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..3a159b023505befe497e578e535fdd4c70ab54e8
+index 0000000000000000000000000000000000000000..b6e265c7948e394f54ff4b148a182f296f9a1e4f
 --- /dev/null
 +++ b/tools/install_ru.ps1
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,135 @@
 +﻿param([string]$InstallPath = '', [string]$PackagePath = $PSScriptRoot,
 +      [switch]$SkipBenchmark, [switch]$NoStart, [string]$ResultPath = '')
 +$ErrorActionPreference = 'Stop'
@@ -8703,7 +8713,12 @@ index 0000000000000000000000000000000000000000..3a159b023505befe497e578e535fdd4c
 +if ((Get-FileHash -Algorithm SHA256 -LiteralPath $patchFile).Hash.ToLowerInvariant() -ne $manifest.patch_sha256) { throw 'Patch checksum mismatch. No projects were changed.' }
 +$previousPatch = Join-Path $PackagePath 'previous-ru.patch'
 +$upgradePatch = Join-Path $PackagePath 'upgrade-ru.patch'
-+foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256))) {
++$previousV012 = Join-Path $PackagePath 'previous-v012-ru.patch'
++$upgradeV012 = Join-Path $PackagePath 'upgrade-v012-ru.patch'
++$previousPatches = @($previousPatch,$previousV012)
++$upgradePatches = @($upgradePatch,$upgradeV012)
++foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256),
++    @($previousV012,$manifest.previous_v012_sha256),@($upgradeV012,$manifest.upgrade_v012_sha256))) {
 +    if (-not (Test-Path -LiteralPath $entry[0] -PathType Leaf) -or
 +        (Get-FileHash -Algorithm SHA256 -LiteralPath $entry[0]).Hash.ToLowerInvariant() -ne $entry[1]) {
 +        throw 'Upgrade package checksum mismatch. Existing projects were retained.'
@@ -8774,7 +8789,7 @@ index 0000000000000000000000000000000000000000..3a159b023505befe497e578e535fdd4c
 +    }
 +    Install-PeakCutTool 'git' 'Git.Git' 'Git'
 +    Invoke-PeakCutChecked 'git' @('--version')
-+    Initialize-PeakCutCheckout (Get-Command git).Source $InstallPath $repository $baseCommit $patchFile $previousPatch $upgradePatch | Out-Null
++    Initialize-PeakCutCheckout (Get-Command git).Source $InstallPath $repository $baseCommit $patchFile $previousPatches $upgradePatches | Out-Null
 +    $dataPath = Join-Path $InstallPath 'data'
 +    $env:PEAKCUT_DATA = $dataPath
 +    $env:OLLAMA_MODELS = Join-Path $dataPath 'ollama'
@@ -8820,10 +8835,10 @@ index 0000000000000000000000000000000000000000..3a159b023505befe497e578e535fdd4c
 +} finally { Exit-PeakCutMutex $installationLock }
 diff --git a/tools/ru_common.ps1 b/tools/ru_common.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..f649f949c7eac084deb46b10930d4dc267212477
+index 0000000000000000000000000000000000000000..567bd06649d13e4606f6aff9ad205d385364b00a
 --- /dev/null
 +++ b/tools/ru_common.ps1
-@@ -0,0 +1,347 @@
+@@ -0,0 +1,348 @@
 +﻿# Shared by the Windows installer and launcher. No commands run when this file is dot-sourced.
 +function Get-PeakCutPathKey([string]$Path) {
 +    return $Path.Replace('/', '\').TrimEnd('\').ToUpperInvariant()
@@ -8943,7 +8958,7 @@ index 0000000000000000000000000000000000000000..f649f949c7eac084deb46b10930d4dc2
 +}
 +
 +function Initialize-PeakCutCheckout([string]$Git, [string]$Root, [string]$Repository,
-+    [string]$BaseCommit, [string]$Patch, [string]$PreviousPatch = '', [string]$UpgradePatch = '') {
++    [string]$BaseCommit, [string]$Patch, [string[]]$PreviousPatch = @(), [string[]]$UpgradePatch = @()) {
 +    if (-not (Test-Path -LiteralPath (Join-Path $Root '.git'))) {
 +        if ((Test-Path -LiteralPath $Root) -and @(Get-ChildItem -LiteralPath $Root -Force).Count) {
 +            throw 'The owned installation folder is incomplete and not empty. Inspect it before retrying; nothing was deleted.'
@@ -8974,12 +8989,13 @@ index 0000000000000000000000000000000000000000..f649f949c7eac084deb46b10930d4dc2
 +    }
 +    $already = Invoke-PeakCutGit $Git @('-C', $Root, 'apply', '--reverse', '--check', $Patch)
 +    if ($already.Code -eq 0) { return 'already-applied' }
-+    if ($PreviousPatch -and $UpgradePatch) {
-+        $legacy = Invoke-PeakCutGit $Git @('-C', $Root, 'apply', '--reverse', '--check', $PreviousPatch)
++    if ($PreviousPatch.Count -ne $UpgradePatch.Count) { throw 'Invalid upgrade package.' }
++    for ($migration = 0; $migration -lt $PreviousPatch.Count; $migration++) {
++        $legacy = Invoke-PeakCutGit $Git @('-C', $Root, 'apply', '--reverse', '--check', $PreviousPatch[$migration])
 +        if ($legacy.Code -eq 0) {
-+            # Check both worktree and index before the atomic application; never reset local edits.
-+            Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--check', '--index', $UpgradePatch) | Out-Null
-+            Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--index', $UpgradePatch) | Out-Null
++            # Check both worktree and index before atomic application; never reset local edits.
++            Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--check', '--index', $UpgradePatch[$migration]) | Out-Null
++            Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--index', $UpgradePatch[$migration]) | Out-Null
 +            Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--reverse', '--check', $Patch) | Out-Null
 +            return 'upgraded'
 +        }
@@ -9173,7 +9189,7 @@ index 0000000000000000000000000000000000000000..f649f949c7eac084deb46b10930d4dc2
 +}
 diff --git a/tools/start_ru.ps1 b/tools/start_ru.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..43aafa48b93a926d98261e4869e287d615e8bfe4
+index 0000000000000000000000000000000000000000..8ebdb7d8010d409cd7f1781384c565c4e773a616
 --- /dev/null
 +++ b/tools/start_ru.ps1
 @@ -0,0 +1,102 @@
@@ -9251,7 +9267,7 @@ index 0000000000000000000000000000000000000000..43aafa48b93a926d98261e4869e287d6
 +        # Pull is idempotent: an already-present model is verified instead of downloaded again.
 +        Invoke-PeakCutChecked $ollamaExecutable @('pull', 'gemma3:4b')
 +        Invoke-PeakCutChecked $python @('-m', 'studio.fetch_model', 'ru')
-+        Invoke-PeakCutChecked $python @('tests/test_russian_profile.py')
++        Invoke-PeakCutChecked $python @('-c', "from studio import fetch_model; assert fetch_model.DEFAULT == 'ru'; assert fetch_model.ready('ru'); print('Russian speech model ready')")
 +        if (-not $SkipBenchmark) { Invoke-PeakCutChecked $python @('tools/benchmark_ru.py', '--pull') }
 +    }
 +    # Benchmarks only report alternatives; Gemma remains the selected default. Dashboard settings still win.

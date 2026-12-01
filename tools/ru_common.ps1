@@ -117,7 +117,7 @@ function Assert-PeakCutGit([string]$Git, [string[]]$CommandArgs) {
 }
 
 function Initialize-PeakCutCheckout([string]$Git, [string]$Root, [string]$Repository,
-    [string]$BaseCommit, [string]$Patch, [string]$PreviousPatch = '', [string]$UpgradePatch = '') {
+    [string]$BaseCommit, [string]$Patch, [string[]]$PreviousPatch = @(), [string[]]$UpgradePatch = @()) {
     if (-not (Test-Path -LiteralPath (Join-Path $Root '.git'))) {
         if ((Test-Path -LiteralPath $Root) -and @(Get-ChildItem -LiteralPath $Root -Force).Count) {
             throw 'The owned installation folder is incomplete and not empty. Inspect it before retrying; nothing was deleted.'
@@ -148,12 +148,13 @@ function Initialize-PeakCutCheckout([string]$Git, [string]$Root, [string]$Reposi
     }
     $already = Invoke-PeakCutGit $Git @('-C', $Root, 'apply', '--reverse', '--check', $Patch)
     if ($already.Code -eq 0) { return 'already-applied' }
-    if ($PreviousPatch -and $UpgradePatch) {
-        $legacy = Invoke-PeakCutGit $Git @('-C', $Root, 'apply', '--reverse', '--check', $PreviousPatch)
+    if ($PreviousPatch.Count -ne $UpgradePatch.Count) { throw 'Invalid upgrade package.' }
+    for ($migration = 0; $migration -lt $PreviousPatch.Count; $migration++) {
+        $legacy = Invoke-PeakCutGit $Git @('-C', $Root, 'apply', '--reverse', '--check', $PreviousPatch[$migration])
         if ($legacy.Code -eq 0) {
-            # Check both worktree and index before the atomic application; never reset local edits.
-            Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--check', '--index', $UpgradePatch) | Out-Null
-            Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--index', $UpgradePatch) | Out-Null
+            # Check both worktree and index before atomic application; never reset local edits.
+            Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--check', '--index', $UpgradePatch[$migration]) | Out-Null
+            Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--index', $UpgradePatch[$migration]) | Out-Null
             Assert-PeakCutGit $Git @('-C', $Root, 'apply', '--reverse', '--check', $Patch) | Out-Null
             return 'upgraded'
         }

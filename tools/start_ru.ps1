@@ -72,7 +72,7 @@ try {
         # Pull is idempotent: an already-present model is verified instead of downloaded again.
         Invoke-PeakCutChecked $ollamaExecutable @('pull', 'gemma3:4b')
         Invoke-PeakCutChecked $python @('-m', 'studio.fetch_model', 'ru')
-        Invoke-PeakCutChecked $python @('tests/test_russian_profile.py')
+        Invoke-PeakCutChecked $python @('-c', "from studio import fetch_model; assert fetch_model.DEFAULT == 'ru'; assert fetch_model.ready('ru'); print('Russian speech model ready')")
         if (-not $SkipBenchmark) { Invoke-PeakCutChecked $python @('tools/benchmark_ru.py', '--pull') }
     }
     # Benchmarks only report alternatives; Gemma remains the selected default. Dashboard settings still win.

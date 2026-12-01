@@ -1,4 +1,4 @@
-param([string]$Root = (Join-Path $PSScriptRoot '..'))
+﻿param([string]$Root = (Join-Path $PSScriptRoot '..'))
 $ErrorActionPreference='Stop'
 $Root=[IO.Path]::GetFullPath($Root)
 . (Join-Path $Root 'tools/ru_common.ps1')
@@ -12,23 +12,30 @@ try {
     Invoke-PeakCutChecked $git @('--git-dir',$source,'update-ref','refs/heads/fixture-upstream',$base)
     Invoke-PeakCutChecked $git @('--git-dir',$source,'symbolic-ref','HEAD','refs/heads/fixture-upstream')
     $patch=Join-Path $Root 'peakcut-ru.patch';$previous=Join-Path $Root 'previous-ru.patch';$delta=Join-Path $Root 'upgrade-ru.patch'
+    $previous012=Join-Path $Root 'previous-v012-ru.patch';$delta012=Join-Path $Root 'upgrade-v012-ru.patch'
+    $previousPatches=@($previous,$previous012);$deltas=@($delta,$delta012)
     $fresh=Join-Path $testRoot 'fresh'
-    Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previous $delta) -eq 'applied') 'Fresh installation receives latest full patch'
-    Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previous $delta) -eq 'already-applied') 'Repeated latest installation is idempotent'
+    Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'applied') 'Fresh installation receives latest full patch'
+    Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated latest installation is idempotent'
     $old=Join-Path $testRoot 'old'
     Initialize-PeakCutCheckout $git $old $source $base $previous | Out-Null
     $personal=Join-Path $old 'README.md';[IO.File]::AppendAllText($personal,"`nMy personal note`n")
     $before=[IO.File]::ReadAllText($personal)
-    Check ((Initialize-PeakCutCheckout $git $old $source $base $patch $previous $delta) -eq 'upgraded') 'Previous frozen build is upgraded without reset'
+    Check ((Initialize-PeakCutCheckout $git $old $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Previous frozen build is upgraded without reset'
     Check ([IO.File]::ReadAllText($personal) -eq $before) 'Unrelated personal edit survives upgrade'
     foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')) {
         Check ((Get-FileHash (Join-Path $old "tools/$name")).Hash -eq (Get-FileHash (Join-Path $Root "tools/$name")).Hash) "Installed $name matches fixed script"
     }
-    Check ((Initialize-PeakCutCheckout $git $old $source $base $patch $previous $delta) -eq 'already-applied') 'Repeating upgraded installation does not apply twice'
+    Check ((Initialize-PeakCutCheckout $git $old $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeating upgraded installation does not apply twice'
+    $from012=Join-Path $testRoot 'from012'
+    Initialize-PeakCutCheckout $git $from012 $source $base $previous012 | Out-Null
+    Check ((Initialize-PeakCutCheckout $git $from012 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.1.2 upgrades through its matching delta'
+    Check ((Get-FileHash (Join-Path $from012 'tests/test_russian_profile.py')).Hash -eq (Get-FileHash (Join-Path $Root 'tests/test_russian_profile.py')).Hash) 'Upgraded test includes database cleanup'
+    Check ((Initialize-PeakCutCheckout $git $from012 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.1.2 upgrade is idempotent'
     $edited=Join-Path $testRoot 'edited';Initialize-PeakCutCheckout $git $edited $source $base $previous | Out-Null
     $target=Join-Path $edited 'tools/start_ru.ps1';[IO.File]::AppendAllText($target,"`n# Personal launcher edit`n")
     $hashes=@{};foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')){$hashes[$name]=(Get-FileHash (Join-Path $edited "tools/$name")).Hash}
-    $refused=$false;try{Initialize-PeakCutCheckout $git $edited $source $base $patch $previous $delta|Out-Null}catch{$refused=$true}
+    $refused=$false;try{Initialize-PeakCutCheckout $git $edited $source $base $patch $previousPatches $deltas|Out-Null}catch{$refused=$true}
     Check $refused 'Changed launcher is refused without overwriting it'
     foreach($name in $hashes.Keys){Check ((Get-FileHash (Join-Path $edited "tools/$name")).Hash -eq $hashes[$name]) 'Refused upgrade did not partially alter scripts'}
     Write-Host 'Real Git full-patch and migration tests passed'

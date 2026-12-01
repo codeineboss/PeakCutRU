@@ -1,14 +1,14 @@
 PeakCut RU — Windows GUI installer / launcher
 
 The user downloads PeakCutRU-Setup.exe and double-clicks it. First run verifies
-and extracts the embedded six-file distribution, invokes the existing installer
+and extracts the embedded eight-file distribution, invokes the existing installer
 noninteractively with -File, creates a desktop shortcut, starts the local app,
 and opens its browser UI after /healthz and Russian /api/status are ready.
 Later launches reuse the validated installation and an already running RU app.
 Closing the launcher after readiness leaves the app running in the background.
 During preparation, cancelling terminates only the job created by this launcher.
 
-The small EXE embeds installer scripts, manifest.json, peakcut-ru.patch and two upgrade patches.
+The small EXE embeds installer scripts, manifest.json, peakcut-ru.patch and four upgrade patches.
 Dependencies and models are downloaded during setup. The old full ZIP remains
 available separately. Telegram credentials and user databases are never bundled.
 
@@ -54,3 +54,11 @@ boundaries and tests occupied ports, persisted ownership, PID reuse, aliases
 and saved AI settings. tests/test_windows_upgrade.ps1 exercises fresh install,
 legacy upgrade, repeat, unrelated edits and refusal of changed launch scripts
 using real local Git and the actual full/delta patches.
+
+Version 0.1.3: normal setup no longer runs development test_russian_profile.py.
+It verifies the actual Russian model files and retains real model benchmarking.
+The development test explicitly closes TestClient and disposes the SQLAlchemy
+engine before TemporaryDirectory cleanup; this prevents Windows SQLite locks.
+The successful test had three open DB file descriptors on Linux before the fix
+and zero afterwards. Full/delta migrations are shipped for both the original
+build and 0.1.2; both paths, repeated upgrades and edits are tested with real Git.

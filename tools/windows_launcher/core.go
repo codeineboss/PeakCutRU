@@ -19,7 +19,7 @@ const repository = "https://github.com/haziqahmedqasmi/PeakCut.git"
 const baseCommit = "9bfd8818ed2399b580c5a0d499a5288d94afe7b9"
 
 var payloadSHA string // Supplied by the reproducible build script.
-var required = []string{"Install-PeakCutRU.ps1", "ru_common.ps1", "manifest.json", "peakcut-ru.patch", "previous-ru.patch", "upgrade-ru.patch"}
+var required = []string{"Install-PeakCutRU.ps1", "ru_common.ps1", "manifest.json", "peakcut-ru.patch", "previous-ru.patch", "upgrade-ru.patch", "previous-v012-ru.patch", "upgrade-v012-ru.patch"}
 
 type installation struct {
 	Payload    string `json:"payload_sha256,omitempty"`
@@ -115,11 +115,13 @@ func extractPayload(data []byte, dest, want string) error {
 		}
 	}
 	var manifest struct {
-		Repository string `json:"repository"`
-		Base       string `json:"base_commit"`
-		Hash       string `json:"patch_sha256"`
-		Previous   string `json:"previous_patch_sha256"`
-		Upgrade    string `json:"upgrade_patch_sha256"`
+		Repository   string `json:"repository"`
+		Base         string `json:"base_commit"`
+		Hash         string `json:"patch_sha256"`
+		Previous     string `json:"previous_patch_sha256"`
+		Upgrade      string `json:"upgrade_patch_sha256"`
+		PreviousV012 string `json:"previous_v012_sha256"`
+		UpgradeV012  string `json:"upgrade_v012_sha256"`
 	}
 	raw, err := os.ReadFile(filepath.Join(dest, "manifest.json"))
 	if err != nil {
@@ -136,7 +138,7 @@ func extractPayload(data []byte, dest, want string) error {
 	if manifest.Repository != repository || manifest.Base != baseCommit || manifest.Hash != hex.EncodeToString(sum[:]) {
 		return errors.New("манифест патча не соответствует пакету")
 	}
-	for name, want := range map[string]string{"previous-ru.patch": manifest.Previous, "upgrade-ru.patch": manifest.Upgrade} {
+	for name, want := range map[string]string{"previous-ru.patch": manifest.Previous, "upgrade-ru.patch": manifest.Upgrade, "previous-v012-ru.patch": manifest.PreviousV012, "upgrade-v012-ru.patch": manifest.UpgradeV012} {
 		data, e := os.ReadFile(filepath.Join(dest, name))
 		if e != nil {
 			return e
