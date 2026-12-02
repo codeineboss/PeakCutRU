@@ -158,7 +158,7 @@ def job_dir(jid) -> Path:
     return Path(_jobs[jid]["dir"])
 
 
-HIDDEN = ("dir", "user", "source_path", "recover", "live_state")
+HIDDEN = ("dir", "user", "source_path", "recover", "live_state", "selection_candidates")
 
 
 def public(job) -> dict:
@@ -1201,6 +1201,17 @@ def _facecam(job) -> list | None:
     return job["facecam"]
 
 
+def _best_video_candidates(candidates, limit):
+    """Compare the whole video's candidates before spending its final clip budget."""
+    chosen = []
+    for clip in sorted(candidates, key=lambda c: (-brain._num(c.get("score")), c["start"])):
+        if not brain._overlaps(clip["start"], clip["end"], chosen):
+            chosen.append(clip)
+        if len(chosen) >= limit:
+            break
+    return sorted(chosen, key=lambda c: c["start"])
+
+
 def _run_job(job):
     from concurrent.futures import ThreadPoolExecutor
     d = Path(job["dir"])
@@ -1404,6 +1415,44 @@ def _run_job(job):
     # The ad breaks and static screens of the whole video, found once. It reads the video end to end,
     # so it is done here rather than for each clip, and only when asked for.
     statics = quality.static_ranges(job.get("source_path") or "") if config.SKIP_STATIC else []
+    rank_all = (config.RUSSIAN_PROFILE and ai.provider() == "ollama" and len(blocks) > 1
+                and not (resuming and job["clips"]))
+    if rank_all:
+        if not resuming:
+            job["selection_candidates"] = []
+        pool = job.setdefault("selection_candidates", [])
+        job["selection_mode"] = "whole_video"
+    else:
+        pool = []
+
+    def queue_candidates(candidates, shift):
+        nonlocal face
+        pending = []
+        for c in candidates:
+            c.update(id=f"clip{len(job['clips']) + 1:02d}", start=round(c["start"] + shift, 2),
+                     end=round(c["end"] + shift, 2), style=o["style"], layout=o["layout"],
+                     captions=o.get("captions", True), status="queued", version=0)
+            if o.get("look"):
+                c.update(look=o["look"], template=o.get("template", ""))
+            if o.get("hook_text"):        # the person's own big text, on every clip, in place of the AI's
+                c["hook"] = o["hook_text"]
+            if o.get("description_text"):  # ...and their own description, exactly as written
+                c["description"], c["fixed_description"] = o["description_text"], True
+            else:                          # no description of their own: 3 to 5 fitting hashtags go at the end of the AI's
+                hashtags.apply(c, words, job["title"], job["uploader"], game)
+            # Only the gameplay layout uses a webcam, so it is only looked for then, and only once: a
+            # stream with no webcam is not looked for again on every clip of it.
+            if o["layout"] == "gameplay" and face is False:
+                face = _facecam(job)
+            if face:
+                c["facecam"] = face
+            job["clips"].append(c)
+            pending.append(c)
+        # Persist the complete batch before any renderer can save a partial one on another thread.
+        save(job)
+        for c in pending:
+            futures.append((renders.submit(ctx.bind(make), c, list(words)), c))
+
     for bi, (a, b) in enumerate(blocks):
         if bi < done_blocks:
             continue                      # transcribed and checked by the AI before the restart
@@ -1431,20 +1480,20 @@ def _run_job(job):
             job["done_blocks"] = bi + 1
             save(job)
             continue
-        quota = max(1, math.ceil(left / (len(blocks) - bi)))
+        quota = int(o["max_clips"]) if rank_all else max(1, math.ceil(left / (len(blocks) - bi)))
         s0 = int((a - lo) / 16000)
         try:
-            found, ai = brain.find_clips(bw, db[s0: s0 + int((b - a) / 16000) + 1], (b - a) / 16000, job["title"],
+            found, selection_ai = brain.find_clips(bw, db[s0: s0 + int((b - a) / 16000) + 1], (b - a) / 16000, job["title"],
                                          job["uploader"], quota, int(o["min_len"]), int(o["max_len"]), notes.append,
                                          game=game, force=bool(o.get("force")), focus=o.get("focus", ""))
         except brain.NoAI as e:
-            if not job["clips"]:
+            if not job["clips"] and not pool:
                 raise RuntimeError(f"No clips were made. {e}") from e
             notes.append("Part of the video was skipped because the AI stopped answering.")
-            found, ai = [], {}
-        tokens += ai.get("tokens", 0)
-        model = ai.get("model") or model
-        if ai.get("note"):
+            found, selection_ai = [], {}
+        tokens += selection_ai.get("tokens", 0)
+        model = selection_ai.get("model") or model
+        if selection_ai.get("note"):
             notes.append(ai["note"])
         if found and statics:
             # A commercial or a "be right back" slate is not a clip. Any clip that sits mostly inside one
@@ -1458,29 +1507,17 @@ def _run_job(job):
                 else:
                     keep.append(c)
             found = keep
-        for c in found:
-            c.update(id=f"clip{len(job['clips']) + 1:02d}", start=round(c["start"] + shift, 2),
-                     end=round(c["end"] + shift, 2), style=o["style"], layout=o["layout"],
-                     captions=o.get("captions", True), status="queued", version=0)
-            if o.get("look"):
-                c.update(look=o["look"], template=o.get("template", ""))
-            if o.get("hook_text"):        # the person's own big text, on every clip, in place of the AI's
-                c["hook"] = o["hook_text"]
-            if o.get("description_text"):  # ...and their own description, exactly as written
-                c["description"], c["fixed_description"] = o["description_text"], True
-            else:                          # no description of their own: 3 to 5 fitting hashtags go at the end of the AI's
-                hashtags.apply(c, words, job["title"], job["uploader"], game)
-            # Only the gameplay layout uses a webcam, so it is only looked for then, and only once: a
-            # stream with no webcam is not looked for again on every clip of it.
-            if o["layout"] == "gameplay" and face is False:
-                face = _facecam(job)
-            if face:
-                c["facecam"] = face
-            job["clips"].append(c)
-            futures.append((renders.submit(ctx.bind(make), c, list(words)), c))
+        if rank_all:
+            pool.extend(dict(c, start=round(c["start"] + shift, 2), end=round(c["end"] + shift, 2)) for c in found)
+        else:
+            queue_candidates(found, shift)
         job["ai"] = {"model": model, "tokens": tokens, "note": "", "log": notes[-5:]}
         job["done_blocks"] = bi + 1       # a restart from here on carries on with the next part
         save(job)
+    if rank_all:
+        _set(job, stage="Сравниваем моменты из всего видео")
+        queue_candidates(_best_video_candidates(pool, int(o["max_clips"])), 0)
+    job.pop("selection_candidates", None)
     if futures:
         _set(job, stage="Finishing the clips", progress=max(job["progress"], 0.92))
     _wait_for_clips(job, futures, began, renders._max_workers)

@@ -123,6 +123,9 @@ main{background:var(--bg);margin:8px 8px 8px 0;border-radius:var(--r-lg);height:
 /* live stream panel */
 .stream{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(250px,1fr);gap:14px;background:#1E1612;border-radius:16px;padding:12px;margin-bottom:22px;color:#EFE5DE;animation:rise .3s ease both}
 .stream .player{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
+.stream.preview-off{grid-template-columns:1fr}
+.stream .preview-note{font-size:12px;color:#B9A597;line-height:1.45}
+.stream .stream-tools{gap:6px;flex-wrap:wrap}
 .stream iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .noembed{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;background:#120D0A;color:#EFE5DE}
 .noembed .logo{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;margin-bottom:4px}
@@ -2590,8 +2593,8 @@ function helpPage() { return `<div class="card"><h2>Как пользовать�
 <h3>1. Добавьте стримера</h3><p>Откройте «Стримеры», введите ник или добавьте ссылку на канал. Сохраняются только выбранные вами каналы. Русский язык выбран по умолчанию; другой язык можно выбрать в настройках стримера.</p>
 <h3>2. Начните запись</h3><p>Эфир должен быть онлайн. В карточке стримера нажмите «Начать запись». Кольцевой буфер хранит недавнюю часть эфира. После накопления материала кнопка «Сохранить последние 30 сек.» создаёт ручной клип.</p>
 <p>Автозапись — отдельный переключатель в настройках стримера. Она проверяет начало эфира примерно каждые две минуты, пока приложение работает и ПК включён. Закрытие браузера или окна установщика не останавливает фоновое приложение. Запись останавливается кнопкой в карточке эфира.</p>
-<h3>3. Автоматический отбор</h3><p>Распознавание речи создаёт русский текст со словными тайм-кодами. Gemma читает расшифровку и ищет завершённые эпизоды. Чат и громкость помогают оценивать реакцию. Интервал ИИ — частота проверки, а не длина клипа. Порог, длительность и правило учёта реакции находятся в настройках стримера.</p>
-<p>Автоматический отбор может ошибаться или ничего не выбрать. Проверьте результат: в именах, сленге и субтитрах возможны ошибки.</p>
+<h3>3. Автоматический отбор</h3><p>Распознавание речи создаёт русский текст со словными тайм-кодами. Gemma читает расшифровку и ищет завершённые эпизоды. Чат и громкость помогают оценивать реакцию. Для длинных загруженных видео сначала сравниваются кандидаты из всех частей, затем собираются самые сильные по оценке модели. Это не гарантирует художественное качество; в эфирах клипы по-прежнему создаются во время записи. Интервал ИИ — частота проверки, а не длина клипа. Порог, длительность и правило учёта реакции находятся в настройках стримера.</p>
+<p>Для отбора ИИ прежде всего читает расшифровку речи. Чисто визуальный клатч, мимика или смешное действие без понятного комментария могут быть пропущены. Такие моменты можно сохранить вручную. Автоматический отбор может ошибаться или ничего не выбрать. Проверьте результат: в именах, сленге и субтитрах возможны ошибки.</p>
 <h3>4. Экспорт в CapCut</h3><p>Откройте готовый клип, проверьте границы, название и стиль. Переключатель «Добавлять субтитры» действует при следующем рендере. Для версии без субтитров выключите его и пересоберите клип. Затем нажмите «Скачать MP4» и импортируйте файл в CapCut. Вшитые субтитры в готовом MP4 отдельно не выключаются.</p>
 <h3>ИИ и статистика</h3><p>Ollama запускает Gemma на вашем ПК. Для этого режима API-ключ и оплата запросов не нужны. Токены — единицы текста, которые обрабатывает модель; это счётчик нагрузки, а не сумма к оплате. Скорость зависит от CPU, GPU и памяти. Модель меняется на странице «ИИ».</p>
 <h3>Telegram</h3><p>В настройках укажите токен бота и Chat ID, сохраните и отправьте тест. После первого успешного рендера клипа из эфира приходит название и время от начала локальной записи. Повторный рендер не повторяет уведомление. Токен вводится только локально.</p>
@@ -2625,32 +2628,10 @@ const fmtK = n => (n = Number(n) || 0) >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.
 // Twitch pauses its player whenever it leaves the screen (scrolled away, another tab, window minimised) and never
 // starts it again by itself. So every live player is watched: when it comes back into view after being away, it is
 // loaded again and plays from the live moment. Nothing changes while it stays on screen.
-const AWAY_MS = 1200;
-const liveFrames = new Set();
-const revive = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => {
-  const f = e.target;
-  if (e.intersectionRatio < 0.5) { if (!f.dataset.away) f.dataset.away = Date.now(); return; }
-  if (e.intersectionRatio >= 0.9 && !document.hidden) wake(f);
-}), {threshold: [0, 0.5, 0.9, 1]}) : null;
-function wake(f) {
-  const away = Number(f.dataset.away || 0); f.dataset.away = "";
-  if (away && Date.now() - away > AWAY_MS && f.isConnected) f.src = f.src;     // reload: Twitch starts it again
-}
-function watchLive(f) {
-  if (!f) return;
-  for (const x of liveFrames) if (!x.isConnected) { liveFrames.delete(x); revive?.unobserve(x); }
-  liveFrames.add(f); revive?.observe(f);
-}
-document.addEventListener("visibilitychange", () => {
-  for (const f of liveFrames) {
-    if (!f.isConnected) { liveFrames.delete(f); continue; }
-    if (document.hidden) { if (!f.dataset.away) f.dataset.away = Date.now(); }
-    else { const r = f.getBoundingClientRect(); if (r.top >= -r.height * .1 && r.bottom <= innerHeight + r.height * .1) wake(f); }
-  }
-});
+// The embedded service handles reconnection. Scrolling or changing tabs must never restart its player.
 function playerSrc(k, e) {
   if (!e) return "";
-  if (k === "twitch") return `https://player.twitch.tv/?channel=${encodeURIComponent(e)}&parent=${location.hostname}&muted=true&autoplay=true`;
+  if (k === "twitch") return `https://player.twitch.tv/?channel=${encodeURIComponent(String(e).toLowerCase())}&parent=${location.hostname}&muted=true&autoplay=true`;
   if (k === "youtube") return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(e)}?autoplay=1&mute=1&playsinline=1&controls=0&disablekb=1&modestbranding=1&rel=0&iv_load_policy=3`;
   if (k === "kick") return `https://player.kick.com/${encodeURIComponent(e)}?muted=true&autoplay=true`;
   return "";
@@ -2669,11 +2650,12 @@ const getVid = j => ruLocal() ? `<div class="getvid"><span class="nc-ic">${ic("u
 // people who aren't admins see a short note instead of posting controls; the admin sees how to set it up.
 const postSoon = () => !S.status.user?.is_admin && !Object.values(S.status.connect || {}).some(Boolean);
 const soonBox = (t = "Posting straight to YouTube, TikTok and Instagram isn't set up on this server yet. An admin can set it up in Settings, Connected apps. For now, download the clip and copy its post text.") => `<div class="soonbox"><span class="pill">Не настроено</span><span>${esc(t)}</span></div>`;
-const since = ts => { const m = Math.max(0, Math.round((Date.now() / 1000 - ts) / 60)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
+const since = ts => { const m = Math.max(0, Math.round((Date.now() / 1000 - ts) / 60)); return m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${m} мин`; };
 function drawStream() {
   const box = $("#stream"); if (!box) return;
   const c = creator(); if (!c) return;
-  S.spick = S.spick || {}; S.slast = S.slast || {};
+  S.spick = S.spick || {}; S.slast = S.slast || {}; S.previewOff ||= {};
+  if (!(c.id in S.previewOff)) { try { S.previewOff[c.id] = localStorage.getItem("preview-off:" + c.id) === "1"; } catch { S.previewOff[c.id] = false; } }
   let on = liveOn(c);
   // One live check that misses the stream must not tear the player down: while recording, or for a few minutes
   // after the stream was last seen, the last stream keeps playing. It only goes when the stream has really ended.
@@ -2684,31 +2666,36 @@ function drawStream() {
   const [k, p] = on.find(([x]) => x === S.spick[c.id]);
   if (liveOn(c).length) S.slast[c.id] = {k, p, at: Date.now()};
   if (!box.querySelector(".stream")) box.innerHTML = `<div class="stream"><div class="player"></div><div class="sinfo"></div></div>`;
-  const pl = box.querySelector(".player"), src = playerSrc(k, p.embed);
+  const pl = box.querySelector(".player"), off = !!S.previewOff[c.id];
+  const embed = p.embed || (["twitch", "kick"].includes(k) ? (p.channel || "").split("/").filter(Boolean).pop() : "");
+  const src = off ? "" : playerSrc(k, embed);
+  box.querySelector(".stream").classList.toggle("preview-off", off);
+  pl.hidden = off;
   if (pl.dataset.src !== src) {           // only swap the player when the stream changes, never on a refresh
     pl.dataset.src = src;
     const ipHost = /^[\d.]+$|^\[/.test(location.hostname);
-    pl.innerHTML = k === "twitch" && ipHost
-      ? `<div class="noembed">${platLogo(k)}<b>Twitch only plays inside sites with a web address</b><span>It will play here once PeakCut is on its domain, or open PeakCut at localhost instead of ${esc(location.hostname)}.</span><a class="btn sm" href="${esc(p.channel)}" target="_blank" rel="noopener">Watch on Twitch ${ic("upright")}</a></div>`
+    pl.innerHTML = !src ? "" : k === "twitch" && ipHost
+      ? `<div class="noembed">${platLogo(k)}<b>Для предпросмотра Twitch откройте приложение по адресу localhost</b><span>Запись не зависит от предпросмотра. Для показа плеера замените ${esc(location.hostname)} на localhost в адресной строке.</span><a class="btn sm" href="${esc(p.channel)}" target="_blank" rel="noopener">Открыть Twitch ${ic("upright")}</a></div>`
       : src ? `<iframe src="${src}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${PLAT[k].name} live stream"></iframe>` : "";
-    watchLive(pl.querySelector("iframe"));
   }
-  const stats = [p.viewers != null ? [fmtK(p.viewers), "watching"] : null, p.started ? [since(p.started), "live for"] : null,
-                 p.followers ? [p.followers.split(" ")[0], p.followers.split(" ").slice(1).join(" ")] : null].filter(Boolean);
+  const stats = [p.viewers != null ? [fmtK(p.viewers), "зрителей"] : null, p.started ? [since(p.started), "в эфире"] : null,
+                 p.followers ? [p.followers.split(" ")[0], "подписчиков"] : null].filter(Boolean);
   const rec = c.live_job;
-  put(box.querySelector(".sinfo"), `<div class="top">${platLogo(k)}<span class="lv"><i></i>Live on ${PLAT[k].name}</span>
-      ${on.length > 1 ? `<div class="splat">${on.map(([x]) => `<button class="${x === k ? "on" : ""}" data-act="spick" data-p="${x}" title="Watch on ${PLAT[x].name}">${PLAT[x].svg}</button>`).join("")}</div>` : ""}</div>
+  put(box.querySelector(".sinfo"), `<div class="top">${platLogo(k)}<span class="lv"><i></i>В эфире на ${PLAT[k].name}</span>
+      ${on.length > 1 ? `<div class="splat">${on.map(([x]) => `<button class="${x === k ? "on" : ""}" data-act="spick" data-p="${x}" title="Смотреть в ${PLAT[x].name}">${PLAT[x].svg}</button>`).join("")}</div>` : ""}</div>
     <h3>${esc(p.title || "В эфире")}</h3><p class="by">${esc(p.name || c.name)}</p>
     ${stats.length ? `<div class="sstats">${stats.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("")}</div>` : ""}
+    <div class="row stream-tools"><button class="btn sm" data-act="previewtoggle">${off ? "Показать предпросмотр" : "Скрыть предпросмотр"}</button>${!off ? `<button class="btn sm" data-act="refreshstream">Обновить плеер</button>` : ""}</div>
+    <small class="preview-note">${off ? "Предпросмотр выключен. Запись и создание клипов продолжаются." : "Предпросмотр не управляет записью. Рекламные паузы показывает Twitch или другая платформа."}</small>
     <div class="cta">${rec
       ? `<button class="btn danger" data-act="stoplive" data-j="${esc(rec)}">${ic("stop")}Остановить запись</button><small>Идёт запись. Готовые клипы появятся ниже.</small>`
-      : `<button class="btn primary" data-act="golive" data-url="${esc(p.channel)}"><span class="rdot"></span>Записать эфир</button><small>PeakCut watches it and clips the best moments as they happen.</small>`}</div>`);
+      : `<button class="btn primary" data-act="golive" data-url="${esc(p.channel)}"><span class="rdot"></span>Записать эфир</button><small>Начнётся запись и автоматический поиск моментов.</small>`}</div>`);
 }
 function liveOn(c) { return Object.entries(c.profiles || {}).filter(([k, p]) => p.live && c.channels?.[k] === p.channel).sort(([a, p], [b, q]) => (q.channel === c.channel) - (p.channel === c.channel) || a.localeCompare(b)); }
 function statusBadge(c) {
-  if (c.live_job) return `<span class="sbadge rec"><i></i>Recording</span>`;
+  if (c.live_job) return `<span class="sbadge rec"><i></i>Идёт запись</span>`;
   const on = liveOn(c);
-  if (on.length) { const [k, p] = on[0]; return `<span class="sbadge live"><i></i>Live on ${PLAT[k].name}${p.viewers ? " · " + fmtK(p.viewers) + " watching" : ""}</span>`; }
+  if (on.length) { const [k, p] = on[0]; return `<span class="sbadge live"><i></i>В эфире на ${PLAT[k].name}${p.viewers ? " · " + fmtK(p.viewers) + " зрителей" : ""}</span>`; }
   if (!Object.keys(c.channels || {}).length) return `<span class="sbadge">Канал ещё не добавлен</span>`;
   return `<span class="sbadge"><i></i>Не в эфире${c.auto_watch ? " · автозапись включена" : ""}</span>`;
 }
@@ -2874,13 +2861,13 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
             w = making + rec + redo;
       const tip = [making && `${making} video${making > 1 ? "s" : ""} being made`, rec && `${rec} stream${rec > 1 ? "s" : ""} recording`,
                    redo && `clips being made again in ${redo} video${redo > 1 ? "s" : ""}`].filter(Boolean).join(", ");
-      return w ? `<span class="working" title="${tip}"><i></i>${w} working</span>` : S.jobs.length ? `<span class="count">${S.jobs.length}</span>` : ""; })()) +
+      return w ? `<span class="working" title="${tip}"><i></i>${w} в работе</span>` : S.jobs.length ? `<span class="count">${S.jobs.length}</span>` : ""; })()) +
     nav("discover", navIc("radio", "discover"), "Стримеры", S.creators.length ? `<span class="count" title="Your streamers">${S.creators.length}</span>` : "") +
     (ruLocal()?"":nav("campaigns", navIc("money", "campaigns"), "Кампании", S.mc.list.length ? `<span class="count">${S.mc.list.length}</span>` : "")) +
     (ruLocal() || postSoon() ? "" : nav("schedule", navIc("cal", "schedule"), "Расписание", schDot())) +
     `<h4><span>Твои стримеры</span></h4>` +
     [...S.creators].sort((a, b) => (!!b.live_job - !!a.live_job) || (!!liveOn(b).length - !!liveOn(a).length)).map(c => nav("c:" + c.id, cav(c), c.name,
-      c.live_job ? `<span class="sb-tag rec" title="Recording now"><i></i>Rec</span>`
+      c.live_job ? `<span class="sb-tag rec" title="Идёт запись"><i></i>Запись</span>`
         : liveOn(c).length ? `<span class="sb-tag" title="Live on ${esc(liveOn(c).map(([k]) => PLAT[k].name).join(" and "))}"><i></i>Live</span>` : "")).join("") +
     dzSuggest() +
     `<button class="nav-item" data-act="newcreator" title="Добавить стримера">${ic("plusc")}<span class="label">Добавить стримера</span></button>` +
@@ -3037,7 +3024,6 @@ function dzPeek(k) {
       ${mine ? `<button class="btn primary" value="open">Открыть ${esc(r.name)}</button>` : `<button class="btn primary" value="add" autofocus>${ic("plus")}Add ${esc(r.name)}</button>`}</div></form>`;
   d.onclose = () => { if (d.open) return; const v = d.returnValue; d.innerHTML = ""; if (v === "add") dzAdd(null, k).catch(e => toast(e.message, "bad")); else if (v === "open" && mine) go("c:" + mine.id, "clips"); };
   d.returnValue = "no"; d.showModal();
-  watchLive(d.querySelector("iframe"));
 }
 // + only adds the streamer. Recording is asked about once, straight after, with the choice to always record them.
 async function dzAdd(b, k) {      // add the streamer, then ask once: record now, and always when they go live (ticked)
@@ -3228,7 +3214,6 @@ function dzFill(root, list) {
     pl.innerHTML = src ? `<iframe${gated(r) ? ` class="gate"` : ""} src="${src}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(r.name)} live"></iframe>`
       : `${r.live?.thumb || r.cover ? `<img src="${esc(r.live?.thumb || r.cover)}" alt="">` : ""}<a class="btn fp-out" href="${esc(r.channels?.[r.live?.platform] || Object.values(r.channels || {})[0] || "#")}" target="_blank" rel="noopener">Watch on ${esc(PLAT[r.live?.platform]?.name || "канал")} ${ic("upright")}</a>`;
   }
-  watchLive(pl.querySelector("iframe"));
   const lv = r.live || {};
   put(root.querySelector(".fp-bar"), `${dzAv(r, "fp-av")}<div class="fp-who"><b title="${esc(r.name)}">${esc(r.name)}</b>
     <div class="fp-meta"><span class="sc-live"><i></i>В ЭФИРЕ</span>${dzPl(lv.platform)}<em>${Number(lv.viewers || 0).toLocaleString()} watching</em><span title="${esc(lv.title || "")}">${esc([lv.game, lv.title].filter(Boolean).join(" · "))}</span></div></div>${dzBtn(r)}`);
@@ -4788,7 +4773,7 @@ function drawOverview() { if(personalMode()) return drawPersonalOverview();
   const o = S.overview, box = $("#ov"); if (!o || !box) return;
   const sum = k => o.creators.reduce((a, r) => a + r[k], 0);
   const d14 = k => (o.daily || []).reduce((a, d) => a + d[k], 0);
-  const state = r => r.state === "recording" ? `<span class="pill live"><span class="dot"></span>Recording</span>` : r.state === "waiting" ? `<span class="pill warn">Waiting for live</span>` : `<span class="pill">Idle</span>`;
+  const state = r => r.state === "recording" ? `<span class="pill live"><span class="dot"></span>Идёт запись</span>` : r.state === "waiting" ? `<span class="pill warn">Waiting for live</span>` : `<span class="pill">Idle</span>`;
   const pst = p => p.status === "posted" ? `<span class="pill ok">Posted</span>` : p.status === "failed" ? `<span class="pill bad">Failed</span>` : p.status === "posting" ? `<span class="pill warn">Posting now</span>` : `<span class="pill warn">${clock(p.due_at)}</span>`;
   const steps = nextSteps(o);
   put(box, `<div class="tiles">
@@ -6301,18 +6286,8 @@ async function tick() {
     render();
   } catch {}
 }
-// Back on the tab (or window): ask straight away instead of waiting out the slow background timer, and put a
-// live player that fell behind while hidden back at the live edge.
-let hiddenAt = 0;
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { hiddenAt = Date.now(); return; }
-  tick();
-  if (hiddenAt && Date.now() - hiddenAt > 60000) {   // away a while: jump back to the live moment
-    const pl = $("#stream .player"), f = pl?.querySelector("iframe");
-    if (f) { const src = f.src; f.src = "about:blank"; requestAnimationFrame(() => { f.src = src; }); }
-  }
-  hiddenAt = 0;
-});
+// Refresh status on return; leave the player itself in place.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 window.addEventListener("focus", () => { if (!document.hidden) tick(); });
 function loop() {
   const active = S.jobs.some(j => ["queued", "running", "live"].includes(j.status) || j.clips.some(c => c.status === "queued" || c.status === "rendering"
@@ -6582,6 +6557,16 @@ document.addEventListener("click", async e => {
       return saveChannels({...creator().channels, [k]: full});
     }
     if (a === "chdel") { const chs = {...creator().channels}; delete chs[d.p]; return saveChannels(chs); }
+    if (a === "previewtoggle") {
+      const c = creator(); if (!c) return;
+      S.previewOff ||= {}; S.previewOff[c.id] = !S.previewOff[c.id];
+      try { localStorage.setItem("preview-off:" + c.id, S.previewOff[c.id] ? "1" : "0"); } catch {}
+      return drawStream();
+    }
+    if (a === "refreshstream") {
+      const f = $("#stream iframe"); if (f) f.src = f.src;
+      return;
+    }
     if (a === "spick") { S.spick = {...S.spick, [creatorId()]: d.p}; return drawStream(); }
     if (a === "chmain") return saveChannels(creator().channels, creator().channels[d.p]);
     if (a === "dzfollow") return dzFollow(b, d.k);

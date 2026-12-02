@@ -19,12 +19,15 @@ $previousV013 = Join-Path $PackagePath 'previous-v013-ru.patch'
 $upgradeV013 = Join-Path $PackagePath 'upgrade-v013-ru.patch'
 $previousV020 = Join-Path $PackagePath 'previous-v020-ru.patch'
 $upgradeV020 = Join-Path $PackagePath 'upgrade-v020-ru.patch'
-$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020)
-$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020)
+$previousV021 = Join-Path $PackagePath 'previous-v021-ru.patch'
+$upgradeV021 = Join-Path $PackagePath 'upgrade-v021-ru.patch'
+$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021)
+$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021)
 foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256),
     @($previousV012,$manifest.previous_v012_sha256),@($upgradeV012,$manifest.upgrade_v012_sha256),
     @($previousV013,$manifest.previous_v013_sha256),@($upgradeV013,$manifest.upgrade_v013_sha256),
-    @($previousV020,$manifest.previous_v020_sha256),@($upgradeV020,$manifest.upgrade_v020_sha256))) {
+    @($previousV020,$manifest.previous_v020_sha256),@($upgradeV020,$manifest.upgrade_v020_sha256),
+    @($previousV021,$manifest.previous_v021_sha256),@($upgradeV021,$manifest.upgrade_v021_sha256))) {
     if (-not (Test-Path -LiteralPath $entry[0] -PathType Leaf) -or
         (Get-FileHash -Algorithm SHA256 -LiteralPath $entry[0]).Hash.ToLowerInvariant() -ne $entry[1]) {
         throw 'Upgrade package checksum mismatch. Existing projects were retained.'

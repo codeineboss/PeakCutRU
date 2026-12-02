@@ -15,7 +15,8 @@ try {
     $previous012=Join-Path $Root 'previous-v012-ru.patch';$delta012=Join-Path $Root 'upgrade-v012-ru.patch'
     $previous013=Join-Path $Root 'previous-v013-ru.patch';$delta013=Join-Path $Root 'upgrade-v013-ru.patch'
     $previous020=Join-Path $Root 'previous-v020-ru.patch';$delta020=Join-Path $Root 'upgrade-v020-ru.patch'
-    $previousPatches=@($previous,$previous012,$previous013,$previous020);$deltas=@($delta,$delta012,$delta013,$delta020)
+    $previous021=Join-Path $Root 'previous-v021-ru.patch';$delta021=Join-Path $Root 'upgrade-v021-ru.patch'
+    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021)
     $fresh=Join-Path $testRoot 'fresh'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'applied') 'Fresh installation receives latest full patch'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated latest installation is idempotent'
@@ -50,6 +51,13 @@ try {
         Check ((Get-FileHash (Join-Path $from020 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "Upgraded $name matches this release"
     }
     Check ((Initialize-PeakCutCheckout $git $from020 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.2.0 upgrade is idempotent'
+    $from021=Join-Path $testRoot 'from021'
+    Initialize-PeakCutCheckout $git $from021 $source $base $previous021 | Out-Null
+    Check ((Initialize-PeakCutCheckout $git $from021 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.2.1 receives notifications, player and ranking fixes'
+    foreach($name in @('studio/alerts.py','studio/notices.py','studio/jobs.py','web/index.html')) {
+        Check ((Get-FileHash (Join-Path $from021 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "Upgraded $name matches this release"
+    }
+    Check ((Initialize-PeakCutCheckout $git $from021 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.2.1 upgrade is idempotent'
     $edited=Join-Path $testRoot 'edited';Initialize-PeakCutCheckout $git $edited $source $base $previous | Out-Null
     $target=Join-Path $edited 'tools/start_ru.ps1';[IO.File]::AppendAllText($target,"`n# Personal launcher edit`n")
     $hashes=@{};foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')){$hashes[$name]=(Get-FileHash (Join-Path $edited "tools/$name")).Hash}

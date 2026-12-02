@@ -1,0 +1,582 @@
+diff --git a/studio/alerts.py b/studio/alerts.py
+index d1bdb0b..e1a2118 100644
+--- a/studio/alerts.py
++++ b/studio/alerts.py
+@@ -166,6 +166,7 @@ def notify(text: str, kind: str = "live", link: str = ""):
+     """Fire and forget, so a slow network never holds up recording or posting. Also shows in the app's bell."""
+     try:
+         from . import notices
++        text, _body, link = notices.localized(kind, text, "", link)
+         uid = ctx.uid_or_none()
+         if uid:
+             notices.add(uid, kind, text[:1].upper() + text[1:160], "", link)
+diff --git a/studio/jobs.py b/studio/jobs.py
+index fa73c6a..739e2c8 100644
+--- a/studio/jobs.py
++++ b/studio/jobs.py
+@@ -158,7 +158,7 @@ def job_dir(jid) -> Path:
+     return Path(_jobs[jid]["dir"])
+ 
+ 
+-HIDDEN = ("dir", "user", "source_path", "recover", "live_state")
++HIDDEN = ("dir", "user", "source_path", "recover", "live_state", "selection_candidates")
+ 
+ 
+ def public(job) -> dict:
+@@ -1201,6 +1201,17 @@ def _facecam(job) -> list | None:
+     return job["facecam"]
+ 
+ 
++def _best_video_candidates(candidates, limit):
++    """Compare the whole video's candidates before spending its final clip budget."""
++    chosen = []
++    for clip in sorted(candidates, key=lambda c: (-brain._num(c.get("score")), c["start"])):
++        if not brain._overlaps(clip["start"], clip["end"], chosen):
++            chosen.append(clip)
++        if len(chosen) >= limit:
++            break
++    return sorted(chosen, key=lambda c: c["start"])
++
++
+ def _run_job(job):
+     from concurrent.futures import ThreadPoolExecutor
+     d = Path(job["dir"])
+@@ -1404,6 +1415,44 @@ def _run_job(job):
+     # The ad breaks and static screens of the whole video, found once. It reads the video end to end,
+     # so it is done here rather than for each clip, and only when asked for.
+     statics = quality.static_ranges(job.get("source_path") or "") if config.SKIP_STATIC else []
++    rank_all = (config.RUSSIAN_PROFILE and ai.provider() == "ollama" and len(blocks) > 1
++                and not (resuming and job["clips"]))
++    if rank_all:
++        if not resuming:
++            job["selection_candidates"] = []
++        pool = job.setdefault("selection_candidates", [])
++        job["selection_mode"] = "whole_video"
++    else:
++        pool = []
++
++    def queue_candidates(candidates, shift):
++        nonlocal face
++        pending = []
++        for c in candidates:
++            c.update(id=f"clip{len(job['clips']) + 1:02d}", start=round(c["start"] + shift, 2),
++                     end=round(c["end"] + shift, 2), style=o["style"], layout=o["layout"],
++                     captions=o.get("captions", True), status="queued", version=0)
++            if o.get("look"):
++                c.update(look=o["look"], template=o.get("template", ""))
++            if o.get("hook_text"):        # the person's own big text, on every clip, in place of the AI's
++                c["hook"] = o["hook_text"]
++            if o.get("description_text"):  # ...and their own description, exactly as written
++                c["description"], c["fixed_description"] = o["description_text"], True
++            else:                          # no description of their own: 3 to 5 fitting hashtags go at the end of the AI's
++                hashtags.apply(c, words, job["title"], job["uploader"], game)
++            # Only the gameplay layout uses a webcam, so it is only looked for then, and only once: a
++            # stream with no webcam is not looked for again on every clip of it.
++            if o["layout"] == "gameplay" and face is False:
++                face = _facecam(job)
++            if face:
++                c["facecam"] = face
++            job["clips"].append(c)
++            pending.append(c)
++        # Persist the complete batch before any renderer can save a partial one on another thread.
++        save(job)
++        for c in pending:
++            futures.append((renders.submit(ctx.bind(make), c, list(words)), c))
++
+     for bi, (a, b) in enumerate(blocks):
+         if bi < done_blocks:
+             continue                      # transcribed and checked by the AI before the restart
+@@ -1431,20 +1480,20 @@ def _run_job(job):
+             job["done_blocks"] = bi + 1
+             save(job)
+             continue
+-        quota = max(1, math.ceil(left / (len(blocks) - bi)))
++        quota = int(o["max_clips"]) if rank_all else max(1, math.ceil(left / (len(blocks) - bi)))
+         s0 = int((a - lo) / 16000)
+         try:
+-            found, ai = brain.find_clips(bw, db[s0: s0 + int((b - a) / 16000) + 1], (b - a) / 16000, job["title"],
++            found, selection_ai = brain.find_clips(bw, db[s0: s0 + int((b - a) / 16000) + 1], (b - a) / 16000, job["title"],
+                                          job["uploader"], quota, int(o["min_len"]), int(o["max_len"]), notes.append,
+                                          game=game, force=bool(o.get("force")), focus=o.get("focus", ""))
+         except brain.NoAI as e:
+-            if not job["clips"]:
++            if not job["clips"] and not pool:
+                 raise RuntimeError(f"No clips were made. {e}") from e
+             notes.append("Part of the video was skipped because the AI stopped answering.")
+-            found, ai = [], {}
+-        tokens += ai.get("tokens", 0)
+-        model = ai.get("model") or model
+-        if ai.get("note"):
++            found, selection_ai = [], {}
++        tokens += selection_ai.get("tokens", 0)
++        model = selection_ai.get("model") or model
++        if selection_ai.get("note"):
+             notes.append(ai["note"])
+         if found and statics:
+             # A commercial or a "be right back" slate is not a clip. Any clip that sits mostly inside one
+@@ -1458,29 +1507,17 @@ def _run_job(job):
+                 else:
+                     keep.append(c)
+             found = keep
+-        for c in found:
+-            c.update(id=f"clip{len(job['clips']) + 1:02d}", start=round(c["start"] + shift, 2),
+-                     end=round(c["end"] + shift, 2), style=o["style"], layout=o["layout"],
+-                     captions=o.get("captions", True), status="queued", version=0)
+-            if o.get("look"):
+-                c.update(look=o["look"], template=o.get("template", ""))
+-            if o.get("hook_text"):        # the person's own big text, on every clip, in place of the AI's
+-                c["hook"] = o["hook_text"]
+-            if o.get("description_text"):  # ...and their own description, exactly as written
+-                c["description"], c["fixed_description"] = o["description_text"], True
+-            else:                          # no description of their own: 3 to 5 fitting hashtags go at the end of the AI's
+-                hashtags.apply(c, words, job["title"], job["uploader"], game)
+-            # Only the gameplay layout uses a webcam, so it is only looked for then, and only once: a
+-            # stream with no webcam is not looked for again on every clip of it.
+-            if o["layout"] == "gameplay" and face is False:
+-                face = _facecam(job)
+-            if face:
+-                c["facecam"] = face
+-            job["clips"].append(c)
+-            futures.append((renders.submit(ctx.bind(make), c, list(words)), c))
++        if rank_all:
++            pool.extend(dict(c, start=round(c["start"] + shift, 2), end=round(c["end"] + shift, 2)) for c in found)
++        else:
++            queue_candidates(found, shift)
+         job["ai"] = {"model": model, "tokens": tokens, "note": "", "log": notes[-5:]}
+         job["done_blocks"] = bi + 1       # a restart from here on carries on with the next part
+         save(job)
++    if rank_all:
++        _set(job, stage="Сравниваем моменты из всего видео")
++        queue_candidates(_best_video_candidates(pool, int(o["max_clips"])), 0)
++    job.pop("selection_candidates", None)
+     if futures:
+         _set(job, stage="Finishing the clips", progress=max(job["progress"], 0.92))
+     _wait_for_clips(job, futures, began, renders._max_workers)
+diff --git a/studio/notices.py b/studio/notices.py
+index ffe5780..b142e93 100644
+--- a/studio/notices.py
++++ b/studio/notices.py
+@@ -3,19 +3,47 @@
+ Things worth knowing about without watching the screen: recordings starting, finishing or failing, clips
+ ready, posts that failed."""
+ import time
++import re
+ 
+ import sqlalchemy as sa
+ 
+-from . import ctx, db
++from . import config, ctx, db
+ 
+ KEEP = 100   # newest notifications kept per person
+ _unread: dict = {}   # user -> (when counted, count)
+ 
+ 
++def localized(kind, title, body="", link=""):
++    """Translate known application messages, including old saved notices, without rewriting user content."""
++    if not config.RUSSIAN_PROFILE:
++        return title, body, link
++    if kind == "update" and title in ("PeakCut has been updated", "PeakCut обновлён"):
++        return "PeakCut обновлён", "Нажмите, чтобы открыть раздел обновлений.", "/app/settings/updates"
++    if kind == "clips":
++        match = re.fullmatch(r"(\d+) clips? ready", title, re.I)
++        if match:
++            title = "Готовых клипов: " + match[1]
++        elif title == "Nothing clip-worthy found":
++            title = "Подходящих моментов не найдено"
++    if kind == "live":
++        match = re.fullmatch(r"(.+) went live on (.+), recording started\.", title, re.I)
++        if match:
++            title = f"{match[1]} в эфире на {match[2]}. Запись началась."
++        match = re.fullmatch(r"recording finished for (.+): (\d+) clips, (\d+) min\.", title, re.I)
++        if match:
++            title = f"Запись {match[1]} завершена. Клипов: {match[2]}, длительность: {match[3]} мин."
++        title = re.sub(r"^recording failed for ", "Ошибка записи ", title, flags=re.I)
++        title = re.sub(r"^the recording of (.+) was stopped: ", r"Запись \1 остановлена: ", title, flags=re.I)
++    if kind == "post":
++        title = re.sub(r"^post failed on ", "Не удалось опубликовать в ", title, flags=re.I)
++    return title, body, link
++
++
+ def add(uid, kind: str, title: str, body: str = "", link: str = "", ref: str = None, conn=None):
+     """Record a notification. With `ref`, the same notification is only ever recorded once."""
+     if not uid:
+         return
++    title, body, link = localized(kind, title, body, link)
+ 
+     def run(c):
+         n = db.notices.c
+@@ -42,8 +70,12 @@ def mine(limit: int = 40) -> dict:
+     with db.engine.connect() as c:
+         rows = c.execute(sa.select(db.notices).where(n.user_id == uid).order_by(n.t.desc()).limit(limit)).all()
+         unread = c.execute(sa.select(sa.func.count()).select_from(db.notices).where(n.user_id == uid, n.read_at.is_(None))).scalar()
+-    return {"unread": int(unread or 0), "items": [{"id": r.id, "t": r._mapping["t"], "kind": r.kind, "title": r.title,
+-                                                   "body": r.body, "link": r.link, "read": bool(r.read_at)} for r in rows]}
++    items = []
++    for r in rows:
++        title, body, link = localized(r.kind, r.title, r.body, r.link)
++        items.append({"id": r.id, "t": r._mapping["t"], "kind": r.kind, "title": title,
++                      "body": body, "link": link, "read": bool(r.read_at)})
++    return {"unread": int(unread or 0), "items": items}
+ 
+ 
+ def unread() -> int:
+diff --git a/tests/run.py b/tests/run.py
+index b7e8bff..bb652ab 100644
+--- a/tests/run.py
++++ b/tests/run.py
+@@ -83,6 +83,8 @@ def main() -> int:
+                 ("speech models for other languages: Arabic, downloads, the second machine", ["tests/test_speech.py"]),
+                 ("post text: write again with AI, edit, post without re-making", ["tests/test_post_text.py"]),
+                 ("MP4 downloads after re-rendering", ["tests/test_media_downloads.py"]),
++                ("Russian system notifications, including old ones", ["tests/test_russian_notices.py"]),
++                ("whole-video ranking and resumed analysis", ["tests/test_video_ranking.py"]),
+                 ("live recording stops and empty stream URLs", ["tests/test_live.py"]),
+                 ("deleting keeps what was not asked for; a stopped stream is skipped", ["tests/test_keep_on_delete.py"]),
+                 ("content schedule: by day, moved, posted now, owner only", ["tests/test_schedule.py"]),
+diff --git a/tests/test_russian_notices.py b/tests/test_russian_notices.py
+new file mode 100644
+index 0000000..09a007d
+--- /dev/null
++++ b/tests/test_russian_notices.py
+@@ -0,0 +1,46 @@
++"""Old and new system notifications read in Russian without changing user text or ownership."""
++import os
++import sys
++import tempfile
++from unittest.mock import patch
++sys.path.insert(0,'.')
++
++
++def check(name,ok):
++    if not ok: raise AssertionError(name)
++    print('PASS '+name)
++
++
++def main(folder):
++    os.environ.update(PEAKCUT_DATA=folder,DATABASE_URL='',PEAKCUT_PROFILE='ru',PEAKCUT_ACCOUNTS='0')
++    from studio import auth,config,ctx,db,notices
++    db.init()
++    try:
++        uid=auth.local_user().id
++        with ctx.as_user(uid):
++            with patch.object(config,'RUSSIAN_PROFILE',False):
++                notices.add(uid,'update','PeakCut has been updated',"Tap to see what's new.",'/whats-new',ref='test-release')
++                notices.add(uid,'clips','2 clips ready','My English Stream Title','/app/videos')
++                notices.add(uid,'clips','A user title: clips ready','Original user words','/app/videos')
++                notices.add(uid,'live','StRoGo went live on Twitch, recording started.')
++            items=notices.mine()['items']
++            update=next(n for n in items if n['kind']=='update')
++            check('saved English release notice is localized',update['title']=='PeakCut обновлён' and 'Нажмите' in update['body'])
++            check('release opens this app update settings',update['link']=='/app/settings/updates')
++            check('clip count is localized while the video title is kept',any(n['title']=='Готовых клипов: 2' and n['body']=='My English Stream Title' for n in items))
++            check('unknown user content is not translated',any(n['title']=='A user title: clips ready' and n['body']=='Original user words' for n in items))
++            check('streamer name and platform are preserved',any(n['title']=='StRoGo в эфире на Twitch. Запись началась.' for n in items))
++            before=notices.mine()['unread'];notices.read_all()
++            check('reading notices still clears the original unread state',before==4 and notices.mine()['unread']==0)
++            notices.add(uid,'update','PeakCut has been updated',"Tap to see what's new.",'/whats-new',ref='test-release')
++            check('localization does not duplicate a release',len(notices.mine()['items'])==4)
++        with ctx.as_user('another_user'):
++            check('another owner cannot read these notices',notices.mine()['items']==[])
++        check('Telegram recording text can use the same Russian wording',notices.localized('live','recording finished for StRoGo: 3 clips, 5 min.')[0]=='Запись StRoGo завершена. Клипов: 3, длительность: 5 мин.')
++    finally:
++        db.engine.dispose()
++
++
++if __name__=='__main__':
++    with tempfile.TemporaryDirectory(prefix='pc-ru-notices-') as folder:
++        main(folder)
+diff --git a/tests/test_video_ranking.py b/tests/test_video_ranking.py
+new file mode 100644
+index 0000000..df761fe
+--- /dev/null
++++ b/tests/test_video_ranking.py
+@@ -0,0 +1,64 @@
++"""Later strong moments must not lose to an already spent early-video quota."""
++import json
++import os
++import sys
++import tempfile
++from pathlib import Path
++from unittest.mock import patch
++import numpy as np
++sys.path.insert(0, '.')
++
++
++def check(name, ok):
++    if not ok:
++        raise AssertionError(name)
++    print('PASS ' + name)
++
++
++def main(folder):
++    os.environ.update(PEAKCUT_DATA=folder, DATABASE_URL='', PEAKCUT_PROFILE='ru', PEAKCUT_AI_PROVIDER='ollama')
++    from studio import auth, brain, config, ctx, db, jobs, media, transcribe
++    db.init()
++    try:
++        source=Path(folder)/'input.mp4';source.write_bytes(b'fixture')
++        words=[{'w':f'слово{i}', 's':float(i), 'e':i+.8} for i in range(60)]
++        calls=[];rendered=[]
++        def find(*args, **kwargs):
++            block=len(calls);calls.append(args[5])
++            return [{'start':5.,'end':25.,'score':50+block*8,'title':f'Эпизод {block}','hook':'Результат',
++                     'description':'', 'hashtags':[], 'category':'clutch'}], {'model':'stand-in','tokens':2}
++        def render(job, clip, words):
++            rendered.append(clip['start']);clip['status']='done'
++        user=auth.local_user().id
++        with ctx.as_user(user), patch.object(jobs,'BLOCK',60),patch.object(jobs,'PROGRESSIVE_FROM',0), \
++             patch.object(transcribe,'model_ready',return_value=True),patch.object(transcribe,'transcribe',return_value=words), \
++             patch.object(media,'probe',return_value={'duration':360.,'width':1280,'height':720}), \
++             patch.object(media,'save_thumb',return_value=False),patch.object(media,'extract_audio'), \
++             patch.object(media,'load_audio',return_value=np.zeros(360*16000,dtype=np.int16)), \
++             patch.object(media,'loudness_per_second',return_value=np.zeros(360)), \
++             patch.object(brain,'find_clips',side_effect=find),patch.object(jobs,'render_one',side_effect=render), \
++             patch.object(jobs,'slim',return_value=0):
++            job=jobs.create({'type':'file','path':str(source),'name':'Видео'}, {'max_clips':2},enqueue=False)
++            jobs._run_job(job)
++            check('all six parts are compared despite a two-clip budget',len(calls)==6)
++            check('strong later moments replace weak early candidates',[c['start'] for c in job['clips']]==[245.,305.])
++            check('only final selected moments are rendered', sorted(rendered)==[245.,305.])
++            check('candidate cache is internal and cleaned after completion','selection_candidates' not in jobs.public(job) and 'selection_candidates' not in job)
++            check('all transcript words retain the full recording clock',len(json.loads((Path(job['dir'])/'words.json').read_text()))==360)
++            # A resumed analysis retains earlier decisions and only asks about the unfinished parts.
++            calls.clear();rendered.clear()
++            resume=jobs.create({'type':'file','path':str(source),'name':'Продолжение'}, {'max_clips':2},enqueue=False)
++            resume.update(resume=True, done_blocks=5,selection_candidates=[{'start':5.,'end':25.,'score':95,'title':'Ранний сильный','hook':'Результат','description':'','hashtags':[]}])
++            (Path(resume['dir'])/'words.json').write_text(json.dumps([dict(w,s=w['s']+n*60,e=w['e']+n*60) for n in range(5) for w in words]))
++            jobs._run_job(resume)
++            check('restart does not ask the model about finished parts again',len(calls)==1)
++            check('restart keeps a strong earlier candidate and the later part',[c['start'] for c in resume['clips']]==[5.,305.])
++        selected=jobs._best_video_candidates([{'start':0,'end':30,'score':70},{'start':2,'end':31,'score':95},{'start':50,'end':70,'score':80}],2)
++        check('global ranking retains non-overlapping stronger candidates',[c['score'] for c in selected]==[95,80])
++    finally:
++        db.engine.dispose()
++
++
++if __name__=='__main__':
++    with tempfile.TemporaryDirectory(prefix='pc-ranking-') as folder:
++        main(folder)
+diff --git a/tools/install_ru.ps1 b/tools/install_ru.ps1
+index a985d66..43e89d7 100644
+--- a/tools/install_ru.ps1
++++ b/tools/install_ru.ps1
+@@ -19,12 +19,15 @@ $previousV013 = Join-Path $PackagePath 'previous-v013-ru.patch'
+ $upgradeV013 = Join-Path $PackagePath 'upgrade-v013-ru.patch'
+ $previousV020 = Join-Path $PackagePath 'previous-v020-ru.patch'
+ $upgradeV020 = Join-Path $PackagePath 'upgrade-v020-ru.patch'
+-$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020)
+-$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020)
++$previousV021 = Join-Path $PackagePath 'previous-v021-ru.patch'
++$upgradeV021 = Join-Path $PackagePath 'upgrade-v021-ru.patch'
++$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021)
++$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021)
+ foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256),
+     @($previousV012,$manifest.previous_v012_sha256),@($upgradeV012,$manifest.upgrade_v012_sha256),
+     @($previousV013,$manifest.previous_v013_sha256),@($upgradeV013,$manifest.upgrade_v013_sha256),
+-    @($previousV020,$manifest.previous_v020_sha256),@($upgradeV020,$manifest.upgrade_v020_sha256))) {
++    @($previousV020,$manifest.previous_v020_sha256),@($upgradeV020,$manifest.upgrade_v020_sha256),
++    @($previousV021,$manifest.previous_v021_sha256),@($upgradeV021,$manifest.upgrade_v021_sha256))) {
+     if (-not (Test-Path -LiteralPath $entry[0] -PathType Leaf) -or
+         (Get-FileHash -Algorithm SHA256 -LiteralPath $entry[0]).Hash.ToLowerInvariant() -ne $entry[1]) {
+         throw 'Upgrade package checksum mismatch. Existing projects were retained.'
+diff --git a/web/index.html b/web/index.html
+index a096e11..53c2085 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -123,6 +123,9 @@ main{background:var(--bg);margin:8px 8px 8px 0;border-radius:var(--r-lg);height:
+ /* live stream panel */
+ .stream{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(250px,1fr);gap:14px;background:#1E1612;border-radius:16px;padding:12px;margin-bottom:22px;color:#EFE5DE;animation:rise .3s ease both}
+ .stream .player{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
++.stream.preview-off{grid-template-columns:1fr}
++.stream .preview-note{font-size:12px;color:#B9A597;line-height:1.45}
++.stream .stream-tools{gap:6px;flex-wrap:wrap}
+ .stream iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+ .noembed{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;background:#120D0A;color:#EFE5DE}
+ .noembed .logo{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;margin-bottom:4px}
+@@ -2590,8 +2593,8 @@ function helpPage() { return `<div class="card"><h2>Как пользовать
+ <h3>1. Добавьте стримера</h3><p>Откройте «Стримеры», введите ник или добавьте ссылку на канал. Сохраняются только выбранные вами каналы. Русский язык выбран по умолчанию; другой язык можно выбрать в настройках стримера.</p>
+ <h3>2. Начните запись</h3><p>Эфир должен быть онлайн. В карточке стримера нажмите «Начать запись». Кольцевой буфер хранит недавнюю часть эфира. После накопления материала кнопка «Сохранить последние 30 сек.» создаёт ручной клип.</p>
+ <p>Автозапись — отдельный переключатель в настройках стримера. Она проверяет начало эфира примерно каждые две минуты, пока приложение работает и ПК включён. Закрытие браузера или окна установщика не останавливает фоновое приложение. Запись останавливается кнопкой в карточке эфира.</p>
+-<h3>3. Автоматический отбор</h3><p>Распознавание речи создаёт русский текст со словными тайм-кодами. Gemma читает расшифровку и ищет завершённые эпизоды. Чат и громкость помогают оценивать реакцию. Интервал ИИ — частота проверки, а не длина клипа. Порог, длительность и правило учёта реакции находятся в настройках стримера.</p>
+-<p>Автоматический отбор может ошибаться или ничего не выбрать. Проверьте результат: в именах, сленге и субтитрах возможны ошибки.</p>
++<h3>3. Автоматический отбор</h3><p>Распознавание речи создаёт русский текст со словными тайм-кодами. Gemma читает расшифровку и ищет завершённые эпизоды. Чат и громкость помогают оценивать реакцию. Для длинных загруженных видео сначала сравниваются кандидаты из всех частей, затем собираются самые сильные по оценке модели. Это не гарантирует художественное качество; в эфирах клипы по-прежнему создаются во время записи. Интервал ИИ — частота проверки, а не длина клипа. Порог, длительность и правило учёта реакции находятся в настройках стримера.</p>
++<p>Для отбора ИИ прежде всего читает расшифровку речи. Чисто визуальный клатч, мимика или смешное действие без понятного комментария могут быть пропущены. Такие моменты можно сохранить вручную. Автоматический отбор может ошибаться или ничего не выбрать. Проверьте результат: в именах, сленге и субтитрах возможны ошибки.</p>
+ <h3>4. Экспорт в CapCut</h3><p>Откройте готовый клип, проверьте границы, название и стиль. Переключатель «Добавлять субтитры» действует при следующем рендере. Для версии без субтитров выключите его и пересоберите клип. Затем нажмите «Скачать MP4» и импортируйте файл в CapCut. Вшитые субтитры в готовом MP4 отдельно не выключаются.</p>
+ <h3>ИИ и статистика</h3><p>Ollama запускает Gemma на вашем ПК. Для этого режима API-ключ и оплата запросов не нужны. Токены — единицы текста, которые обрабатывает модель; это счётчик нагрузки, а не сумма к оплате. Скорость зависит от CPU, GPU и памяти. Модель меняется на странице «ИИ».</p>
+ <h3>Telegram</h3><p>В настройках укажите токен бота и Chat ID, сохраните и отправьте тест. После первого успешного рендера клипа из эфира приходит название и время от начала локальной записи. Повторный рендер не повторяет уведомление. Токен вводится только локально.</p>
+@@ -2625,32 +2628,10 @@ const fmtK = n => (n = Number(n) || 0) >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.
+ // Twitch pauses its player whenever it leaves the screen (scrolled away, another tab, window minimised) and never
+ // starts it again by itself. So every live player is watched: when it comes back into view after being away, it is
+ // loaded again and plays from the live moment. Nothing changes while it stays on screen.
+-const AWAY_MS = 1200;
+-const liveFrames = new Set();
+-const revive = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => {
+-  const f = e.target;
+-  if (e.intersectionRatio < 0.5) { if (!f.dataset.away) f.dataset.away = Date.now(); return; }
+-  if (e.intersectionRatio >= 0.9 && !document.hidden) wake(f);
+-}), {threshold: [0, 0.5, 0.9, 1]}) : null;
+-function wake(f) {
+-  const away = Number(f.dataset.away || 0); f.dataset.away = "";
+-  if (away && Date.now() - away > AWAY_MS && f.isConnected) f.src = f.src;     // reload: Twitch starts it again
+-}
+-function watchLive(f) {
+-  if (!f) return;
+-  for (const x of liveFrames) if (!x.isConnected) { liveFrames.delete(x); revive?.unobserve(x); }
+-  liveFrames.add(f); revive?.observe(f);
+-}
+-document.addEventListener("visibilitychange", () => {
+-  for (const f of liveFrames) {
+-    if (!f.isConnected) { liveFrames.delete(f); continue; }
+-    if (document.hidden) { if (!f.dataset.away) f.dataset.away = Date.now(); }
+-    else { const r = f.getBoundingClientRect(); if (r.top >= -r.height * .1 && r.bottom <= innerHeight + r.height * .1) wake(f); }
+-  }
+-});
++// The embedded service handles reconnection. Scrolling or changing tabs must never restart its player.
+ function playerSrc(k, e) {
+   if (!e) return "";
+-  if (k === "twitch") return `https://player.twitch.tv/?channel=${encodeURIComponent(e)}&parent=${location.hostname}&muted=true&autoplay=true`;
++  if (k === "twitch") return `https://player.twitch.tv/?channel=${encodeURIComponent(String(e).toLowerCase())}&parent=${location.hostname}&muted=true&autoplay=true`;
+   if (k === "youtube") return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(e)}?autoplay=1&mute=1&playsinline=1&controls=0&disablekb=1&modestbranding=1&rel=0&iv_load_policy=3`;
+   if (k === "kick") return `https://player.kick.com/${encodeURIComponent(e)}?muted=true&autoplay=true`;
+   return "";
+@@ -2669,11 +2650,12 @@ const getVid = j => ruLocal() ? `<div class="getvid"><span class="nc-ic">${ic("u
+ // people who aren't admins see a short note instead of posting controls; the admin sees how to set it up.
+ const postSoon = () => !S.status.user?.is_admin && !Object.values(S.status.connect || {}).some(Boolean);
+ const soonBox = (t = "Posting straight to YouTube, TikTok and Instagram isn't set up on this server yet. An admin can set it up in Settings, Connected apps. For now, download the clip and copy its post text.") => `<div class="soonbox"><span class="pill">Не настроено</span><span>${esc(t)}</span></div>`;
+-const since = ts => { const m = Math.max(0, Math.round((Date.now() / 1000 - ts) / 60)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
++const since = ts => { const m = Math.max(0, Math.round((Date.now() / 1000 - ts) / 60)); return m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${m} мин`; };
+ function drawStream() {
+   const box = $("#stream"); if (!box) return;
+   const c = creator(); if (!c) return;
+-  S.spick = S.spick || {}; S.slast = S.slast || {};
++  S.spick = S.spick || {}; S.slast = S.slast || {}; S.previewOff ||= {};
++  if (!(c.id in S.previewOff)) { try { S.previewOff[c.id] = localStorage.getItem("preview-off:" + c.id) === "1"; } catch { S.previewOff[c.id] = false; } }
+   let on = liveOn(c);
+   // One live check that misses the stream must not tear the player down: while recording, or for a few minutes
+   // after the stream was last seen, the last stream keeps playing. It only goes when the stream has really ended.
+@@ -2684,31 +2666,36 @@ function drawStream() {
+   const [k, p] = on.find(([x]) => x === S.spick[c.id]);
+   if (liveOn(c).length) S.slast[c.id] = {k, p, at: Date.now()};
+   if (!box.querySelector(".stream")) box.innerHTML = `<div class="stream"><div class="player"></div><div class="sinfo"></div></div>`;
+-  const pl = box.querySelector(".player"), src = playerSrc(k, p.embed);
++  const pl = box.querySelector(".player"), off = !!S.previewOff[c.id];
++  const embed = p.embed || (["twitch", "kick"].includes(k) ? (p.channel || "").split("/").filter(Boolean).pop() : "");
++  const src = off ? "" : playerSrc(k, embed);
++  box.querySelector(".stream").classList.toggle("preview-off", off);
++  pl.hidden = off;
+   if (pl.dataset.src !== src) {           // only swap the player when the stream changes, never on a refresh
+     pl.dataset.src = src;
+     const ipHost = /^[\d.]+$|^\[/.test(location.hostname);
+-    pl.innerHTML = k === "twitch" && ipHost
+-      ? `<div class="noembed">${platLogo(k)}<b>Twitch only plays inside sites with a web address</b><span>It will play here once PeakCut is on its domain, or open PeakCut at localhost instead of ${esc(location.hostname)}.</span><a class="btn sm" href="${esc(p.channel)}" target="_blank" rel="noopener">Watch on Twitch ${ic("upright")}</a></div>`
++    pl.innerHTML = !src ? "" : k === "twitch" && ipHost
++      ? `<div class="noembed">${platLogo(k)}<b>Для предпросмотра Twitch откройте приложение по адресу localhost</b><span>Запись не зависит от предпросмотра. Для показа плеера замените ${esc(location.hostname)} на localhost в адресной строке.</span><a class="btn sm" href="${esc(p.channel)}" target="_blank" rel="noopener">Открыть Twitch ${ic("upright")}</a></div>`
+       : src ? `<iframe src="${src}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${PLAT[k].name} live stream"></iframe>` : "";
+-    watchLive(pl.querySelector("iframe"));
+   }
+-  const stats = [p.viewers != null ? [fmtK(p.viewers), "watching"] : null, p.started ? [since(p.started), "live for"] : null,
+-                 p.followers ? [p.followers.split(" ")[0], p.followers.split(" ").slice(1).join(" ")] : null].filter(Boolean);
++  const stats = [p.viewers != null ? [fmtK(p.viewers), "зрителей"] : null, p.started ? [since(p.started), "в эфире"] : null,
++                 p.followers ? [p.followers.split(" ")[0], "подписчиков"] : null].filter(Boolean);
+   const rec = c.live_job;
+-  put(box.querySelector(".sinfo"), `<div class="top">${platLogo(k)}<span class="lv"><i></i>Live on ${PLAT[k].name}</span>
+-      ${on.length > 1 ? `<div class="splat">${on.map(([x]) => `<button class="${x === k ? "on" : ""}" data-act="spick" data-p="${x}" title="Watch on ${PLAT[x].name}">${PLAT[x].svg}</button>`).join("")}</div>` : ""}</div>
++  put(box.querySelector(".sinfo"), `<div class="top">${platLogo(k)}<span class="lv"><i></i>В эфире на ${PLAT[k].name}</span>
++      ${on.length > 1 ? `<div class="splat">${on.map(([x]) => `<button class="${x === k ? "on" : ""}" data-act="spick" data-p="${x}" title="Смотреть в ${PLAT[x].name}">${PLAT[x].svg}</button>`).join("")}</div>` : ""}</div>
+     <h3>${esc(p.title || "В эфире")}</h3><p class="by">${esc(p.name || c.name)}</p>
+     ${stats.length ? `<div class="sstats">${stats.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("")}</div>` : ""}
++    <div class="row stream-tools"><button class="btn sm" data-act="previewtoggle">${off ? "Показать предпросмотр" : "Скрыть предпросмотр"}</button>${!off ? `<button class="btn sm" data-act="refreshstream">Обновить плеер</button>` : ""}</div>
++    <small class="preview-note">${off ? "Предпросмотр выключен. Запись и создание клипов продолжаются." : "Предпросмотр не управляет записью. Рекламные паузы показывает Twitch или другая платформа."}</small>
+     <div class="cta">${rec
+       ? `<button class="btn danger" data-act="stoplive" data-j="${esc(rec)}">${ic("stop")}Остановить запись</button><small>Идёт запись. Готовые клипы появятся ниже.</small>`
+-      : `<button class="btn primary" data-act="golive" data-url="${esc(p.channel)}"><span class="rdot"></span>Записать эфир</button><small>PeakCut watches it and clips the best moments as they happen.</small>`}</div>`);
++      : `<button class="btn primary" data-act="golive" data-url="${esc(p.channel)}"><span class="rdot"></span>Записать эфир</button><small>Начнётся запись и автоматический поиск моментов.</small>`}</div>`);
+ }
+ function liveOn(c) { return Object.entries(c.profiles || {}).filter(([k, p]) => p.live && c.channels?.[k] === p.channel).sort(([a, p], [b, q]) => (q.channel === c.channel) - (p.channel === c.channel) || a.localeCompare(b)); }
+ function statusBadge(c) {
+-  if (c.live_job) return `<span class="sbadge rec"><i></i>Recording</span>`;
++  if (c.live_job) return `<span class="sbadge rec"><i></i>Идёт запись</span>`;
+   const on = liveOn(c);
+-  if (on.length) { const [k, p] = on[0]; return `<span class="sbadge live"><i></i>Live on ${PLAT[k].name}${p.viewers ? " · " + fmtK(p.viewers) + " watching" : ""}</span>`; }
++  if (on.length) { const [k, p] = on[0]; return `<span class="sbadge live"><i></i>В эфире на ${PLAT[k].name}${p.viewers ? " · " + fmtK(p.viewers) + " зрителей" : ""}</span>`; }
+   if (!Object.keys(c.channels || {}).length) return `<span class="sbadge">Канал ещё не добавлен</span>`;
+   return `<span class="sbadge"><i></i>Не в эфире${c.auto_watch ? " · автозапись включена" : ""}</span>`;
+ }
+@@ -2874,13 +2861,13 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
+             w = making + rec + redo;
+       const tip = [making && `${making} video${making > 1 ? "s" : ""} being made`, rec && `${rec} stream${rec > 1 ? "s" : ""} recording`,
+                    redo && `clips being made again in ${redo} video${redo > 1 ? "s" : ""}`].filter(Boolean).join(", ");
+-      return w ? `<span class="working" title="${tip}"><i></i>${w} working</span>` : S.jobs.length ? `<span class="count">${S.jobs.length}</span>` : ""; })()) +
++      return w ? `<span class="working" title="${tip}"><i></i>${w} в работе</span>` : S.jobs.length ? `<span class="count">${S.jobs.length}</span>` : ""; })()) +
+     nav("discover", navIc("radio", "discover"), "Стримеры", S.creators.length ? `<span class="count" title="Your streamers">${S.creators.length}</span>` : "") +
+     (ruLocal()?"":nav("campaigns", navIc("money", "campaigns"), "Кампании", S.mc.list.length ? `<span class="count">${S.mc.list.length}</span>` : "")) +
+     (ruLocal() || postSoon() ? "" : nav("schedule", navIc("cal", "schedule"), "Расписание", schDot())) +
+     `<h4><span>Твои стримеры</span></h4>` +
+     [...S.creators].sort((a, b) => (!!b.live_job - !!a.live_job) || (!!liveOn(b).length - !!liveOn(a).length)).map(c => nav("c:" + c.id, cav(c), c.name,
+-      c.live_job ? `<span class="sb-tag rec" title="Recording now"><i></i>Rec</span>`
++      c.live_job ? `<span class="sb-tag rec" title="Идёт запись"><i></i>Запись</span>`
+         : liveOn(c).length ? `<span class="sb-tag" title="Live on ${esc(liveOn(c).map(([k]) => PLAT[k].name).join(" and "))}"><i></i>Live</span>` : "")).join("") +
+     dzSuggest() +
+     `<button class="nav-item" data-act="newcreator" title="Добавить стримера">${ic("plusc")}<span class="label">Добавить стримера</span></button>` +
+@@ -3037,7 +3024,6 @@ function dzPeek(k) {
+       ${mine ? `<button class="btn primary" value="open">Открыть ${esc(r.name)}</button>` : `<button class="btn primary" value="add" autofocus>${ic("plus")}Add ${esc(r.name)}</button>`}</div></form>`;
+   d.onclose = () => { if (d.open) return; const v = d.returnValue; d.innerHTML = ""; if (v === "add") dzAdd(null, k).catch(e => toast(e.message, "bad")); else if (v === "open" && mine) go("c:" + mine.id, "clips"); };
+   d.returnValue = "no"; d.showModal();
+-  watchLive(d.querySelector("iframe"));
+ }
+ // + only adds the streamer. Recording is asked about once, straight after, with the choice to always record them.
+ async function dzAdd(b, k) {      // add the streamer, then ask once: record now, and always when they go live (ticked)
+@@ -3228,7 +3214,6 @@ function dzFill(root, list) {
+     pl.innerHTML = src ? `<iframe${gated(r) ? ` class="gate"` : ""} src="${src}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(r.name)} live"></iframe>`
+       : `${r.live?.thumb || r.cover ? `<img src="${esc(r.live?.thumb || r.cover)}" alt="">` : ""}<a class="btn fp-out" href="${esc(r.channels?.[r.live?.platform] || Object.values(r.channels || {})[0] || "#")}" target="_blank" rel="noopener">Watch on ${esc(PLAT[r.live?.platform]?.name || "канал")} ${ic("upright")}</a>`;
+   }
+-  watchLive(pl.querySelector("iframe"));
+   const lv = r.live || {};
+   put(root.querySelector(".fp-bar"), `${dzAv(r, "fp-av")}<div class="fp-who"><b title="${esc(r.name)}">${esc(r.name)}</b>
+     <div class="fp-meta"><span class="sc-live"><i></i>В ЭФИРЕ</span>${dzPl(lv.platform)}<em>${Number(lv.viewers || 0).toLocaleString()} watching</em><span title="${esc(lv.title || "")}">${esc([lv.game, lv.title].filter(Boolean).join(" · "))}</span></div></div>${dzBtn(r)}`);
+@@ -4788,7 +4773,7 @@ function drawOverview() { if(personalMode()) return drawPersonalOverview();
+   const o = S.overview, box = $("#ov"); if (!o || !box) return;
+   const sum = k => o.creators.reduce((a, r) => a + r[k], 0);
+   const d14 = k => (o.daily || []).reduce((a, d) => a + d[k], 0);
+-  const state = r => r.state === "recording" ? `<span class="pill live"><span class="dot"></span>Recording</span>` : r.state === "waiting" ? `<span class="pill warn">Waiting for live</span>` : `<span class="pill">Idle</span>`;
++  const state = r => r.state === "recording" ? `<span class="pill live"><span class="dot"></span>Идёт запись</span>` : r.state === "waiting" ? `<span class="pill warn">Waiting for live</span>` : `<span class="pill">Idle</span>`;
+   const pst = p => p.status === "posted" ? `<span class="pill ok">Posted</span>` : p.status === "failed" ? `<span class="pill bad">Failed</span>` : p.status === "posting" ? `<span class="pill warn">Posting now</span>` : `<span class="pill warn">${clock(p.due_at)}</span>`;
+   const steps = nextSteps(o);
+   put(box, `<div class="tiles">
+@@ -6301,18 +6286,8 @@ async function tick() {
+     render();
+   } catch {}
+ }
+-// Back on the tab (or window): ask straight away instead of waiting out the slow background timer, and put a
+-// live player that fell behind while hidden back at the live edge.
+-let hiddenAt = 0;
+-document.addEventListener("visibilitychange", () => {
+-  if (document.hidden) { hiddenAt = Date.now(); return; }
+-  tick();
+-  if (hiddenAt && Date.now() - hiddenAt > 60000) {   // away a while: jump back to the live moment
+-    const pl = $("#stream .player"), f = pl?.querySelector("iframe");
+-    if (f) { const src = f.src; f.src = "about:blank"; requestAnimationFrame(() => { f.src = src; }); }
+-  }
+-  hiddenAt = 0;
+-});
++// Refresh status on return; leave the player itself in place.
++document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+ window.addEventListener("focus", () => { if (!document.hidden) tick(); });
+ function loop() {
+   const active = S.jobs.some(j => ["queued", "running", "live"].includes(j.status) || j.clips.some(c => c.status === "queued" || c.status === "rendering"
+@@ -6582,6 +6557,16 @@ document.addEventListener("click", async e => {
+       return saveChannels({...creator().channels, [k]: full});
+     }
+     if (a === "chdel") { const chs = {...creator().channels}; delete chs[d.p]; return saveChannels(chs); }
++    if (a === "previewtoggle") {
++      const c = creator(); if (!c) return;
++      S.previewOff ||= {}; S.previewOff[c.id] = !S.previewOff[c.id];
++      try { localStorage.setItem("preview-off:" + c.id, S.previewOff[c.id] ? "1" : "0"); } catch {}
++      return drawStream();
++    }
++    if (a === "refreshstream") {
++      const f = $("#stream iframe"); if (f) f.src = f.src;
++      return;
++    }
+     if (a === "spick") { S.spick = {...S.spick, [creatorId()]: d.p}; return drawStream(); }
+     if (a === "chmain") return saveChannels(creator().channels, creator().channels[d.p]);
+     if (a === "dzfollow") return dzFollow(b, d.k);

@@ -166,6 +166,7 @@ def notify(text: str, kind: str = "live", link: str = ""):
     """Fire and forget, so a slow network never holds up recording or posting. Also shows in the app's bell."""
     try:
         from . import notices
+        text, _body, link = notices.localized(kind, text, "", link)
         uid = ctx.uid_or_none()
         if uid:
             notices.add(uid, kind, text[:1].upper() + text[1:160], "", link)

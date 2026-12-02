@@ -3,19 +3,47 @@
 Things worth knowing about without watching the screen: recordings starting, finishing or failing, clips
 ready, posts that failed."""
 import time
+import re
 
 import sqlalchemy as sa
 
-from . import ctx, db
+from . import config, ctx, db
 
 KEEP = 100   # newest notifications kept per person
 _unread: dict = {}   # user -> (when counted, count)
+
+
+def localized(kind, title, body="", link=""):
+    """Translate known application messages, including old saved notices, without rewriting user content."""
+    if not config.RUSSIAN_PROFILE:
+        return title, body, link
+    if kind == "update" and title in ("PeakCut has been updated", "PeakCut обновлён"):
+        return "PeakCut обновлён", "Нажмите, чтобы открыть раздел обновлений.", "/app/settings/updates"
+    if kind == "clips":
+        match = re.fullmatch(r"(\d+) clips? ready", title, re.I)
+        if match:
+            title = "Готовых клипов: " + match[1]
+        elif title == "Nothing clip-worthy found":
+            title = "Подходящих моментов не найдено"
+    if kind == "live":
+        match = re.fullmatch(r"(.+) went live on (.+), recording started\.", title, re.I)
+        if match:
+            title = f"{match[1]} в эфире на {match[2]}. Запись началась."
+        match = re.fullmatch(r"recording finished for (.+): (\d+) clips, (\d+) min\.", title, re.I)
+        if match:
+            title = f"Запись {match[1]} завершена. Клипов: {match[2]}, длительность: {match[3]} мин."
+        title = re.sub(r"^recording failed for ", "Ошибка записи ", title, flags=re.I)
+        title = re.sub(r"^the recording of (.+) was stopped: ", r"Запись \1 остановлена: ", title, flags=re.I)
+    if kind == "post":
+        title = re.sub(r"^post failed on ", "Не удалось опубликовать в ", title, flags=re.I)
+    return title, body, link
 
 
 def add(uid, kind: str, title: str, body: str = "", link: str = "", ref: str = None, conn=None):
     """Record a notification. With `ref`, the same notification is only ever recorded once."""
     if not uid:
         return
+    title, body, link = localized(kind, title, body, link)
 
     def run(c):
         n = db.notices.c
@@ -42,8 +70,12 @@ def mine(limit: int = 40) -> dict:
     with db.engine.connect() as c:
         rows = c.execute(sa.select(db.notices).where(n.user_id == uid).order_by(n.t.desc()).limit(limit)).all()
         unread = c.execute(sa.select(sa.func.count()).select_from(db.notices).where(n.user_id == uid, n.read_at.is_(None))).scalar()
-    return {"unread": int(unread or 0), "items": [{"id": r.id, "t": r._mapping["t"], "kind": r.kind, "title": r.title,
-                                                   "body": r.body, "link": r.link, "read": bool(r.read_at)} for r in rows]}
+    items = []
+    for r in rows:
+        title, body, link = localized(r.kind, r.title, r.body, r.link)
+        items.append({"id": r.id, "t": r._mapping["t"], "kind": r.kind, "title": title,
+                      "body": body, "link": link, "read": bool(r.read_at)})
+    return {"unread": int(unread or 0), "items": items}
 
 
 def unread() -> int:
