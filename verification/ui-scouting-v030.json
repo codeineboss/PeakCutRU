@@ -1,0 +1,29 @@
+{
+  "newVideoOptions": {
+    "max_clips": 6,
+    "min_len": 15,
+    "max_len": 60,
+    "template": "b-bounce",
+    "hook_text": "",
+    "description_text": "",
+    "content_profile": "talk",
+    "vision_mode": "off",
+    "lang": "ru"
+  },
+  "creatorForm": {
+    "content_profile": "humor",
+    "vision_mode": "auto"
+  },
+  "inheritance": true,
+  "explicitOverridePreserved": true,
+  "mobileNoOverflow": true,
+  "escapedEvidence": true,
+  "verifiedStateVisible": true,
+  "visualReviewNoteVisible": true,
+  "unavailableVisionVisible": true,
+  "errors": [],
+  "metadataFixture": true,
+  "aiTestMocked": true,
+  "separateImageModelSavedAndReloaded": true,
+  "liveTimeoutSavedAndReloaded": true
+}

@@ -21,13 +21,16 @@ $previousV020 = Join-Path $PackagePath 'previous-v020-ru.patch'
 $upgradeV020 = Join-Path $PackagePath 'upgrade-v020-ru.patch'
 $previousV021 = Join-Path $PackagePath 'previous-v021-ru.patch'
 $upgradeV021 = Join-Path $PackagePath 'upgrade-v021-ru.patch'
-$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021)
-$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021)
+$previousV022 = Join-Path $PackagePath 'previous-v022-ru.patch'
+$upgradeV022 = Join-Path $PackagePath 'upgrade-v022-ru.patch'
+$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021,$previousV022)
+$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021,$upgradeV022)
 foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256),
     @($previousV012,$manifest.previous_v012_sha256),@($upgradeV012,$manifest.upgrade_v012_sha256),
     @($previousV013,$manifest.previous_v013_sha256),@($upgradeV013,$manifest.upgrade_v013_sha256),
     @($previousV020,$manifest.previous_v020_sha256),@($upgradeV020,$manifest.upgrade_v020_sha256),
-    @($previousV021,$manifest.previous_v021_sha256),@($upgradeV021,$manifest.upgrade_v021_sha256))) {
+    @($previousV021,$manifest.previous_v021_sha256),@($upgradeV021,$manifest.upgrade_v021_sha256),
+    @($previousV022,$manifest.previous_v022_sha256),@($upgradeV022,$manifest.upgrade_v022_sha256))) {
     if (-not (Test-Path -LiteralPath $entry[0] -PathType Leaf) -or
         (Get-FileHash -Algorithm SHA256 -LiteralPath $entry[0]).Hash.ToLowerInvariant() -ne $entry[1]) {
         throw 'Upgrade package checksum mismatch. Existing projects were retained.'
@@ -127,9 +130,9 @@ try {
     $dotenv = Join-Path $InstallPath '.env'
     if (-not (Test-Path -LiteralPath $dotenv)) {
         $lines = @('PEAKCUT_PROFILE=ru','PEAKCUT_HOST=127.0.0.1','PEAKCUT_UPDATE_CHECK=0',
-            'PEAKCUT_AI_PROVIDER=ollama','PEAKCUT_AI_MODELS=gemma3:4b',
+            'PEAKCUT_AI_PROVIDER=ollama','PEAKCUT_AI_MODELS=qwen3.5:4b,gemma3:4b','PEAKCUT_VISION_MODEL=qwen3.5:0.8b',
             'PEAKCUT_AI_BASE_URL=http://127.0.0.1:11435/v1',
-            ('PEAKCUT_DATA=' + $dataPath),('PEAKCUT_TOOLS_DIR=' + $toolsRoot),'PEAKCUT_LIVE_AI_TIMEOUT=90')
+            ('PEAKCUT_DATA=' + $dataPath),('PEAKCUT_TOOLS_DIR=' + $toolsRoot),'PEAKCUT_LIVE_AI_TIMEOUT=180')
         Write-PeakCutUtf8 $dotenv (($lines -join [Environment]::NewLine) + [Environment]::NewLine)
     }
     # Honor a user's chosen data path in an existing .env; other process overrides remain explicit.

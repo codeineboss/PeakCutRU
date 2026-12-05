@@ -27,6 +27,7 @@ def main() -> int:
            "PEAKCUT_SMTP_HOST": "", "PEAKCUT_VERIFY_EMAIL": "1",   # the tests cover the confirm-your-email rule
            "GOOGLE_CLIENT_ID": "", "GOOGLE_CLIENT_SECRET": "", "GOOGLE_CLIENT_FILE": "", "PYTHONUNBUFFERED": "1",
            "PEAKCUT_AI_KEY": "", "PEAKCUT_AI_KEY_FILE": "", "PEAKCUT_AI_MODELS": "",
+           "PEAKCUT_AI_BASE_URL": "http://127.0.0.1:9/v1",
            "PEAKCUT_UPLOAD_PART_MB": "5", "PEAKCUT_MAX_UPLOAD_MB": "64"}
     log = data / "server.log"
     failed = []
@@ -59,6 +60,16 @@ def main() -> int:
                 ("AI services", ["tests/test_ai.py"]),
                 ("Russian profile", ["tests/test_russian_profile.py"]),
                 ("Russian selection evidence and bounds", ["tests/test_ru_selection.py"]),
+                ("selection profiles and independent quality dimensions", ["tests/test_scouting_profiles.py"]),
+                ("whole-word evidence and standalone context", ["tests/test_scouting_evidence.py"]),
+                ("causal quotes and independent completed-content check", ["tests/test_causal_selection.py"]),
+                ("bounded semantic disputes and manual review", ["tests/test_adjudication.py"]),
+                ("separate local vision model and native thinking controls", ["tests/test_vision_model.py"]),
+                ("local image evidence, recording clocks and deadlines", ["tests/test_vision.py"]),
+                ("video image discovery and candidate review", ["tests/test_video_scouting.py"]),
+                ("bounded preview downloads and owned process cleanup", ["tests/test_preview.py"]),
+                ("visual activity anchors and partial scan coverage", ["tests/test_activity.py"]),
+                ("profile-aware live selection and private snapshots", ["tests/test_live_scouting.py"]),
                 ("Twitch chat transports and handshake", ["tests/test_twitch_chat.py"]),
                 ("live AI deadlines and stop races", ["tests/test_live_reliability.py"]),
                 ("Telegram delivery and secrets", ["tests/test_telegram_delivery.py"]),

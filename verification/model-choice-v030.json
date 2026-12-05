@@ -1,0 +1,104 @@
+{
+  "created_utc": "2026-12-05T09:38:48.561645+00:00",
+  "status": "chosen_before_opening_fresh_holdout",
+  "chosen_model": "qwen3.5:4b",
+  "protocol": "causal_summary_lines_v4",
+  "joint_deadline_seconds": 180,
+  "reason": "On identical ten known development cases, Qwen passed 10/10 versus Gemma 7/10, and had lower measured median latency. Gemma preference only applied for equal quality.",
+  "development": {
+    "qwen3.5:4b": {
+      "report": "/workspace/work/scouting-eval/qwen4b-hybrid-v4-development-full.json",
+      "summary": {
+        "cases": 10,
+        "passed": 10,
+        "errors": 0,
+        "positive_cases": 6,
+        "positive_cases_fully_passed": 6,
+        "negative_cases": 4,
+        "negative_cases_correctly_empty": 4,
+        "expected_moments": 6,
+        "matched_complete_moments": 6,
+        "unmatched_selected_clips": 0,
+        "seconds_total": 479.227,
+        "seconds_median": 41.236,
+        "per_profile": {
+          "auto": {
+            "cases": 2,
+            "passed": 2
+          },
+          "gaming": {
+            "cases": 2,
+            "passed": 2
+          },
+          "humor": {
+            "cases": 2,
+            "passed": 2
+          },
+          "mixed": {
+            "cases": 1,
+            "passed": 1
+          },
+          "talk": {
+            "cases": 3,
+            "passed": 3
+          }
+        }
+      },
+      "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+      "code_sha256": "bffa5f1abffacddcc47f0fb80cf35f790b38e0791a88913be63d7fffc39020c0",
+      "source_changed_during_run": false
+    },
+    "gemma3:4b": {
+      "report": "/workspace/work/scouting-eval/gemma-hybrid-v4-development-full.json",
+      "summary": {
+        "cases": 10,
+        "passed": 7,
+        "errors": 0,
+        "positive_cases": 6,
+        "positive_cases_fully_passed": 4,
+        "negative_cases": 4,
+        "negative_cases_correctly_empty": 3,
+        "expected_moments": 6,
+        "matched_complete_moments": 4,
+        "unmatched_selected_clips": 1,
+        "seconds_total": 531.286,
+        "seconds_median": 59.251,
+        "per_profile": {
+          "auto": {
+            "cases": 2,
+            "passed": 1
+          },
+          "gaming": {
+            "cases": 2,
+            "passed": 1
+          },
+          "humor": {
+            "cases": 2,
+            "passed": 2
+          },
+          "mixed": {
+            "cases": 1,
+            "passed": 1
+          },
+          "talk": {
+            "cases": 3,
+            "passed": 2
+          }
+        }
+      },
+      "digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+      "code_sha256": "d1e3b527a5b9a151b65fc076f7dfb9d8995a84ef9c6690f760b8d83dc1550356",
+      "source_changed_during_run": false
+    }
+  },
+  "same_fixture_sha256": "3e72f670c73bc28ae3007e87413b24a3d7cb9edffead65d380a1e4d833d93ddc",
+  "same_case_ids": true,
+  "causal_frozen_manifest": "/workspace/work/causal-v4/frozen-manifest.json",
+  "comparison_source_note": "Complete studio fingerprints differ because root made a live-pin integration fix after Qwen evaluation. All four frozen causal/prompt/test hashes match the manifest; each run reports source_changed_during_run false.",
+  "fresh_holdout_path": "tests/fixtures/scouting_index_holdout_ru.json",
+  "fresh_holdout_expected_sha256": "4c5845b591978392f95a914d7b51feb0fb0eb4012770ec10b5c9b2c93058ffb1",
+  "fresh_holdout_contents_read_before_choice": false,
+  "fresh_holdout_policy": "One chosen-model run, unchanged protocol, no tuning on holdout failures.",
+  "caveat": "Qwen future-test negative was empty due to overlength proposal rejection; 10/10 is pipeline behavior, not proof every negative was semantically recognized.",
+  "evaluation_phase": "known_development_cases_not_independent_holdout"
+}

@@ -22,7 +22,7 @@ func makePayload(t *testing.T, extra string, duplicate bool, validManifest bool)
 	if !validManifest {
 		hash = "wrong"
 	}
-	manifest, _ := json.Marshal(map[string]string{"repository": repository, "base_commit": baseCommit, "patch_sha256": hash, "previous_patch_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_patch_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "previous_v012_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_v012_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "previous_v013_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_v013_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "previous_v020_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_v020_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "previous_v021_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_v021_sha256": fmt.Sprintf("%x", sha256.Sum256(nil))})
+	manifest, _ := json.Marshal(map[string]string{"repository": repository, "base_commit": baseCommit, "patch_sha256": hash, "previous_patch_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_patch_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "previous_v012_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_v012_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "previous_v013_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_v013_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "previous_v020_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_v020_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "previous_v021_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_v021_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "previous_v022_sha256": fmt.Sprintf("%x", sha256.Sum256(nil)), "upgrade_v022_sha256": fmt.Sprintf("%x", sha256.Sum256(nil))})
 	files := map[string][]byte{"Install-PeakCutRU.ps1": []byte("param()\r\n"), "ru_common.ps1": []byte("# helper\n"), "manifest.json": manifest, "peakcut-ru.patch": patch}
 	for _, name := range required {
 		f, err := w.Create(name)
@@ -131,5 +131,48 @@ func TestRealDistributionPayload(t *testing.T) {
 	}
 	if !bytes.Contains(installer, []byte("$ResultPath")) || !bytes.Contains(installer, []byte("-NonInteractive")) {
 		t.Fatal("wrong installer was embedded")
+	}
+}
+
+func TestLatestMigrationPayloadCannotBeChanged(t *testing.T) {
+	for _, name := range []string{"previous-v022-ru.patch", "upgrade-v022-ru.patch"} {
+		t.Run(name, func(t *testing.T) {
+			data, _ := makePayload(t, "", false, true)
+			source, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var changed bytes.Buffer
+			writer := zip.NewWriter(&changed)
+			for _, file := range source.File {
+				in, err := file.Open()
+				if err != nil {
+					t.Fatal(err)
+				}
+				body := new(bytes.Buffer)
+				_, err = body.ReadFrom(in)
+				in.Close()
+				if err != nil {
+					t.Fatal(err)
+				}
+				out, err := writer.Create(file.Name)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if file.Name == name {
+					out.Write([]byte("changed upgrade"))
+				} else {
+					out.Write(body.Bytes())
+				}
+			}
+			if err = writer.Close(); err != nil {
+				t.Fatal(err)
+			}
+			modified := changed.Bytes()
+			sum := sha256.Sum256(modified)
+			if extractPayload(modified, t.TempDir(), hex.EncodeToString(sum[:])) == nil {
+				t.Fatal("migration checksum was not enforced")
+			}
+		})
 	}
 }

@@ -21,10 +21,13 @@ These optional .env settings only apply while the service is the one .env names:
     PEAKCUT_AI_TIMING_MODEL   Gemini speech-to-text model that times every word in any language (off when empty)"""
 import base64
 import hashlib
+import ipaddress
 import json
 import os
 import re
 import threading
+import time
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -47,7 +50,7 @@ PROVIDERS = {
     "moonshot": ("Moonshot (Kimi)", "https://api.moonshot.ai/v1", "openai", "https://platform.moonshot.ai/console/api-keys", ""),
     "qwen": ("Qwen (Alibaba)", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", "openai", "https://bailian.console.alibabacloud.com", "qwen-plus"),
     "lmstudio": ("LM Studio (on this machine)", "http://127.0.0.1:1234/v1", "openai", "https://lmstudio.ai", ""),
-    "ollama": ("Ollama (on this machine)", "http://127.0.0.1:11434/v1", "openai", "https://ollama.com", "gemma3:4b" if config.RUSSIAN_PROFILE else "llama3.1"),
+    "ollama": ("Ollama (on this machine)", "http://127.0.0.1:11434/v1", "openai", "https://ollama.com", "qwen3.5:4b" if config.RUSSIAN_PROFILE else "llama3.1"),
     "custom": ("Custom (OpenAI-compatible)", "", "openai", "", ""),
 }
 ALIASES = {"google": "gemini", "grok": "xai", "claude": "anthropic", "local": "ollama"}
@@ -56,6 +59,7 @@ NO_KEY = {"ollama", "lmstudio", "custom"}       # a model running on your own ma
 # ---------------------------------------------------------------- the settings in use
 _lock = threading.Lock()
 _saved = {"at": None, "data": {}}
+_UNSET = object()
 
 
 def _file():
@@ -85,7 +89,9 @@ def current() -> dict:
     return {"provider": ALIASES.get(p, p),
             "models": list(d["models"]) if d.get("provider") else list(config.AI_MODELS),
             "base_url": (str(d.get("base_url") or "") if d.get("provider") else config.AI_BASE_URL).rstrip("/"),
-            "key": str(d["key"]) if d.get("provider") and "key" in d else config.ai_key()}
+            "key": str(d["key"]) if d.get("provider") and "key" in d else config.ai_key(),
+            "vision_model": str(d.get("vision_model") or ""),
+            "live_timeout": d.get("live_timeout")}
 
 
 def provider() -> str:
@@ -94,6 +100,48 @@ def provider() -> str:
 
 def models() -> list:
     return current()["models"]
+
+
+def _clean_live_timeout(value) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 30 <= value <= 300:
+        raise ValueError("Время проверки эфира должно быть числом от 30 до 300 секунд.")
+    return float(value)
+
+
+def live_timeout() -> float:
+    """A saved live-check time limit, or the existing environment setting."""
+    value = current().get("live_timeout")
+    if value is not None:
+        try:
+            return _clean_live_timeout(value)
+        except ValueError:
+            pass
+    return config.LIVE_AI_TIMEOUT
+
+
+def _clean_vision_model(value) -> str:
+    if not isinstance(value, str):
+        raise ValueError("Укажите имя локальной модели для изображения.")
+    model = value.strip()
+    if len(model) > 120 or (model and not re.fullmatch(r"[\w.\-:/@]+", model)):
+        raise ValueError("В имени модели допустимы буквы, цифры и . - : / @.")
+    if _cloud_model(model):
+        raise ValueError("Для изображения нужна локальная модель, без суффикса cloud.")
+    return model
+
+
+def _cloud_model(model) -> bool:
+    return bool(re.search(r"(?:^|[:/@-])cloud(?:$|[:/@.\-])", str(model or ""), re.I))
+
+
+def vision_model() -> str:
+    """The separate picture model, without changing the model that reads speech."""
+    selected = current()
+    value = selected.get("vision_model") or getattr(config, "VISION_MODEL", "") or next(iter(selected["models"]), "")
+    try:
+        return _clean_vision_model(value)
+    except ValueError:
+        return ""  # a stale or cloud-only setting never becomes an image destination
 
 
 def key() -> str:
@@ -119,13 +167,14 @@ def public() -> dict:
     its last four characters so the owner can tell which key it is."""
     c = current()
     return {"provider": c["provider"], "models": c["models"], "base_url": c["base_url"], "has_key": bool(c["key"]),
+            "vision_model": vision_model(), "saved_vision_model": c["vision_model"], "live_timeout": live_timeout(),
             "key_hint": c["key"][-4:] if len(c["key"]) >= 12 else "", "ready": ready(), "label": label(),
             "saved_here": bool(_from_dashboard().get("provider")),
             "providers": [{"id": k, "label": v[0], "address": v[1], "needs_key": k not in NO_KEY, "key_url": v[3], "example": v[4]}
                           for k, v in PROVIDERS.items()]}
 
 
-def save(provider_id: str, model_ids, address: str = "", new_key=None) -> dict:
+def save(provider_id: str, model_ids, address: str = "", new_key=None, vision_model=None, live_timeout=_UNSET) -> dict:
     """Save the choice made in the dashboard. `new_key` None keeps the key that is already there (the page never
     has it to send back); an empty string removes it."""
     p = ALIASES.get(str(provider_id or "").strip().lower(), str(provider_id or "").strip().lower())
@@ -144,13 +193,16 @@ def save(provider_id: str, model_ids, address: str = "", new_key=None) -> dict:
     if p == "custom" and not address:
         raise ValueError("A custom service needs its address, for example http://127.0.0.1:1234/v1")
     old = current()
+    picture = old.get("vision_model", "") if vision_model is None else _clean_vision_model(vision_model)
+    timeout = old.get("live_timeout") if live_timeout is _UNSET else _clean_live_timeout(live_timeout)
     k = old["key"] if new_key is None and old["provider"] == p else str(new_key or "").strip()[:400]
     if not k and p not in NO_KEY:
         raise ValueError("Paste the key for this service.")
     with _lock:
         f = _file()
         tmp = f.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"provider": p, "models": ms, "base_url": address, "key": k}), encoding="utf-8")
+        tmp.write_text(json.dumps({"provider": p, "models": ms, "base_url": address, "key": k,
+                                   "vision_model": picture, **({"live_timeout": timeout} if timeout is not None else {})}), encoding="utf-8")
         try:
             os.chmod(tmp, 0o600)        # the key is only for whoever runs the server
         except OSError:
@@ -166,7 +218,9 @@ def remove_key() -> dict:
     with _lock:
         f = _file()
         tmp = f.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"provider": c["provider"], "models": c["models"], "base_url": c["base_url"], "key": ""}), encoding="utf-8")
+        tmp.write_text(json.dumps({"provider": c["provider"], "models": c["models"], "base_url": c["base_url"],
+                                   "key": "", "vision_model": c.get("vision_model", ""),
+                                   **({"live_timeout": c["live_timeout"]} if c.get("live_timeout") is not None else {})}), encoding="utf-8")
         tmp.replace(f)
         _saved["at"] = None
         _checked.clear()
@@ -277,26 +331,29 @@ def recommended(found: list) -> str:
 
 
 def test() -> dict:
-    """One tiny request with the settings in use, to prove the key, the address and the model all work."""
+    """A tiny request with the settings in use, trying backups when a model cannot answer."""
     ms = models()
     if not ready():
         raise ValueError("Save a service, a model and a key first.")
     import time
-    for attempt in (1, 2):
-        try:
-            out, sent, wrote = call(ms[0], 'Answer with a JSON array that holds the single string "ok".', {"type": "ARRAY", "items": {"type": "STRING"}})
-            break
-        except Exception as e:
-            if is_busy(e):
-                if attempt == 1:
-                    time.sleep(2)
-                    continue
-                clear_problem()                 # the service answered: the key is fine, the model is just busy
-                return {"ok": True, "busy": True, "model": ms[0], "tokens": 0, "answer": ""}
-            note_problem(e)                     # the warning on the pages says why
-            raise
-    clear_problem()
-    return {"ok": True, "model": ms[0], "tokens": sent + wrote, "answer": str(out)[:80]}
+    last = None
+    for model in ms:
+        for attempt in (1, 2):
+            try:
+                out, sent, wrote = call(model, 'Answer with a JSON array that holds the single string "ok".', {"type": "ARRAY", "items": {"type": "STRING"}})
+            except Exception as e:
+                if is_busy(e):
+                    if attempt == 1:
+                        time.sleep(2)
+                        continue
+                    clear_problem()             # the service answered: the key is fine, the model is just busy
+                    return {"ok": True, "busy": True, "model": model, "tokens": 0, "answer": ""}
+                last = e
+                break                           # another configured model may work with this Ollama version
+            clear_problem()
+            return {"ok": True, "model": model, "tokens": sent + wrote, "answer": str(out)[:80]}
+    note_problem(last)                           # the warning on the pages says why
+    raise last
 
 
 class AIError(RuntimeError):
@@ -331,6 +388,9 @@ def explain(e, about: str = "") -> str:
     name = (models() or ["?"])[0]
     m = re.match(r"HTTP (\d{3})\b", text)
     status = m.group(1) if m else ""
+    if who in ("ollama", "lmstudio") and (isinstance(e, httpx.ReadTimeout) or "time budget" in low):
+        return ("Локальная модель не успела ответить за отведённое время. Увеличьте время проверки или выберите более быструю модель."
+                if config.RUSSIAN_PROFILE else "The local model did not answer within the time budget. Allow more time or choose a faster model.")
     if is_busy(e):
         return f"{service} is very busy right now. Try again in a minute, or pick another model."
     if status in ("401", "403") or "api key" in low or "api_key" in low or "unauthorized" in low or "permission" in low:
@@ -372,8 +432,8 @@ def asked_wait(r) -> float | None:
     return float(m.group(1)) if m else None
 
 
-def _fail(r, model):
-    text = r.text[:300].replace(key() or "\0", "<key>")
+def _fail(r, model, redact_key=None):
+    text = r.text[:300].replace((key() if redact_key is None else redact_key) or "\0", "<key>")
     limited = r.status_code in (429, 503)
     raise AIError(f"HTTP {r.status_code} {text}", wait=asked_wait(r) if limited else None,
                   daily=limited and bool(re.search(r"PerDay|per day|daily", r.text or "", re.I)))
@@ -455,13 +515,36 @@ def _parse(text):
 
 # ---------------------------------------------------------------- one call
 def call(model: str, prompt: str, schema: dict, timeout: float | None = None, temperature: float = 0.4,
-         images=None, thinking: str = ""):
+         images=None, thinking: str = "", local_only: bool = False):
     """Ask one model. Returns (the parsed JSON answer, tokens sent, tokens written back).
 
     `timeout` is how long one answer may take. A live stream passes a short one, because a slow
     answer must not stop the recording. `images`: pictures shown with the question, as (bytes, type) pairs,
     for the models that can look at them. `thinking` is only understood by Gemini (a number is a thinking
-    budget, a word a thinking level) and is left out for every other service."""
+    budget, a word a thinking level) and is left out for every other service.
+    `local_only` freezes a validated loopback Ollama destination for frame evidence."""
+    if local_only:
+        selected = dict(current())
+        selected["base_url"] = selected.get("base_url") or PROVIDERS["ollama"][1]
+        try:
+            address = urlsplit(selected["base_url"])
+            host = (address.hostname or "").lower()
+            loopback = host == "localhost" or ipaddress.ip_address(host).is_loopback
+            allowed = (selected.get("provider") == "ollama" and address.scheme in ("http", "https")
+                       and not address.username and not address.password and loopback)
+        except (TypeError, ValueError):
+            allowed = False
+        if not allowed:
+            raise AIError("Frame evidence requires Ollama on this computer.")
+        if _cloud_model(model):
+            raise AIError("Frame evidence requires a local model, not a cloud model.")
+        if _native_qwen(model):
+            return _ollama_native(model, prompt, schema, timeout, temperature, images=images, _settings=selected)
+        return _openai(model, prompt, schema, timeout, temperature, images=images, _settings=selected)
+    if provider() == "ollama" and _native_qwen(model):
+        selected = dict(current())
+        selected["base_url"] = selected.get("base_url") or PROVIDERS["ollama"][1]
+        return _ollama_native(model, prompt, schema, timeout, temperature, images=images, _settings=selected)
     how = PROVIDERS[provider()][2]
     if how == "gemini":
         return _gemini(model, prompt, schema, timeout, temperature, images=images, thinking=thinking)
@@ -687,24 +770,81 @@ def _from_events(text: str) -> dict:
     return {"choices": [{"message": message}], "usage": usage}
 
 
-def _openai(model, prompt, schema, timeout=None, temperature=0.4, images=None):
-    headers = {"Authorization": f"Bearer {key()}"} if key() else {}
+def _native_qwen(model):
+    # Qwen 3.5 supports an explicit native switch that stops hidden thinking
+    # from consuming a short clipping request's entire output budget.
+    name = str(model).rsplit("/", 1)[-1].lower()
+    return name == "qwen3.5" or name.startswith("qwen3.5:") or name.startswith("qwen3.5-")
+
+
+def _ollama_native(model, prompt, schema, timeout=None, temperature=0.4, images=None, _settings=None):
+    deadline = time.monotonic() + max(0.0, float(timeout if timeout is not None else 180))
+    selected = dict(_settings if _settings is not None else current())
+    if selected.get("provider") != "ollama":
+        raise AIError("The Ollama settings changed before the request.")
+    request_base = (selected.get("base_url") or PROVIDERS["ollama"][1]).rstrip("/")
+    if request_base.endswith("/v1"):
+        request_base = request_base[:-3]
+    request_key = selected.get("key", "")
+    message = {"role": "user", "content": _wrapped(prompt, schema)}
+    if images:
+        message["images"] = [base64.b64encode(raw).decode() for raw, _ in images]
+    body = {"model": model, "messages": [message], "stream": False, "think": False,
+            "format": {"type": "object", "properties": {"items": _json_schema(schema)}, "required": ["items"]},
+            "options": {"temperature": temperature, "num_ctx": 4096,
+                        "num_predict": max(128, min(4096, int(config.env("PEAKCUT_AI_MAX_TOKENS", "1536"))))}}
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise httpx.TimeoutException("The AI answer exceeded its time budget.")
+    response = httpx.post(f"{request_base}/api/chat", json=body,
+                          headers={"Authorization": f"Bearer {request_key}"} if request_key else {},
+                          timeout=remaining, trust_env=False)
+    if response.status_code != 200:
+        _fail(response, model, redact_key=request_key)
+    data = response.json()
+    sent, wrote = int(data.get("prompt_eval_count") or 0), int(data.get("eval_count") or 0)
+    if data.get("error"):
+        raise AIError("The local model could not complete the request.")
+    try:
+        answer = _parse((data.get("message") or {}).get("content"))
+    except (AIError, AttributeError, TypeError, ValueError) as error:
+        raise Unreadable("The local model did not return usable JSON.", sent, wrote) from error
+    return answer, sent, wrote
+
+
+def _openai(model, prompt, schema, timeout=None, temperature=0.4, images=None, _settings=None):
+    # Schema compatibility retries share one answer's budget. A refusal must not
+    # turn a 45-second live check into four consecutive 45-second waits.
+    deadline = time.monotonic() + max(0.0, float(timeout if timeout is not None else 180))
+    # A local frame check keeps its destination if dashboard settings change
+    # while frames are extracted or a refused schema is retried.
+    request_key = _settings.get("key", "") if _settings is not None else key()
+    request_base = _settings["base_url"] if _settings is not None else base_url()
+    request_provider = _settings["provider"] if _settings is not None else provider()
+    headers = {"Authorization": f"Bearer {request_key}"} if request_key else {}
     content = _wrapped(prompt, schema)
     if images:
         content = [{"type": "text", "text": content}] + [
             {"type": "image_url", "image_url": {"url": f"data:{typ};base64," + base64.b64encode(raw).decode()}} for raw, typ in images]
     body = {"model": model, "messages": [{"role": "user", "content": content}], "stream": False}
-    if provider() == "ollama":
+    if request_provider == "ollama":
         body["max_tokens"] = max(128, min(4096, int(config.env("PEAKCUT_AI_MAX_TOKENS", "1536"))))
     # Most services accept these two extras; a few models refuse one of them, so they are dropped on a refusal.
     extras = [{"temperature": temperature, "response_format": {"type": "json_object"}}, {"response_format": {"type": "json_object"}}, {}]
-    if provider() == "ollama":
+    if request_provider == "ollama":
         wrapped_schema = {"type": "object", "properties": {"items": _json_schema(schema)}, "required": ["items"]}
         extras.insert(0, {"temperature": temperature, "response_format": {
             "type": "json_schema", "json_schema": {"name": "peakcut", "schema": wrapped_schema}}})
     r = None
     for extra in extras:
-        r = httpx.post(f"{base_url()}/chat/completions", json={**body, **extra}, headers=headers, timeout=timeout or 180)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise httpx.TimeoutException("The AI answer exceeded its time budget.")
+        # A local frame request must not be forwarded through HTTP_PROXY or
+        # HTTPS_PROXY inherited from the desktop environment.
+        transport = {"trust_env": False} if _settings is not None else {}
+        r = httpx.post(f"{request_base}/chat/completions", json={**body, **extra}, headers=headers,
+                       timeout=remaining, **transport)
         if r.status_code not in (400, 422):
             break
     if r.status_code != 200:

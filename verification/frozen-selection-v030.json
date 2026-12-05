@@ -1,0 +1,20 @@
+{
+  "protocol": "causal_summary_lines_v4",
+  "status": "frozen_before_full_model_comparison_and_fresh_holdout",
+  "known_development_fixture": "tests/fixtures/scouting_blind_ru.json",
+  "known_cases_exposed_to_tuning": true,
+  "fresh_fixture_not_read": "tests/fixtures/scouting_index_holdout_ru.json",
+  "fresh_fixture_expected_sha256": "4c5845b591978392f95a914d7b51feb0fb0eb4012770ec10b5c9b2c93058ffb1",
+  "models_to_compare": [
+    "qwen3.5:4b",
+    "gemma3:4b"
+  ],
+  "evaluation_joint_deadline_seconds": 180,
+  "live_timing_not_equivalent_to_evaluation": true,
+  "files": {
+    "studio/causal.py": "677b31d1e9d655ad0c4cfc5830ea9e897b0eba5cbe45e4b3227bbb2326027e53",
+    "studio/brain.py": "34ecb8c31a1258835ef67c0177f8db8c6064db3598f284042b808318adba7339",
+    "tests/test_causal_selection.py": "e60d1faa80a0c14a39bd720be5f10570340709efa0951525f2e7951c7342d32c",
+    "tests/test_scouting_profiles.py": "57bd3054fbb492598bea6a2a64e80177ec43c1fdcce34932dfca0e5fe39505a7"
+  }
+}

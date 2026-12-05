@@ -1,0 +1,591 @@
+{
+  "kind": "scripted_transcript_only",
+  "model": "qwen3.5:4b",
+  "created_utc": "2026-12-05T10:00:25.843971+00:00",
+  "fixture_sha256": "f5036bea373f4fb5d39a5cbbb9c3584a75e89c9a72db50643006d4d61496ec36",
+  "code_sha256": "b0371bd9d69f6df27da79efa974174f679840bf339f9f50df275d8ad9528370b",
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "logical_cpus": 3
+  },
+  "disclosure": "synthetic transcript; not real Twitch editorial quality",
+  "limitations": [
+    "No audio recognition or visual analysis tested.",
+    "No production precision/recall claim from scripted cases.",
+    "One model run per scenario; sampling can vary between runs.",
+    "Runtime belongs to this computer and may include model loading or competing tasks."
+  ],
+  "cases": [
+    {
+      "id": "final_holdout_ru_rail_rescue",
+      "profile": "gaming",
+      "expected": [
+        {
+          "setup_by": 7,
+          "payoff_by": 43,
+          "terms": [
+            "поезд",
+            "лекарств",
+            "больниц",
+            "железнодорож",
+            "вагон",
+            "грузов"
+          ]
+        }
+      ],
+      "passed": true,
+      "clips": [
+        {
+          "start": 0.0,
+          "end": 49.06,
+          "score": 80,
+          "category": "other",
+          "hook": "В этой железнодорожной стратегии у меня последний поезд с лекарс",
+          "title": "Лекарства доставлены, больница спасена, задание засчитано.",
+          "description": "В этой железнодорожной стратегии у меня последний поезд с лекарствами. — Лекарства доставлены, больница спасена, задание засчитано.",
+          "hashtags": [],
+          "highlight_words": [],
+          "reason": "Завершённый момент подтверждён текстом и проверкой содержания: Лекарства доставлены, больница спасена, задание засчитано.",
+          "selection": {
+            "profile": "gaming",
+            "lane": "gameplay",
+            "quote": "Лекарства доставлены, больница спасена, задание засчитано.",
+            "complete": true,
+            "source": "transcript",
+            "dimensions": {},
+            "semantic_state": "finished_event",
+            "verified": true,
+            "setup_quote": "В этой железнодорожной стратегии у меня последний поезд с лекарствами.",
+            "ending_quote": "Сейчас сохранюсь, руки трясутся после этой стрелки, я уже думал, что всё потерял.",
+            "selector_payoff_quote": "Лекарства доставлены, больница спасена, задание засчитано.",
+            "quality_tier": "good"
+          }
+        }
+      ],
+      "meta": {
+        "model": "qwen3.5:4b",
+        "tokens": 2402,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 1,
+      "unmatched": 0,
+      "seconds": 101.339,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Герой успешно доставил лекарства через сложный маневр, но провал в управлении стрелкой вызвал сильное волнение.",
+            "payoff_line": 12,
+            "setup_line": 2,
+            "end_line": 15,
+            "kind": "event"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "verification": {
+            "result_summary": "Герой успешно доставил лекарства, выполнив сложную маневренную задачу в игре.",
+            "result_line": 12,
+            "state": "finished_event",
+            "standalone": true,
+            "quality_tier": "good"
+          },
+          "proposal": {
+            "protocol": "causal_lines_v3",
+            "start": 0.0,
+            "end": 48.98,
+            "kind": "event",
+            "setup_line": 2,
+            "payoff_line": 12,
+            "end_line": 15,
+            "setup_quote": "В этой железнодорожной стратегии у меня последний поезд с лекарствами.",
+            "payoff_quote": "Лекарства доставлены, больница спасена, задание засчитано.",
+            "ending_quote": "Сейчас сохранюсь, руки трясутся после этой стрелки, я уже думал, что всё потерял.",
+            "payoff_relative": 12,
+            "end_relative": 15,
+            "source_lines": [
+              {
+                "line": 0,
+                "s": 0.0,
+                "e": 1.847,
+                "text": "Так, громкость игры нормальная?",
+                "source_line": 0
+              },
+              {
+                "line": 1,
+                "s": 1.867,
+                "e": 6.98,
+                "text": "Музыку чуть уберу, а то на станции объявления перекрывают мой голос.",
+                "source_line": 1
+              },
+              {
+                "line": 2,
+                "s": 7.0,
+                "e": 10.869,
+                "text": "В этой железнодорожной стратегии у меня последний поезд с лекарствами.",
+                "source_line": 2
+              },
+              {
+                "line": 3,
+                "s": 10.889,
+                "e": 13.98,
+                "text": "Мост впереди закрыли, до больницы осталось сорок секунд.",
+                "source_line": 3
+              },
+              {
+                "line": 4,
+                "s": 14.0,
+                "e": 15.627,
+                "text": "Прямой объезд слишком длинный.",
+                "source_line": 4
+              },
+              {
+                "line": 5,
+                "s": 15.647,
+                "e": 20.98,
+                "text": "Но смотрите: грузовой двор рядом с больницей соединён с нашей веткой задним ходом.",
+                "source_line": 5
+              },
+              {
+                "line": 6,
+                "s": 21.0,
+                "e": 23.605,
+                "text": "Локомотив туда не помещается, поворот короткий.",
+                "source_line": 6
+              },
+              {
+                "line": 7,
+                "s": 23.625,
+                "e": 27.98,
+                "text": "Отцепляю два пустых вагона и оставляю только вагон с лекарствами.",
+                "source_line": 7
+              },
+              {
+                "line": 8,
+                "s": 28.0,
+                "e": 29.822,
+                "text": "Теперь сдаю назад через двор.",
+                "source_line": 8
+              },
+              {
+                "line": 9,
+                "s": 29.842,
+                "e": 32.033,
+                "text": "Осторожно, стрелка ещё смотрит в тупик!",
+                "source_line": 9
+              },
+              {
+                "line": 10,
+                "s": 32.053,
+                "e": 34.98,
+                "text": "Перевёл, поехали, только бы не остановиться на переезде.",
+                "source_line": 10
+              },
+              {
+                "line": 11,
+                "s": 35.0,
+                "e": 38.348,
+                "text": "Есть, разгрузка началась за три секунды до срока!",
+                "source_line": 11
+              },
+              {
+                "line": 12,
+                "s": 38.368,
+                "e": 40.875,
+                "text": "Лекарства доставлены, больница спасена, задание засчитано.",
+                "source_line": 12
+              },
+              {
+                "line": 13,
+                "s": 40.895,
+                "e": 42.98,
+                "text": "Мы прошли через грузовой двор!",
+                "source_line": 13
+              },
+              {
+                "line": 14,
+                "s": 43.0,
+                "e": 44.392,
+                "text": "Пустые вагоны потом заберу.",
+                "source_line": 14
+              },
+              {
+                "line": 15,
+                "s": 44.412,
+                "e": 48.98,
+                "text": "Сейчас сохранюсь, руки трясутся после этой стрелки, я уже думал, что всё потерял.",
+                "source_line": 15
+              }
+            ],
+            "excerpt": "Так, громкость игры нормальная? Музыку чуть уберу, а то на станции объявления перекрывают мой голос. В этой железнодорожной стратегии у меня последний поезд с лекарствами. Мост впереди закрыли, до больницы осталось сорок секунд. Прямой объезд слишком длинный. Но смотрите: грузовой двор рядом с больницей соединён с нашей веткой задним ходом. Локомотив туда не помещается, поворот короткий. Отцепляю два пустых вагона и оставляю только вагон с лекарствами. Теперь сдаю назад через двор. Осторожно, стрелка ещё смотрит в тупик! Перевёл, поехали, только бы не остановиться на переезде. Есть, разгрузка началась за три секунды до срока! Лекарства доставлены, больница спасена, задание засчитано. Мы прошли через грузовой двор! Пустые вагоны потом заберу. Сейчас сохранюсь, руки трясутся после этой стрелки, я уже думал, что всё потерял."
+          },
+          "selector_model": "qwen3.5:4b",
+          "verifier_model": "qwen3.5:4b"
+        }
+      ]
+    },
+    {
+      "id": "final_holdout_ru_stage_tree",
+      "profile": "humor",
+      "expected": [
+        {
+          "setup_by": 8,
+          "payoff_by": 44,
+          "terms": [
+            "дерев",
+            "волк",
+            "волч",
+            "спектакл",
+            "утренник",
+            "дровосек"
+          ]
+        }
+      ],
+      "passed": true,
+      "clips": [
+        {
+          "start": 0.0,
+          "end": 44.06,
+          "score": 80,
+          "category": "funny",
+          "hook": "Чат спрашивает, почему я спокойно стою в кадре с этим огромным ф",
+          "title": "Он смотрит на меня и говорит: я дровосек, что ли?",
+          "description": "Чат спрашивает, почему я спокойно стою в кадре с этим огромным фикусом. — Он смотрит на меня и говорит: я дровосек, что ли? — Зал лёг, занавес закрыли.",
+          "hashtags": [],
+          "highlight_words": [],
+          "reason": "Завершённый момент подтверждён текстом и проверкой содержания: Зал лёг, занавес закрыли.",
+          "selection": {
+            "profile": "humor",
+            "lane": "humor",
+            "quote": "Зал лёг, занавес закрыли.",
+            "complete": true,
+            "source": "transcript",
+            "dimensions": {},
+            "semantic_state": "finished_event",
+            "verified": true,
+            "setup_quote": "Чат спрашивает, почему я спокойно стою в кадре с этим огромным фикусом.",
+            "ending_quote": "Зал лёг, занавес закрыли.",
+            "selector_payoff_quote": "Он смотрит на меня и говорит: я дровосек, что ли?",
+            "quality_tier": "good"
+          }
+        }
+      ],
+      "meta": {
+        "model": "qwen3.5:4b",
+        "tokens": 2413,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 1,
+      "unmatched": 0,
+      "seconds": 91.059,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Герой рассказывает о смешном инциденте в школьном спектакле, где он случайно сыграл и волка, и дровосека из-за сценарной ошибки.",
+            "payoff_line": 12,
+            "setup_line": 0,
+            "end_line": 13,
+            "kind": "joke"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "verification": {
+            "result_summary": "История о том, как актриса случайно сыграла волка вместо дерева в школьном спектакле, завершается финальным моментом сцены.",
+            "result_line": 13,
+            "state": "finished_event",
+            "standalone": true,
+            "quality_tier": "good"
+          },
+          "proposal": {
+            "protocol": "causal_lines_v3",
+            "start": 0.0,
+            "end": 43.98,
+            "kind": "joke",
+            "setup_line": 0,
+            "payoff_line": 12,
+            "end_line": 13,
+            "setup_quote": "Чат спрашивает, почему я спокойно стою в кадре с этим огромным фикусом.",
+            "payoff_quote": "Он смотрит на меня и говорит: я дровосек, что ли?",
+            "ending_quote": "Зал лёг, занавес закрыли.",
+            "payoff_relative": 12,
+            "end_relative": 13,
+            "source_lines": [
+              {
+                "line": 0,
+                "s": 0.0,
+                "e": 4.78,
+                "text": "Чат спрашивает, почему я спокойно стою в кадре с этим огромным фикусом.",
+                "source_line": 0
+              },
+              {
+                "line": 1,
+                "s": 4.8,
+                "e": 7.98,
+                "text": "У меня большой опыт роли растения, сейчас расскажу.",
+                "source_line": 1
+              },
+              {
+                "line": 2,
+                "s": 8.0,
+                "e": 10.702,
+                "text": "В школе меня поставили деревом в спектакле.",
+                "source_line": 2
+              },
+              {
+                "line": 3,
+                "s": 10.722,
+                "e": 14.98,
+                "text": "Задача простая: стоять в зелёной накидке и не мешать зайцам танцевать.",
+                "source_line": 3
+              },
+              {
+                "line": 4,
+                "s": 15.0,
+                "e": 18.869,
+                "text": "За минуту до выхода мальчик, который играл волка, потерял голос.",
+                "source_line": 4
+              },
+              {
+                "line": 5,
+                "s": 18.889,
+                "e": 21.98,
+                "text": "Учительница шепчет мне: дерево, ты ещё и волк.",
+                "source_line": 5
+              },
+              {
+                "line": 6,
+                "s": 22.0,
+                "e": 23.73,
+                "text": "Я спрашиваю: а накидку снять?",
+                "source_line": 6
+              },
+              {
+                "line": 7,
+                "s": 23.75,
+                "e": 25.48,
+                "text": "Она машет рукой: некогда, выходи.",
+                "source_line": 7
+              },
+              {
+                "line": 8,
+                "s": 25.5,
+                "e": 28.98,
+                "text": "По сцене выбегают зайцы, а за ними мчится зелёный куст.",
+                "source_line": 8
+              },
+              {
+                "line": 9,
+                "s": 29.0,
+                "e": 31.927,
+                "text": "Зайцы забыли танец и действительно от меня бегут.",
+                "source_line": 9
+              },
+              {
+                "line": 10,
+                "s": 31.947,
+                "e": 35.98,
+                "text": "Я добросовестно рычу из листвы, родители смеются, учительница держится за занавес.",
+                "source_line": 10
+              },
+              {
+                "line": 11,
+                "s": 36.0,
+                "e": 38.38,
+                "text": "В конце охотник должен поймать волка.",
+                "source_line": 11
+              },
+              {
+                "line": 12,
+                "s": 38.4,
+                "e": 42.38,
+                "text": "Он смотрит на меня и говорит: я дровосек, что ли?",
+                "source_line": 12
+              },
+              {
+                "line": 13,
+                "s": 42.4,
+                "e": 43.98,
+                "text": "Зал лёг, занавес закрыли.",
+                "source_line": 13
+              }
+            ],
+            "excerpt": "Чат спрашивает, почему я спокойно стою в кадре с этим огромным фикусом. У меня большой опыт роли растения, сейчас расскажу. В школе меня поставили деревом в спектакле. Задача простая: стоять в зелёной накидке и не мешать зайцам танцевать. За минуту до выхода мальчик, который играл волка, потерял голос. Учительница шепчет мне: дерево, ты ещё и волк. Я спрашиваю: а накидку снять? Она машет рукой: некогда, выходи. По сцене выбегают зайцы, а за ними мчится зелёный куст. Зайцы забыли танец и действительно от меня бегут. Я добросовестно рычу из листвы, родители смеются, учительница держится за занавес. В конце охотник должен поймать волка. Он смотрит на меня и говорит: я дровосек, что ли? Зал лёг, занавес закрыли."
+          },
+          "selector_model": "qwen3.5:4b",
+          "verifier_model": "qwen3.5:4b"
+        }
+      ]
+    },
+    {
+      "id": "final_holdout_ru_unfinished_bird_counter",
+      "profile": "talk",
+      "expected": [],
+      "passed": true,
+      "clips": [],
+      "meta": {
+        "model": "qwen3.5:4b",
+        "tokens": 1266,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 0,
+      "unmatched": 0,
+      "seconds": 54.694,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Герой обсуждает план установки камеры для подсчёта птиц, но признаёт отсутствие готового решения и итога.",
+            "payoff_line": -1,
+            "setup_line": -1,
+            "end_line": -1,
+            "kind": "none"
+          },
+          "protocol": "causal_summary_lines_v4"
+        }
+      ]
+    },
+    {
+      "id": "final_holdout_ru_sponsored_desk_mat",
+      "profile": "auto",
+      "expected": [],
+      "passed": true,
+      "clips": [],
+      "meta": {
+        "model": "qwen3.5:4b",
+        "tokens": 2030,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 0,
+      "unmatched": 0,
+      "seconds": 76.333,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Герой обнаружил, что окно настроек перекрывает чат из-за неправильной организации рабочего пространства.",
+            "payoff_line": 16,
+            "setup_line": 15,
+            "end_line": 16,
+            "kind": "event"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "verification": {
+            "result_summary": "Отрывок содержит только рекламное объявление и технические проверки без развития сюжета или идеи.",
+            "result_line": -1,
+            "state": "advert",
+            "standalone": false,
+            "quality_tier": "weak"
+          },
+          "proposal": {
+            "protocol": "causal_lines_v3",
+            "start": 56.0,
+            "end": 71.98,
+            "kind": "event",
+            "setup_line": 15,
+            "payoff_line": 16,
+            "end_line": 16,
+            "setup_quote": "Сейчас открою список тем и проверю звук перед следующим разделом.",
+            "payoff_quote": "Подождите минуту, у меня окно настроек оказалось за чатом.",
+            "ending_quote": "Подождите минуту, у меня окно настроек оказалось за чатом.",
+            "payoff_relative": 3,
+            "end_relative": 3,
+            "source_lines": [
+              {
+                "line": 0,
+                "s": 56.0,
+                "e": 59.274,
+                "text": "Спасибо спонсору Тихий Стол за поддержку эфира.",
+                "source_line": 13
+              },
+              {
+                "line": 1,
+                "s": 59.294,
+                "e": 63.98,
+                "text": "На этом рекламный блок закончен, убираю карточку товара с экрана.",
+                "source_line": 14
+              },
+              {
+                "line": 2,
+                "s": 64.0,
+                "e": 68.191,
+                "text": "Сейчас открою список тем и проверю звук перед следующим разделом.",
+                "source_line": 15
+              },
+              {
+                "line": 3,
+                "s": 68.211,
+                "e": 71.98,
+                "text": "Подождите минуту, у меня окно настроек оказалось за чатом.",
+                "source_line": 16
+              }
+            ],
+            "excerpt": "Спасибо спонсору Тихий Стол за поддержку эфира. На этом рекламный блок закончен, убираю карточку товара с экрана. Сейчас открою список тем и проверю звук перед следующим разделом. Подождите минуту, у меня окно настроек оказалось за чатом."
+          },
+          "selector_model": "qwen3.5:4b",
+          "verifier_model": "qwen3.5:4b"
+        }
+      ]
+    }
+  ],
+  "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+  "summary": {
+    "cases": 4,
+    "passed": 4,
+    "errors": 0,
+    "positive_cases": 2,
+    "positive_cases_fully_passed": 2,
+    "negative_cases": 2,
+    "negative_cases_correctly_empty": 2,
+    "expected_moments": 2,
+    "matched_complete_moments": 2,
+    "unmatched_selected_clips": 0,
+    "seconds_total": 323.425,
+    "seconds_median": 83.696,
+    "per_profile": {
+      "auto": {
+        "cases": 1,
+        "passed": 1
+      },
+      "gaming": {
+        "cases": 1,
+        "passed": 1
+      },
+      "humor": {
+        "cases": 1,
+        "passed": 1
+      },
+      "talk": {
+        "cases": 1,
+        "passed": 1
+      }
+    }
+  },
+  "source_changed_during_run": false,
+  "evaluation_phase": "final_independent_four"
+}

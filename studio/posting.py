@@ -126,6 +126,8 @@ def enqueue(job, clip, account_ids, now=False, at=None, day=None, gap_min=None, 
 def on_clip_ready(job, clip):
     """Called once when a clip first finishes rendering. A clip made for a campaign with auto-post on goes by the
     campaign's settings (from a video, an upload or a recording alike); otherwise by its streamer's auto-post."""
+    if clip.get("requires_review"):
+        return  # a visual suggestion waits for an explicit manual publishing action
     e = creators.campaign(None, job.get("campaign")) if job.get("campaign") else None
     ap = (e or {}).get("autopost") or {}
     if e and e.get("ready", True) and ap.get("on") and ap.get("accounts"):

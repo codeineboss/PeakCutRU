@@ -313,6 +313,14 @@ label.ck input{accent-color:var(--brand);margin:0}
 .composer-bar .grow{display:none}
 .composer-bar .hint{flex:1 1 0;min-width:0;text-align:right;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 @media (max-width:560px){.composer-bar{flex-wrap:wrap}}
+.composer-scout{padding:12px;border-top:1px solid var(--line-2)}
+.composer-scout .fields{gap:12px}
+.composer-scout .f{font-size:12px}
+.composer-scout p{margin:8px 0 0;font-size:12px;color:var(--dim);line-height:1.5}
+.clip-reason{margin:6px 0 0;font-size:12px;color:var(--dim);line-height:1.5;overflow-wrap:anywhere}
+.clip-evidence{padding:12px;border:1px solid var(--line-2);border-radius:10px;font-size:12.5px;line-height:1.5}
+.clip-evidence summary{cursor:pointer;font-weight:600}
+.clip-evidence p{margin:8px 0 0;overflow-wrap:anywhere}
 .composer-opts{display:none}
 .composer-opts.open{display:block}
 .composer-opts>.og{padding:0 12px 12px}
@@ -2593,8 +2601,9 @@ function helpPage() { return `<div class="card"><h2>Как пользовать�
 <h3>1. Добавьте стримера</h3><p>Откройте «Стримеры», введите ник или добавьте ссылку на канал. Сохраняются только выбранные вами каналы. Русский язык выбран по умолчанию; другой язык можно выбрать в настройках стримера.</p>
 <h3>2. Начните запись</h3><p>Эфир должен быть онлайн. В карточке стримера нажмите «Начать запись». Кольцевой буфер хранит недавнюю часть эфира. После накопления материала кнопка «Сохранить последние 30 сек.» создаёт ручной клип.</p>
 <p>Автозапись — отдельный переключатель в настройках стримера. Она проверяет начало эфира примерно каждые две минуты, пока приложение работает и ПК включён. Закрытие браузера или окна установщика не останавливает фоновое приложение. Запись останавливается кнопкой в карточке эфира.</p>
-<h3>3. Автоматический отбор</h3><p>Распознавание речи создаёт русский текст со словными тайм-кодами. Gemma читает расшифровку и ищет завершённые эпизоды. Чат и громкость помогают оценивать реакцию. Для длинных загруженных видео сначала сравниваются кандидаты из всех частей, затем собираются самые сильные по оценке модели. Это не гарантирует художественное качество; в эфирах клипы по-прежнему создаются во время записи. Интервал ИИ — частота проверки, а не длина клипа. Порог, длительность и правило учёта реакции находятся в настройках стримера.</p>
-<p>Для отбора ИИ прежде всего читает расшифровку речи. Чисто визуальный клатч, мимика или смешное действие без понятного комментария могут быть пропущены. Такие моменты можно сохранить вручную. Автоматический отбор может ошибаться или ничего не выбрать. Проверьте результат: в именах, сленге и субтитрах возможны ошибки.</p>
+<h3>3. Автоматический отбор</h3><p>Распознавание речи создаёт русский текст со словными тайм-кодами. Выбранная локальная модель читает расшифровку и ищет завершённые эпизоды. Время и цитаты берутся из исходного текста; отдельно проверяется, понятны ли завязка и результат. Чат и громкость помогают оценивать реакцию. Для длинных загруженных видео сначала сравниваются кандидаты из всех частей, затем собираются самые сильные по оценке модели. Это не гарантирует художественное качество; в эфирах клипы по-прежнему создаются во время записи. Интервал ИИ — частота проверки, а не длина клипа. Порог, длительность и правило учёта реакции находятся в настройках стримера.</p>
+<p>Выберите тип моментов: игровые события, разговор, юмор и реакции, смешанный или автоматический выбор критериев. Для видео по ссылке настройки находятся под полем ввода; для эфиров — в настройках стримера. Анализ изображения использует выбранные кадры и локальную модель с поддержкой картинок. Расширенная проверка требует больше времени; выключенный анализ оставляет отбор по речи и доступным сигналам. В карточке клипа можно посмотреть основание выбора. Визуальные предложения требуют просмотра перед использованием. Смена профиля не обучает веса модели.</p>
+<p>Несколько кадров не показывают всё происходящее: быстрый клатч, мимика или действие между кадрами могут быть пропущены. В карточке клипа можно посмотреть причину выбора и результат проверки изображения. Автоматический отбор может ошибаться или ничего не выбрать. Проверьте границы, имена, сленг и субтитры; нужный момент можно сохранить вручную.</p>
 <h3>4. Экспорт в CapCut</h3><p>Откройте готовый клип, проверьте границы, название и стиль. Переключатель «Добавлять субтитры» действует при следующем рендере. Для версии без субтитров выключите его и пересоберите клип. Затем нажмите «Скачать MP4» и импортируйте файл в CapCut. Вшитые субтитры в готовом MP4 отдельно не выключаются.</p>
 <h3>ИИ и статистика</h3><p>Ollama запускает Gemma на вашем ПК. Для этого режима API-ключ и оплата запросов не нужны. Токены — единицы текста, которые обрабатывает модель; это счётчик нагрузки, а не сумма к оплате. Скорость зависит от CPU, GPU и памяти. Модель меняется на странице «ИИ».</p>
 <h3>Telegram</h3><p>В настройках укажите токен бота и Chat ID, сохраните и отправьте тест. После первого успешного рендера клипа из эфира приходит название и время от начала локальной записи. Повторный рендер не повторяет уведомление. Токен вводится только локально.</p>
@@ -2926,7 +2935,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
   const done = S.status.updated;
   let doneSeen = "";
   try { doneSeen = localStorage.getItem("peakcut_updated_seen") || ""; } catch {}
-  const upBar = done && done.version !== doneSeen ? `<div class="vb ok" role="status">${ic("check")}<span><b>PeakCut обновлён</b> to the latest version (${esc(done.version)}).</span><button class="btn sm primary" data-act="updseen">Got it</button></div>`
+  const upBar = done && done.version !== doneSeen ? `<div class="vb ok" role="status">${ic("check")}<span><b>PeakCut обновлён</b> до версии ${esc(done.version)}.</span><button class="btn sm primary" data-act="updseen">Понятно</button></div>`
     : up && !upd?.doing && up.latest !== upSeen ? `<div class="vb" role="status">${ic("up")}<span>${up.restart ? "<b>The new version is downloaded.</b> Close PeakCut and start it again to use it." : `A new version of PeakCut is out${up.behind ? `: <b>${up.behind} update${up.behind === 1 ? "" : "s"}</b> since yours` : ""}.`}</span>
     ${upd?.can ? `<button class="btn sm primary" data-act="updnow">Update now</button><button class="btn sm" data-act="updhow">What's new</button>` : `<button class="btn sm primary" data-act="updhow">${up.restart ? "What's new" : "How to update"}</button>`}<button class="btn sm ghost" data-act="updlater" aria-label="Hide until the next version">Позже</button></div>` : "";
   const toolBar = S.status.no_ffmpeg ? `<div class="vb" role="alert">${ic("warn")}<span><b>PeakCut can't make clips yet: ffmpeg isn't installed on this computer.</b> Open a terminal, run <code>winget install Gyan.FFmpeg</code> (Mac: <code>brew install ffmpeg</code>, Linux: <code>sudo apt install ffmpeg</code>), then close PeakCut and start it again.</span></div>` : "";
@@ -3630,6 +3639,23 @@ function setTab(t) {
   render();
 }
 
+const CONTENT_PROFILES = {auto:"Автоматически", gaming:"Игровые события", talk:"Разговорные моменты", humor:"Юмор и реакции", mixed:"Смешанный"};
+const VISION_MODES = {auto:"Автоматически", on:"Расширенная проверка", off:"Выключен"};
+const PROFILE_HELP = {auto:"Критерии подбираются по содержанию фрагмента: игра, разговор или реакция.", gaming:"Игровой эпизод с понятным действием и результатом. Одного громкого крика недостаточно.", talk:"Законченные истории, сильные мысли и споры. Громкость и чат не определяют ценность разговора.", humor:"Подводка, неожиданность и реакция: смешной момент должен быть понятен без всего эфира.", mixed:"Поиск игровых, разговорных и смешных эпизодов в одном видео или эфире."};
+const VISION_HELP = {auto:"Локальная модель проверяет выбранные кадры. Если анализ недоступен, это будет отмечено в результате.", on:"Больше проверок изображения и времени обработки. Быстрые события между кадрами могут быть пропущены.", off:"Моменты выбираются по речи и доступным сигналам звука и чата; изображение не оценивается."};
+function scoutHelp(scope) {
+  const root = scope || document;
+  const profile = root.querySelector('[data-scout-profile]'), vision = root.querySelector('[data-scout-vision]');
+  const ph = root.querySelector('[data-scout-profile-help]'), vh = root.querySelector('[data-scout-vision-help]');
+  if (ph && profile) ph.textContent = PROFILE_HELP[profile.value] || PROFILE_HELP.auto;
+  if (vh && vision) vh.textContent = VISION_HELP[vision.value] || VISION_HELP.auto;
+}
+function scoutFields(c, composer = false) {
+  const profile = c?.content_profile || "auto", vision = c?.vision_mode || "auto";
+  return `<label class="f">Тип моментов<select ${composer ? 'id="o_profile"' : 'data-k="content_profile"'} data-scout-profile>${opts(CONTENT_PROFILES, profile)}</select><small class="sub" data-scout-profile-help style="font-weight:400">${esc(PROFILE_HELP[profile] || PROFILE_HELP.auto)}</small></label>
+    <label class="f">Анализ изображения<select ${composer ? 'id="o_vision"' : 'data-k="vision_mode"'} data-scout-vision>${opts(VISION_MODES, vision)}</select><small class="sub" data-scout-vision-help style="font-weight:400">${esc(VISION_HELP[vision] || VISION_HELP.auto)}</small></label>`;
+}
+
 /* ============================================================ add bar */
 function drawAdd(variant) {
   const c = creator(), cr = c ? campRules(c, camps(c).find(e => e.key === c.campaign_use)) : null;     // the campaign in use sets the starting options
@@ -3645,6 +3671,7 @@ function drawAdd(variant) {
       ${c ? "" : `<button type="button" class="chip chip-ic" data-act="toggleopts" aria-expanded="false" title="Параметры" aria-label="Параметры">${ic("sliders")}</button>`}
       <button class="btn primary" id="goBtn">${ic("scissors")}Найти клипы</button>
     </div>
+    <div class="composer-scout"><div class="fields">${scoutFields(c, true)}</div><p>Настройки применяются к этому видео. Для эфиров сохраните их в настройках стримера.</p></div>
     <p class="hq-note" id="hqnote" hidden>${ic("bolt")}Этот стиль увеличивает изображение. Видео загружается в высоком качестве, поэтому обработка занимает больше времени.</p>
     ${c ? "" : `<div class="composer-opts" inert><div class="og">
       ${langSeg(c?.lang || defaultSpeech())}
@@ -3763,6 +3790,8 @@ function jobOptions() {
   if ($("#o_hook")) { o.hook_text = $("#o_hook").value.trim(); o.description_text = $("#o_desc").value.trim(); }
   const capt = $("#o_captions");          // sent when it is off, or changed by hand: otherwise the style and the streamer decide
   if (capt && (!capt.checked || capt.dataset.overridden)) o.captions = capt.checked;
+  if ($("#o_profile")) o.content_profile = $("#o_profile").value;
+  if ($("#o_vision")) o.vision_mode = $("#o_vision").value;
   if ($("#o_lang")?.value) o.lang = $("#o_lang").value;      // the language spoken
   if ($("#o_caplang")?.value) o.cap_lang = $("#o_caplang").value;   // the captions' language
   if (n("#o_from") !== null) o.range_start = n("#o_from") * 60;
@@ -4094,6 +4123,34 @@ const clipDots = c => {
   Object.values(c.posts || {}).filter(p => p.status !== "cancelled").forEach(p => { if (!by[p.platform] || (rank[p.status] || 0) > (rank[by[p.platform].status] || 0)) by[p.platform] = p; });
   const ps = Object.values(by); if (!ps.length) return "";
   return `<span class="cdots">${ps.map(p => `<span class="cpb ${p.status === "posted" ? "ok" : p.status === "failed" ? "bad" : "wait"}" title="${esc(`${APPS_BAR[p.platform]?.[0] || ""} · ${p.status}`)}">${schPlat(p.platform)}</span>`).join("")}</span>`; };
+function visionStatusLabel(status) {
+  return ({off:"Выключен", disabled:"Выключен", checked:"Кадры проверены", ok:"Кадры проверены", accepted:"Событие подтверждено по кадрам", supported:"Кадры проверены", uncertain:"Недостаточно визуальных данных", rejected:"Визуальная проверка не подтвердила событие", unavailable:"Анализ недоступен", unsupported:"Модель не поддерживает изображения", error:"Проверка изображения не выполнена", timeout:"Не удалось дождаться анализа", skipped:"Кадры не проверялись", not_checked:"Кадры не проверялись", pending:"Ожидается проверка", running:"Проверяем кадры", busy:"Проверка изображения занята", not_needed:"Достаточно подтверждения по речи"})[status] || "Результат анализа изображения";
+}
+function clipEvidence(c) {
+  const pick = c.selection && typeof c.selection === "object" ? c.selection : {}, v = c.vision && typeof c.vision === "object" ? c.vision : {};
+  const reason = typeof c.reason === "string" ? c.reason : "";
+  const evidence = typeof pick.quote === "string" ? pick.quote : typeof pick.evidence === "string" ? pick.evidence : Array.isArray(pick.evidence) ? pick.evidence.filter(x => typeof x === "string").join(" · ") : "";
+  const frames = Array.isArray(v.evidence) ? v.evidence.filter(x => x && typeof x.observation === "string").slice(0, 6) : [];
+  if (!reason && !evidence && !v.status && !pick.profile) return "";
+  return `<details class="clip-evidence"><summary>Почему выбран этот момент</summary>
+    ${pick.profile ? `<p><b>Тип:</b> ${esc(CONTENT_PROFILES[pick.profile] || "Смешанный")}</p>` : ""}
+    ${pick.setup_quote ? `<p><b>Завязка:</b> ${esc(pick.setup_quote)}</p>` : ""}
+    ${pick.verified && pick.semantic_state ? `<p><b>Проверка содержания:</b> ${esc(({finished_event:"Завершённое событие",finished_idea:"Законченная мысль или история",finished_joke:"Завершённая шутка"})[pick.semantic_state] || "Проверено по тексту")}</p>` : ""}
+    ${reason ? `<p>${esc(reason)}</p>` : ""}${evidence && evidence !== reason ? `<p><b>Основание:</b> ${esc(evidence)}</p>` : ""}
+    ${pick.ending_quote ? `<p><b>Реакция или итог:</b> ${esc(pick.ending_quote)}</p>` : ""}
+    ${c.requires_review ? `<p>Кандидат требует просмотра. Проверьте событие и границы перед использованием.</p>` : ""}
+    ${v.status ? `<p><b>Изображение:</b> ${esc(visionStatusLabel(v.status))}${typeof v.reason === "string" && v.reason ? ` — ${esc(v.reason)}` : ""}</p>` : ""}
+    ${frames.length ? `<p><b>Наблюдения по кадрам:</b> ${frames.map(x => `${Number.isFinite(x.at) ? esc(fmt(x.at)) + ": " : ""}${esc(x.observation)}`).join(" · ")}</p>` : ""}
+    <p class="sub">Оценка ИИ — ориентир для просмотра. Проверьте содержание и границы перед монтажом.</p></details>`;
+}
+function selectionReport(j) {
+  const r = j.selection_report; if (!r || typeof r !== "object") return "";
+  const fields = [r.profile && CONTENT_PROFILES[r.profile] ? "Тип моментов: " + CONTENT_PROFILES[r.profile] : "", r.vision_status ? "Изображение: " + visionStatusLabel(r.vision_status) : ""];
+  if (Number.isFinite(r.vision_checked)) fields.push("Проверок изображения: " + r.vision_checked);
+  if (Number.isFinite(r.visual_candidates)) fields.push("Кандидатов по изображению: " + r.visual_candidates);
+  return `<div class="clip-reason" data-selection-report>${fields.map(esc).join(" · ")}${typeof r.note === "string" && r.note ? `<p>${esc(r.note)}</p>` : ""}</div>`;
+}
+
 function clipHtml(j, c) {
   const m = `/media/${j.id}/`, a = `data-j="${j.id}" data-c="${esc(c.id)}"`;
   const body = c.status === "done" ? `<img src="${m}${esc(c.cover)}?v=${c.version}" alt="" loading="lazy"><span class="veil"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z" fill="currentColor"/></svg></span></span>`
@@ -4105,6 +4162,7 @@ function clipHtml(j, c) {
       <span class="badge l ${scoreCls(c.score)}" title="${c.score ? "Оценка ИИ" : "Создан вручную"}">${c.score ? `Оценка ${c.score}` : "Вручную"}</span><span class="badge r">${fmt(c.end - c.start)}</span>${clipDots(c)}</button>
     <div class="clip-body">
       <div class="ttl2" title="${esc(c.title || c.hook || "")}">${esc(c.title || c.hook || "Клип без названия")}</div>
+      ${c.reason ? `<p class="clip-reason">${esc(c.reason)}</p>` : ""}
       ${c.status === "done" && !personalMode() ? clipWhere(c) : ""}
       <div class="clip-foot">
         ${busyClip ? "" : `<label class="selck" title="Выбрать клип"><input type="checkbox" data-sel="${key}" ${sel().has(key) ? "checked" : ""} aria-label="Выбрать клип"></label>`}
@@ -4256,6 +4314,7 @@ function jobHtml(j) {
       ? `<div class="noclips"><span class="nc-ic">${ic("scissors")}</span><div><b>Подходящие моменты не найдены</b><span>ИИ не нашёл моментов с достаточной оценкой. Нажмите «Создать всё равно», чтобы повторно выбрать лучшие из доступных моментов.</span></div>
           <button class="btn primary" data-act="clipanyway" data-j="${esc(j.id)}">${ic("scissors")}Создать всё равно</button></div>`
       : j.status === "done" && !j.clips.length ? `<p class="sub">${esc(ruStage(j.stage))}</p>` : ""}
+    ${selectionReport(j)}
     ${j.error && isYtRefused(j) ? getVid(j) : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Сообщить об ошибке</button></div>` : ""}${j.ai?.note ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}`;
 }
 /* ---- selecting several videos and clips: delete or download them together */
@@ -4332,7 +4391,7 @@ function drawJobs() {
 /* ============================================================ creator pages */
 function costHint(every) {
   every = Number(every) || 1;
-  return `Не более ${Math.round(60 / every * 2)} запросов к ИИ за час эфира. Каждая проверка охватывает речь с прошлого анализа: редкие проверки находят моменты позже.`;
+  return `Плановая проверка примерно раз в ${every} мин. Сигналы могут запустить её раньше. Анализ изображения добавляет запросы; скорость зависит от модели и ПК. Это частота проверок, а не длина клипа.`;
 }
 function channelRows(c) {
   const chs = c.channels || {}, many = Object.keys(chs).length > 1;
@@ -4361,13 +4420,14 @@ function drawCreatorForm() {
       <div class="chans">${channelRows(c)}</div>
       <div class="fields" style="margin-top:14px"><label class="sw span"><input type="checkbox" data-k="auto_watch" ${c.auto_watch ? "checked" : ""}><span>Начинать запись при выходе в эфир<small>Проверка сразу после сохранения и затем каждые две минуты, пока PeakCut запущен.</small></span></label>
         <label class="f">Язык эфира<select data-k="lang">${opts(Object.fromEntries(Object.keys(speechLangs()).map(k => [k, langName(k)])), c.lang || defaultSpeech())}</select><small class="sub" style="font-weight:400">Для распознавания эфиров и новых видео этого стримера.${(c.lang && c.lang !== "en" && speechLangs()[c.lang]?.state !== "ready") ? " Модель этого языка ещё не загружена: Настройки → Модели речи." : ""}</small></label></div></div>
-    <div class="card"><h2>Как выбираются моменты</h2><p class="help">Две независимые оценки: по содержанию речи и по реакции. Первая анализирует расшифровку. Вторая учитывает громкость и число сообщений чата, без чтения их текста.</p>
+    <div class="card"><h2>Как выбираются моменты</h2><p class="help">Тип момента задаёт критерии отбора. Речь, изображение и реакция помогают проверить событие; всплеск громкости сам по себе не делает клип удачным. Эти настройки применяются к новым видео и эфирам стримера.</p>
       <div class="fields">
+        ${scoutFields(c)}
         <label class="f">Проверять эфир каждые<select data-k="ai_every_min">${opts({1:"1 минуту", 2:"2 минуты", 3:"3 минуты", 5:"5 минут", 10:"10 минут"}, c.ai_every_min || 1)}</select><small class="sub" id="costhint" style="font-weight:400">${costHint(c.ai_every_min)}</small></label>
         <p class="help span" style="margin:0">Дополнительные сигналы запускают проверку раньше: резкий рост громкости, всплеск сообщений в чате Twitch или Kick и фразы для сохранения клипа из списка ниже.</p>
         <label class="f">Порог роста громкости или активности чата<select data-k="auto_jump_pct">${opts({30:"30% — чаще проверять", 60:"60% — по умолчанию", 100:"100% — вдвое активнее", 200:"200% — сильные всплески"}, [30, 60, 100, 200].includes(Number(c.auto_jump_pct)) ? c.auto_jump_pct : 60)}</select></label>
         <label class="f">Максимум клипов за час эфира<input data-k="live_per_hour" type="number" min="1" max="60" value="${c.live_per_hour}"></label>
-        <label class="f">Когда создавать клип<select data-k="decide_mode">${opts({both:"Обе оценки положительные", either:"Обе положительные или оценка речи от 90"}, c.decide_mode)}</select></label>
+        <label class="f">Когда создавать клип<select data-k="decide_mode">${opts({both:"Проверять содержание и подтверждения", either:"Допускать сильные моменты по речи"}, c.decide_mode)}</select><small class="sub" style="font-weight:400">Для законченной истории всплеск громкости или чата необязателен. Игровой результат должен иметь подтверждение.</small></label>
         <label class="f">Минимальная оценка содержания речи<input data-k="min_score" type="number" min="0" max="100" value="${c.min_score}"></label>
         <label class="f">Создавать клип хотя бы раз в<select data-k="must_clip_min">${opts({0:"Выключено", 15:"15 минут", 30:"30 минут", 60:"1 час", 120:"2 часа"}, c.must_clip_min)}</select></label>
         <label class="f">Минимальный интервал между клипами, минут<input data-k="min_gap_min" type="number" min="0" max="60" value="${c.min_gap_min}"></label>
@@ -5141,7 +5201,7 @@ async function drawAiKey() {
   if (!S.status.user?.is_admin) { box.innerHTML = ""; return; }
   let k;
   try { k = S.ai = await api("/api/ai"); } catch { return; }
-  S.aiF = {provider: k.provider || k.providers[0].id, main: k.models[0] || "", backup: k.models[1] || "", list: null, err: "",
+  S.aiF = {provider: k.provider || k.providers[0].id, main: k.models[0] || "", backup: k.models[1] || "", vision: k.saved_vision_model || k.vision_model || "", liveTimeout: k.live_timeout ?? 180, list: null, err: "",
            busy: false, typing: false, gone: "", q: ""};
   aiFormDraw();
   aiFind();
@@ -5152,6 +5212,8 @@ document.addEventListener("input", e => {
   const t = e.target; if (!S.aiF || !t.id?.startsWith("ai_")) return;
   if (t.id === "ai_key" || t.id === "ai_base") return aiFindSoon();          // a pasted key is checked by itself
   if (t.id === "ai_model_type") { S.aiF.main = t.value.trim(); const mv = $("#ai_model"); if (mv) mv.value = [S.aiF.main, S.aiF.backup].filter(Boolean).join(", "); }
+  if (t.id === "ai_vision_model") S.aiF.vision = t.value.trim();
+  if (t.id === "ai_live_timeout") S.aiF.liveTimeout = t.value;
 });
 // Services that cost nothing to start with, as their own pages described them in November 2026. Trial credits that
 // run out are not listed.
@@ -5204,7 +5266,7 @@ function aiFormDraw() {
   const keyPh = saved ? "\u2022".repeat(16) + (k.key_hint || "") : "Вставьте API-ключ";
   const address = pv.id === "custom" || pv.id === "ollama" || pv.id === "lmstudio";
   box.innerHTML = `<div class="card ai-key">
-    <div class="card-head"><div><h2>Модель ИИ</h2><p class="sub">${pv.needs_key ? `<button type="button" class="ai-link" data-act="aifree">Получить API-ключ</button>` : "Локальная модель. API-ключ не нужен."}</p></div>
+    <div class="card-head"><div><h2>Модели ИИ</h2><p class="sub">${pv.needs_key ? `<button type="button" class="ai-link" data-act="aifree">Получить API-ключ</button>` : "Локальные модели. API-ключ не нужен."}</p></div>
       ${k.ready ? `<span class="pill ok">${ic("check")}Готово</span>` : `<span class="pill warn">Не настроено</span>`}</div>
     <input type="hidden" id="ai_model" value="">
     <div class="ai-row">
@@ -5212,8 +5274,10 @@ function aiFormDraw() {
       ${address ? `<label class="f">Адрес<input id="ai_base" value="${esc(aiSaved() ? k.base_url || "" : "")}" placeholder="${esc(pv.address || "http://127.0.0.1:1234/v1")}" spellcheck="false"></label>` : `<input id="ai_base" type="hidden" value="">`}
       ${pv.needs_key ? `<div class="f"><span>API-ключ</span><span class="ai-keybox"><input id="ai_key" type="password" autocomplete="off" spellcheck="false" aria-label="API-ключ" class="${saved ? "ai-saved" : ""}" placeholder="${esc(keyPh)}" title="${saved ? "Ключ сохранён. Вставьте новый для замены." : ""}">${saved ? `<button type="button" class="ai-remove" data-act="airemove">Удалить</button>` : ""}</span></div>` : `<input id="ai_key" type="hidden" value="">`}
       <div class="f" id="ai_pick"></div>
-      <button class="btn primary" data-act="aisave">Сохранить и проверить</button>
+      <button class="btn primary" data-act="aisave">Сохранить и проверить текст</button>
     </div>
+    ${pv.id === "ollama" ? `<label class="f" style="margin-top:14px;max-width:560px">Модель поиска моментов по кадрам<input id="ai_vision_model" value="${esc(f.vision)}" list="ai_vision_choices" placeholder="qwen3.5:0.8b" spellcheck="false" maxlength="120"><datalist id="ai_vision_choices"></datalist><small class="sub" style="font-weight:400">Отдельная локальная модель для поиска по кадрам. По умолчанию — Qwen 3.5 0.8B; отбор по расшифровке выполняет модель выше. Результат кадров проверяется при обработке видео, а не этой кнопкой.</small></label>` : ""}
+    <label class="f" style="margin-top:14px;max-width:560px">Лимит текстового отбора в эфире, сек.<input id="ai_live_timeout" type="number" min="30" max="300" step="1" value="${esc(f.liveTimeout)}"><small class="sub" style="font-weight:400">На медленном процессоре можно поставить 180 сек. Это время ожидания ИИ, а не длина клипа. Запись и ручное сохранение продолжаются независимо.</small></label>
     <div id="ai_check" class="ai-check" aria-live="polite"></div></div>`;
   aiPickDraw();
 }
@@ -5232,6 +5296,7 @@ function aiPickDraw() {
     : `<span>Модель</span>${aiDrop("model", f.main || (f.busy ? "Проверка…" : f.list ? "Выбери модель" : "Проверка подключения…"),
         f.list?.length ? [...f.list.map((m, i) => [m, m, i === 0 ? "Рекомендуется" : ""]), ["__type", "Ввести имя вручную…"]] : [], f.main)}`;
   const mv = $("#ai_model"); if (mv) mv.value = [f.main, f.backup].filter(Boolean).join(", ");
+  const vv = $("#ai_vision_choices"); if (vv) vv.innerHTML = (f.list || []).filter(m => !/(?:[:\-])cloud$/i.test(m)).map(m => `<option value="${esc(m)}"></option>`).join("");
 }
 let aiFindTimer = 0, aiFindN = 0;
 function aiFindSoon() { clearTimeout(aiFindTimer); aiFindTimer = setTimeout(aiFind, 600); }
@@ -5291,7 +5356,7 @@ function drawUsage() {
       <div class="tile"><i>${ic("chart")}</i><b>${fmtK(k.today_tokens)}</b><span>Токенов сегодня</span></div>
       <div class="tile"><i>${ic("scissors")}</i><b>${(k.calls_total || 0).toLocaleString()}</b><span>Запросов всего</span></div>
       <div class="tile"><i>${ic("receipt")}</i><b>${fmtK(k.tokens_total)}</b><span>Токенов всего</span></div></div>
-    <div class="card"><div class="card-head"><div><h2>Использование ИИ по дням</h2><p class="sub">${["ollama", "lmstudio"].includes(S.ai?.provider) ? "Последние 30 дней. Локальная модель работает без оплаты запросов. Токены показывают объём обработанного текста." : "Последние 30 дней. Токены показывают объём обработанного текста. Условия оплаты определяет выбранный сервис."}</p></div></div>${tokenChart(k.daily || [])}</div>
+    <div class="card"><div class="card-head"><div><h2>Использование ИИ по дням</h2><p class="sub">${["ollama", "lmstudio"].includes(S.ai?.provider) ? "Последние 30 дней. Локальная модель работает без оплаты запросов. Токены показывают объём данных, обработанных моделью." : "Последние 30 дней. Токены показывают объём данных, обработанных моделью. Условия оплаты определяет выбранный сервис."}</p></div></div>${tokenChart(k.daily || [])}</div>
     <div class="split">
       <div class="card"><div class="card-head"><div><h2>Для каких задач</h2><p class="sub">По типу задач за всё время</p></div></div>${hbars((k.by_purpose || []).map(r => [aiPurposeLabel(r[0]), ...r.slice(1)]))}</div>
       <div class="card"><div class="card-head"><div><h2>По стримерам</h2><p class="sub">За всё время</p></div></div>${hbars(k.by_creator || [])}</div>
@@ -6131,6 +6196,7 @@ function drawClipDlg(full) {
           <span>${fmt(c.end - c.start)}${cr ? ` · ${esc(cr.name)}` : ""}${c.score ? ` · Оценка ${c.score}` : ""}</span>
           ${cp && !personalMode() ? `<span class="ce3-camp cc${cp.color}"><i></i>${esc(cp.name)}</span>` : ""}</div>
           <button class="btn icon ghost sm" data-act="closedlg" aria-label="Закрыть">${ic("x")}</button></div>
+        ${clipEvidence(c)}
         <div class="ce3-f"><label>Название <small id="cdsaved"></small><button type="button" class="btn sm ghost ce3-ai" data-act="writetext">${ic("bolt")}Переписать с помощью ИИ</button></label><input data-tx="title" maxlength="100" value="${esc(c.title)}" placeholder="Название клипа"></div>
         <div class="ce3-f"><label>Описание</label><textarea data-tx="description" rows="3" maxlength="2000" placeholder="Описание клипа">${esc(c.description)}</textarea></div>
         <div class="ce3-f"><label>Хештеги</label><input data-tx="hashtags" value="${esc((c.hashtags || []).map(t => "#" + t).join(" "))}" placeholder="#gaming #clips"></div>
@@ -6310,11 +6376,14 @@ document.addEventListener("change", async e => {
   const t = e.target;
   if (t.id === "o_creator") {
     const toggle = $("#o_captions"), c = S.creators.find(c => c.id === t.value);
+    for (const [id, field] of [["o_profile", "content_profile"], ["o_vision", "vision_mode"]]) { const i = $("#" + id); if (i && !i.dataset.overridden) i.value = c?.[field] || "auto"; }
+    scoutHelp($("#addform"));
     if (toggle && !toggle.dataset.overridden) { toggle.checked = c?.captions !== false; syncCaptionStyle(toggle); }
     const hk = $("#o_hook"); if (hk && !hk.dataset.typed) hk.value = c?.hook_text || "";      // the creator's own text, unless one was typed here
     const ds = $("#o_desc"); if (ds && !ds.dataset.typed) ds.value = c?.description_text || "";
     return;
   }
+  if (t.matches("[data-scout-profile], [data-scout-vision]")) { if (t.id) t.dataset.overridden = "1"; scoutHelp(t.closest("#addform, #cform")); }
   if (t.id === "o_hook" || t.id === "o_desc") t.dataset.typed = "1";
   if (t.hasAttribute("data-caption-toggle")) {
     if (t.id === "o_captions") t.dataset.overridden = "true";
@@ -6397,12 +6466,12 @@ document.addEventListener("click", async e => {
     if (a === "aisave" || a === "aitest") {
       b.disabled = true;
       try {
-        if (a === "aisave") await send("/api/ai", {provider: $("#ai_provider").value, models: $("#ai_model").value, base_url: $("#ai_base").value, key: $("#ai_key").value}, "PUT");
+        if (a === "aisave") await send("/api/ai", {provider: $("#ai_provider").value, models: $("#ai_model").value, base_url: $("#ai_base").value, key: $("#ai_key").value, vision_model: $("#ai_vision_model")?.value, live_timeout: Number($("#ai_live_timeout").value)}, "PUT");
         let ok = null, why = "";
         try { ok = await send("/api/ai/test"); } catch (err) { why = err.message; }
         S.status = await api("/api/status"); drawShell(); await drawAiKey(); loadUsage();
         if (ok?.busy) toast(`Сохранено. Подключение работает, но ${ok.model} сейчас занят. Повторите проверку позже.`, "ok");
-        else if (ok) toast(`Сохранено. Модель ${ok.model} ответила. ИИ готов к работе.`, "ok");
+        else if (ok) toast(`Сохранено. Текстовая модель ${ok.model} ответила. Изображение проверяется при обработке видео.`, "ok");
         else toast(`Настройки сохранены, но проверка не пройдена. ${why}`, "bad");
       } finally { b.disabled = false; }
       return;

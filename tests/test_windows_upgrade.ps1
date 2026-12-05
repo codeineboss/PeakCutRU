@@ -16,7 +16,8 @@ try {
     $previous013=Join-Path $Root 'previous-v013-ru.patch';$delta013=Join-Path $Root 'upgrade-v013-ru.patch'
     $previous020=Join-Path $Root 'previous-v020-ru.patch';$delta020=Join-Path $Root 'upgrade-v020-ru.patch'
     $previous021=Join-Path $Root 'previous-v021-ru.patch';$delta021=Join-Path $Root 'upgrade-v021-ru.patch'
-    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021)
+    $previous022=Join-Path $Root 'previous-v022-ru.patch';$delta022=Join-Path $Root 'upgrade-v022-ru.patch'
+    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022)
     $fresh=Join-Path $testRoot 'fresh'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'applied') 'Fresh installation receives latest full patch'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated latest installation is idempotent'
@@ -58,6 +59,20 @@ try {
         Check ((Get-FileHash (Join-Path $from021 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "Upgraded $name matches this release"
     }
     Check ((Initialize-PeakCutCheckout $git $from021 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.2.1 upgrade is idempotent'
+    $from022=Join-Path $testRoot 'from022'
+    Initialize-PeakCutCheckout $git $from022 $source $base $previous022 | Out-Null
+    $savedData=Join-Path $from022 'data';New-Item -ItemType Directory $savedData | Out-Null
+    $privateFiles=@{'ai.json'='{"models":["gemma3:4b"],"key":"private-fixture"}';'keep.mp4'='existing clip bytes fixture';'creators.json'='[{"name":"saved-streamer"}]'}
+    foreach($name in $privateFiles.Keys){[IO.File]::WriteAllText((Join-Path $savedData $name),$privateFiles[$name])}
+    [IO.File]::WriteAllText((Join-Path $from022 '.env'),"PEAKCUT_DATA=custom-data`nPEAKCUT_AI_MODELS=gemma3:4b`n")
+    $envHash=(Get-FileHash (Join-Path $from022 '.env')).Hash
+    Check ((Initialize-PeakCutCheckout $git $from022 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.2.2 receives profile and multimodal selection update'
+    foreach($name in @('studio/brain.py','studio/jobs.py','studio/live.py','web/index.html','tools/install_ru.ps1')) {
+        Check ((Get-FileHash (Join-Path $from022 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "Upgraded $name matches this release"
+    }
+    foreach($name in $privateFiles.Keys){Check ([IO.File]::ReadAllText((Join-Path $savedData $name)) -eq $privateFiles[$name]) "Saved data $name survives 0.2.2 upgrade"}
+    Check ((Get-FileHash (Join-Path $from022 '.env')).Hash -eq $envHash) 'Existing environment and model settings survive 0.2.2 upgrade'
+    Check ((Initialize-PeakCutCheckout $git $from022 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.2.2 upgrade is idempotent'
     $edited=Join-Path $testRoot 'edited';Initialize-PeakCutCheckout $git $edited $source $base $previous | Out-Null
     $target=Join-Path $edited 'tools/start_ru.ps1';[IO.File]::AppendAllText($target,"`n# Personal launcher edit`n")
     $hashes=@{};foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')){$hashes[$name]=(Get-FileHash (Join-Path $edited "tools/$name")).Hash}

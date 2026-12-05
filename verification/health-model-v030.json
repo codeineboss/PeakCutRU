@@ -1,0 +1,17 @@
+{
+  "healthz": {
+    "ok": true,
+    "live": 0,
+    "videos": 0,
+    "clips_waiting": 0
+  },
+  "actual_model_test": {
+    "ok": true,
+    "model": "qwen3.5:4b",
+    "tokens": 77,
+    "answer": "['ok']"
+  },
+  "tiny_health_request_seconds": 4.067,
+  "configured_live_timeout": 180.0,
+  "note": "Tiny real model response test; not clip selection latency. Linux only."
+}

@@ -10,6 +10,8 @@ import threading
 import time
 import traceback
 import uuid
+import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 from . import ai, brain, config, creators, ctx, facecam, fetch_model, games, hashtags, load, media, quality, render, roman, safe, templates, transcribe, usage
@@ -111,7 +113,7 @@ on_clip_ready: list = []   # callbacks (job, clip), run once when a clip first f
 DEFAULTS = {"max_clips": 6, "min_len": 15, "max_len": 60, "style": "bounce", "layout": "blur", "quality": 720,
             "range_start": None, "range_end": None, "captions": True, "hook_text": "", "description_text": "",
             "lang": fetch_model.DEFAULT,        # lang: the language spoken
-            "template": "", "cap_lang": ""}   # cap_lang: the captions' language ("" is the language spoken)
+            "template": "", "cap_lang": "", "content_profile": "auto", "vision_mode": "auto"}
 
 
 LIMITS = {"max_clips": (1, 20), "min_len": (5, 120), "max_len": (10, 180), "quality": (360, 2160)}
@@ -144,6 +146,12 @@ def clean_options(options) -> dict:
             v = str(v)[:12]                      # checked when the video is created (templates.pick)
         elif k == "cap_lang":                    # the captions' language: "" is the language spoken
             v = v if v in brain.CAP_LANGS else ""
+        elif k == "content_profile":
+            from . import scouting
+            v = scouting.normalize_profile(v, strict=True)
+        elif k == "vision_mode":
+            if v not in ("off", "auto", "on"):
+                raise ValueError("Выберите режим анализа изображения: выключен, автоматически или включён.")
         else:                                    # range_start, range_end: seconds into the video
             v = float(v)
             if not math.isfinite(v) or v < 0:
@@ -355,7 +363,7 @@ def create(source: dict, options: dict, enqueue=True, creator=None, kind="video"
     if c:
         d = creators.root(c["id"]) / ("live" if kind == "live" else "videos") / jid
         s = creators.settings_for(c, camp)          # a campaign's own result rules win over the creator's
-        base = {**DEFAULTS, **{k: s[k] for k in ("max_clips", "min_len", "max_len", "style", "layout", "captions", "lang") if k in s},
+        base = {**DEFAULTS, **{k: s[k] for k in ("max_clips", "min_len", "max_len", "style", "layout", "captions", "lang", "content_profile", "vision_mode") if k in s},
                 "hook_text": creators.clean_hook(s.get("hook_text")),
                 "description_text": creators.clean_description(s.get("description_text"))}
         if s.get("focus"):
@@ -558,6 +566,13 @@ def request_render(jid, cid, changes: dict):
         new["style"] = DEFAULTS["style"]
     if new.get("layout") not in render.LAYOUTS:
         new["layout"] = DEFAULTS["layout"]
+    if (new["start"], new["end"]) != (clip["start"], clip["end"]):
+        # The old quotes, frame observations and score describe the original cut.
+        # Keep any manual-publishing guard on a visual suggestion after trimming it.
+        for k in ("selection", "vision", "reason"):
+            new.pop(k, None)
+            clip.pop(k, None)
+        new.update(score=0, selection_source="manual", boundary_quality="manual")
     new.pop("draft", None)
     clip.update(new, status="queued")
     clip.pop("draft", None)
@@ -1201,15 +1216,10 @@ def _facecam(job) -> list | None:
     return job["facecam"]
 
 
-def _best_video_candidates(candidates, limit):
+def _best_video_candidates(candidates, limit, profile="auto"):
     """Compare the whole video's candidates before spending its final clip budget."""
-    chosen = []
-    for clip in sorted(candidates, key=lambda c: (-brain._num(c.get("score")), c["start"])):
-        if not brain._overlaps(clip["start"], clip["end"], chosen):
-            chosen.append(clip)
-        if len(chosen) >= limit:
-            break
-    return sorted(chosen, key=lambda c: c["start"])
+    from . import scouting
+    return scouting.rank_candidates(candidates, limit, profile=profile)
 
 
 def _run_job(job):
@@ -1232,6 +1242,7 @@ def _run_job(job):
     t0 = time.time()
     job.setdefault("started_at", t0)
     notes = []
+    selection_errors = []
     face = False       # where the webcam is in the source, found once; False means not looked for yet
     usage.set_context(job["creator"], job["title"] or src.get("name"))
     resuming = bool(job.pop("resume", False)) and (d / "words.json").is_file()
@@ -1415,7 +1426,7 @@ def _run_job(job):
     # The ad breaks and static screens of the whole video, found once. It reads the video end to end,
     # so it is done here rather than for each clip, and only when asked for.
     statics = quality.static_ranges(job.get("source_path") or "") if config.SKIP_STATIC else []
-    rank_all = (config.RUSSIAN_PROFILE and ai.provider() == "ollama" and len(blocks) > 1
+    rank_all = (config.RUSSIAN_PROFILE and ai.provider() == "ollama"
                 and not (resuming and job["clips"]))
     if rank_all:
         if not resuming:
@@ -1485,16 +1496,24 @@ def _run_job(job):
         try:
             found, selection_ai = brain.find_clips(bw, db[s0: s0 + int((b - a) / 16000) + 1], (b - a) / 16000, job["title"],
                                          job["uploader"], quota, int(o["min_len"]), int(o["max_len"]), notes.append,
-                                         game=game, force=bool(o.get("force")), focus=o.get("focus", ""))
+                                         game=game, force=bool(o.get("force")), focus=o.get("focus", ""),
+                                         profile=o.get("content_profile", "auto"))
         except brain.NoAI as e:
-            if not job["clips"] and not pool:
+            if not job["clips"] and not pool and (not rank_all or o.get("vision_mode", "auto") == "off"):
                 raise RuntimeError(f"No clips were made. {e}") from e
+            selection_errors.append(str(e))
             notes.append("Part of the video was skipped because the AI stopped answering.")
             found, selection_ai = [], {}
         tokens += selection_ai.get("tokens", 0)
         model = selection_ai.get("model") or model
         if selection_ai.get("note"):
-            notes.append(ai["note"])
+            notes.append(selection_ai["note"])
+        if not o.get("force"):
+            from . import scouting
+            # Only the new structured judgements have comparable dimensions.
+            # Older saved clips keep their historical scores and boundaries.
+            found = [c for c in found if not (c.get("selection") or {}).get("dimensions")
+                     or scouting.rank_score(c, o.get("content_profile", "auto")) >= 75]
         if found and statics:
             # A commercial or a "be right back" slate is not a clip. Any clip that sits mostly inside one
             # is dropped.
@@ -1502,7 +1521,9 @@ def _run_job(job):
             for c in found:
                 a_s, b_s = c["start"] + shift, c["end"] + shift
                 inside = quality.static_overlap(a_s, b_s, statics)
-                if inside > 0.5 * max(1.0, b_s - a_s):
+                calm = (o.get("content_profile") == "talk" or c.get("category") in ("story", "take")
+                        or (c.get("selection") or {}).get("lane") in ("talk", "humor"))
+                if inside > 0.5 * max(1.0, b_s - a_s) and not calm:
                     notes.append(f"A clip from {round(a_s)}s was left out: it sat in an ad break or a static screen.")
                 else:
                     keep.append(c)
@@ -1516,7 +1537,52 @@ def _run_job(job):
         save(job)
     if rank_all:
         _set(job, stage="Сравниваем моменты из всего видео")
-        queue_candidates(_best_video_candidates(pool, int(o["max_clips"])), 0)
+        from . import video_scouting
+
+        @contextmanager
+        def preview_source(a_s, b_s, timeout=30):
+            existing = job.get("source_path")
+            if existing and Path(existing).is_file():
+                yield Path(existing), 0
+                return
+            if src["type"] == "url" and video is not None and video.done():
+                try:
+                    path = video.result(timeout=0)
+                except Exception:
+                    path = None
+                if path and Path(path).is_file():
+                    yield path, 0
+                    return
+            if src["type"] != "url":
+                raise RuntimeError("Исходное видео недоступно для анализа кадров.")
+            # Only a short preview is kept, isolated from original recordings
+            # and clips. Rendering later uses the normal full-quality fetch.
+            with tempfile.TemporaryDirectory(prefix="pc-vision-", dir=config.TMP_DIR) as temporary:
+                from . import preview
+                path = preview.download(src["url"], Path(temporary), a_s, b_s, timeout=timeout)
+                yield path, a_s
+
+        activity_report = {}
+        from . import activity, vision
+        activity_path = job.get("source_path")
+        if not activity_path and video is not None and video.done():
+            try:
+                activity_path = video.result(timeout=0)
+            except Exception:
+                activity_path = None
+        if o.get("vision_mode", "auto") != "off" and vision.available() and activity_path:
+            _set(job, stage="Ищем изменения изображения для проверки моментов")
+            activity_report = activity.scan(activity_path, job["duration"], start=lo / 16000, end=hi / 16000,
+                                             max_anchors=12, min_gap=max(15, o["min_len"]),
+                                             timeout=min(20, config.SCOUT_VISION_VIDEO_BUDGET))
+        pool, report = video_scouting.review(job, pool, words, db, lo / 16000, hi / 16000,
+                                            preview_source, on_progress=lambda stage: _set(job, stage=stage),
+                                            activity_report=activity_report)
+        job["selection_report"] = report
+        tokens += report.get("tokens", 0)
+        if selection_errors and not pool and not report.get("vision_checked"):
+            raise RuntimeError("Не удалось проверить содержание: модель не ответила. Откройте настройки ИИ и повторите обработку.")
+        queue_candidates(_best_video_candidates(pool, int(o["max_clips"]), o.get("content_profile", "auto")), 0)
     job.pop("selection_candidates", None)
     if futures:
         _set(job, stage="Finishing the clips", progress=max(job["progress"], 0.92))

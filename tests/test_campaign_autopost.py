@@ -43,6 +43,11 @@ with ctx.as_user(u.id):
     check("the rest are spaced five hours apart", all(abs(g - 5) < 0.05 for g in gaps), str(gaps))
     check("they go to the campaign's account", all(p["account"] == "acc_ig" for p in q))
 
+    suggested = video(e["key"], scores=(95,))
+    suggested["clips"][0]["requires_review"] = True
+    posting.on_clip_ready(suggested, suggested["clips"][0])
+    check("a visual suggestion is never queued for automatic publication", not [p for p in posting._mine() if p["job"] == suggested["id"]])
+
     for c in j["clips"]:
         posting.on_clip_ready(j, c)
     check("the same clip is never queued twice", len([p for p in posting._mine() if p["job"] == j["id"]]) == 3)

@@ -1,0 +1,1281 @@
+{
+  "kind": "scripted_transcript_only",
+  "model": "gemma3:4b",
+  "created_utc": "2026-12-05T09:29:37.971305+00:00",
+  "fixture_sha256": "3e72f670c73bc28ae3007e87413b24a3d7cb9edffead65d380a1e4d833d93ddc",
+  "code_sha256": "d1e3b527a5b9a151b65fc076f7dfb9d8995a84ef9c6690f760b8d83dc1550356",
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "logical_cpus": 3
+  },
+  "disclosure": "Fresh scripted Russian validation scenarios, frozen before the revised selection protocol is finalized. Not recordings, not a production editorial-accuracy claim. The tuning agents have not been shown these case contents. No ASR or visual semantics are measured.",
+  "limitations": [
+    "No audio recognition or visual analysis tested.",
+    "No production precision/recall claim from scripted cases.",
+    "One model run per scenario; sampling can vary between runs.",
+    "Runtime belongs to this computer and may include model loading or competing tasks."
+  ],
+  "cases": [
+    {
+      "id": "blind_game_garage_chain",
+      "profile": "gaming",
+      "expected": [
+        {
+          "setup_by": 22,
+          "payoff_by": 53,
+          "terms": [
+            "грузов",
+            "гараж",
+            "цистерн",
+            "парков"
+          ]
+        }
+      ],
+      "passed": true,
+      "clips": [
+        {
+          "start": 0.0,
+          "end": 53.33,
+          "score": 80,
+          "category": "other",
+          "hook": "В игре нужно загнать грузовик в узкий гараж",
+          "title": "Зацепил цистерну кузовом, она покатилась прямо в гараж и взорвалась.",
+          "description": "В игре нужно загнать грузовик в узкий гараж. — Зацепил цистерну кузовом, она покатилась прямо в гараж и взорвалась.",
+          "hashtags": [],
+          "highlight_words": [],
+          "reason": "Завершённый момент подтверждён текстом и проверкой содержания: Зацепил цистерну кузовом, она покатилась прямо в гараж и взорвалась.",
+          "selection": {
+            "profile": "gaming",
+            "lane": "gameplay",
+            "quote": "Зацепил цистерну кузовом, она покатилась прямо в гараж и взорвалась.",
+            "complete": true,
+            "source": "transcript",
+            "dimensions": {},
+            "semantic_state": "finished_event",
+            "verified": true,
+            "setup_quote": "В игре нужно загнать грузовик в узкий гараж.",
+            "ending_quote": "Теперь нет ни гаража, ни моего грузовика.",
+            "selector_payoff_quote": "Зацепил цистерну кузовом, она покатилась прямо в гараж и взорвалась.",
+            "quality_tier": "good"
+          }
+        }
+      ],
+      "meta": {
+        "model": "gemma3:4b",
+        "tokens": 1808,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 1,
+      "unmatched": 0,
+      "seconds": 71.074,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Игрок, пытаясь загнать грузовик в узкий гараж, случайно зацепил цистерну, которая взорвалась, уничтожив гараж и грузовик.",
+            "payoff_line": 5,
+            "setup_line": 1,
+            "end_line": 6,
+            "kind": "event"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "verification": {
+            "result_summary": "Грузовик и гараж уничтожены в результате столкновения с цистерной, что демонстрирует неудачную попытку парковки.",
+            "result_line": 5,
+            "state": "finished_event",
+            "standalone": true,
+            "quality_tier": "good"
+          },
+          "proposal": {
+            "protocol": "causal_lines_v3",
+            "start": 0.0,
+            "end": 52.98,
+            "kind": "event",
+            "setup_line": 1,
+            "payoff_line": 5,
+            "end_line": 6,
+            "setup_quote": "В игре нужно загнать грузовик в узкий гараж.",
+            "payoff_quote": "Зацепил цистерну кузовом, она покатилась прямо в гараж и взорвалась.",
+            "ending_quote": "Теперь нет ни гаража, ни моего грузовика.",
+            "payoff_relative": 5,
+            "end_relative": 6,
+            "source_lines": [
+              {
+                "line": 0,
+                "s": 0.0,
+                "e": 7.98,
+                "text": "Проверяю назначение кнопок. Камера работает, карта открывается.",
+                "source_line": 0
+              },
+              {
+                "line": 1,
+                "s": 10.0,
+                "e": 16.38,
+                "text": "В игре нужно загнать грузовик в узкий гараж.",
+                "source_line": 1
+              },
+              {
+                "line": 2,
+                "s": 16.4,
+                "e": 21.98,
+                "text": "Решил сдавать задом, чтобы потом быстрее выехать.",
+                "source_line": 2
+              },
+              {
+                "line": 3,
+                "s": 24.0,
+                "e": 32.917,
+                "text": "Смотрю только в левое зеркало и спокойно объясняю, что парковка у меня идеальная.",
+                "source_line": 3
+              },
+              {
+                "line": 4,
+                "s": 32.938,
+                "e": 34.98,
+                "text": "Справа стоит цистерна.",
+                "source_line": 4
+              },
+              {
+                "line": 5,
+                "s": 37.0,
+                "e": 46.392,
+                "text": "Зацепил цистерну кузовом, она покатилась прямо в гараж и взорвалась.",
+                "source_line": 5
+              },
+              {
+                "line": 6,
+                "s": 46.412,
+                "e": 52.98,
+                "text": "Теперь нет ни гаража, ни моего грузовика.",
+                "source_line": 6
+              }
+            ],
+            "excerpt": "Проверяю назначение кнопок. Камера работает, карта открывается. В игре нужно загнать грузовик в узкий гараж. Решил сдавать задом, чтобы потом быстрее выехать. Смотрю только в левое зеркало и спокойно объясняю, что парковка у меня идеальная. Справа стоит цистерна. Зацепил цистерну кузовом, она покатилась прямо в гараж и взорвалась. Теперь нет ни гаража, ни моего грузовика."
+          },
+          "selector_model": "gemma3:4b",
+          "verifier_model": "gemma3:4b"
+        }
+      ]
+    },
+    {
+      "id": "blind_game_future_test",
+      "profile": "gaming",
+      "expected": [],
+      "passed": false,
+      "clips": [
+        {
+          "start": 11.85,
+          "end": 72,
+          "score": 80,
+          "category": "other",
+          "hook": "Хочу испытать ловушку у ворот, но сначала надо собрать детали",
+          "title": "Оставляю отметку на карте и выхожу в меню, испытания сегодня",
+          "description": "Хочу испытать ловушку у ворот, но сначала надо собрать детали. — Оставляю отметку на карте и выхожу в меню, испытания сегодня",
+          "hashtags": [],
+          "highlight_words": [],
+          "reason": "Завершённый момент подтверждён текстом и проверкой содержания: Оставляю отметку на карте и выхожу в меню, испытания сегодня",
+          "selection": {
+            "profile": "gaming",
+            "lane": "gameplay",
+            "quote": "Оставляю отметку на карте и выхожу в меню, испытания сегодня",
+            "complete": true,
+            "source": "transcript",
+            "dimensions": {},
+            "semantic_state": "finished_event",
+            "verified": true,
+            "setup_quote": "Хочу испытать ловушку у ворот, но сначала надо собрать детали.",
+            "ending_quote": "Оставляю отметку на карте и выхожу в меню, испытания сегодня",
+            "selector_payoff_quote": "Оставляю отметку на карте и выхожу в меню, испытания сегодня",
+            "quality_tier": "good"
+          }
+        }
+      ],
+      "meta": {
+        "model": "gemma3:4b",
+        "tokens": 1742,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": false,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 0,
+      "unmatched": 1,
+      "seconds": 48.058,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Игрок решил, что испытание ловушки у ворот не стоит того, так как не хватает деталей и нет врагов, и покинул игру.",
+            "payoff_line": 8,
+            "setup_line": 1,
+            "end_line": 8,
+            "kind": "event"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "verification": {
+            "result_summary": "The narrator has decided to postpone testing the trap and is planning to review the plan with friends tomorrow.",
+            "result_line": 7,
+            "state": "finished_event",
+            "standalone": true,
+            "quality_tier": "good"
+          },
+          "proposal": {
+            "protocol": "causal_lines_v3",
+            "start": 12.0,
+            "end": 69.862,
+            "kind": "event",
+            "setup_line": 1,
+            "payoff_line": 8,
+            "end_line": 8,
+            "setup_quote": "Хочу испытать ловушку у ворот, но сначала надо собрать детали.",
+            "payoff_quote": "Оставляю отметку на карте и выхожу в меню, испытания сегодня",
+            "ending_quote": "Оставляю отметку на карте и выхожу в меню, испытания сегодня",
+            "payoff_relative": 7,
+            "end_relative": 7,
+            "source_lines": [
+              {
+                "line": 0,
+                "s": 12.0,
+                "e": 19.48,
+                "text": "Хочу испытать ловушку у ворот, но сначала надо собрать детали.",
+                "source_line": 1
+              },
+              {
+                "line": 1,
+                "s": 19.5,
+                "e": 23.98,
+                "text": "Если всё получится, получится красивый заход.",
+                "source_line": 2
+              },
+              {
+                "line": 2,
+                "s": 26.0,
+                "e": 29.98,
+                "text": "Я только отмечаю место установки.",
+                "source_line": 3
+              },
+              {
+                "line": 3,
+                "s": 30.0,
+                "e": 37.98,
+                "text": "Саму ловушку ещё не построил и врагов здесь пока нет.",
+                "source_line": 4
+              },
+              {
+                "line": 4,
+                "s": 40.0,
+                "e": 45.98,
+                "text": "Завтра проверю этот план с друзьями.",
+                "source_line": 5
+              },
+              {
+                "line": 5,
+                "s": 46.0,
+                "e": 51.98,
+                "text": "Сейчас даже ворота открывать не буду.",
+                "source_line": 6
+              },
+              {
+                "line": 6,
+                "s": 54.0,
+                "e": 59.274,
+                "text": "Деталей всё ещё не хватает.",
+                "source_line": 7
+              },
+              {
+                "line": 7,
+                "s": 59.294,
+                "e": 69.862,
+                "text": "Оставляю отметку на карте и выхожу в меню, испытания сегодня",
+                "source_line": 8
+              }
+            ],
+            "excerpt": "Хочу испытать ловушку у ворот, но сначала надо собрать детали. Если всё получится, получится красивый заход. Я только отмечаю место установки. Саму ловушку ещё не построил и врагов здесь пока нет. Завтра проверю этот план с друзьями. Сейчас даже ворота открывать не буду. Деталей всё ещё не хватает. Оставляю отметку на карте и выхожу в меню, испытания сегодня"
+          },
+          "selector_model": "gemma3:4b",
+          "verifier_model": "gemma3:4b"
+        }
+      ]
+    },
+    {
+      "id": "blind_talk_bread_storage",
+      "profile": "talk",
+      "expected": [
+        {
+          "setup_by": 22,
+          "payoff_by": 53,
+          "terms": [
+            "хлеб",
+            "холодиль",
+            "замороз",
+            "крахмал"
+          ]
+        }
+      ],
+      "passed": false,
+      "clips": [],
+      "meta": {
+        "model": "gemma3:4b",
+        "tokens": 2131,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": false,
+        "covers_setup_and_payoff": false,
+        "russian_metadata": true,
+        "grounded_topic": false,
+        "no_external_links": true
+      },
+      "matched": 0,
+      "unmatched": 0,
+      "seconds": 66.896,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Объяснено, почему хлеб в холодильнике быстро становится жёстким, и предложено решение – замораживать его порциями.",
+            "payoff_line": 5,
+            "setup_line": 0,
+            "end_line": 7,
+            "kind": "idea"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "rejected_proposal": {
+            "result_summary": "Объяснено, почему хлеб в холодильнике быстро становится жёстким, и предложено решение – замораживать его порциями.",
+            "payoff_line": 5,
+            "setup_line": 0,
+            "end_line": 7,
+            "kind": "idea"
+          },
+          "validation_error": "Отрезок от строки 0 до 7 длится 60.98 секунды, что больше разрешённых 60. Убери только ненужную вводную часть или следующую тему; не обрывай необходимую завязку и результат.",
+          "repair": {
+            "result_summary": "Объяснено, почему хлеб в холодильнике быстро становится жёстким, и предложено решение – замораживание хлеба порциями.",
+            "payoff_line": 5,
+            "setup_line": 0,
+            "end_line": 7,
+            "kind": "idea"
+          },
+          "repair_model": "gemma3:4b"
+        }
+      ]
+    },
+    {
+      "id": "blind_talk_train_case",
+      "profile": "talk",
+      "expected": [
+        {
+          "setup_by": 22,
+          "payoff_by": 53,
+          "terms": [
+            "поезд",
+            "футляр",
+            "скрип",
+            "музык"
+          ]
+        }
+      ],
+      "passed": true,
+      "clips": [
+        {
+          "start": 0.0,
+          "end": 58.43,
+          "score": 80,
+          "category": "take",
+          "hook": "В поезде я взял с полки свой чёрный футляр для скрипки",
+          "title": "Вечером пришёл на концерт, а тот музыкант сидит в оркестре.",
+          "description": "В поезде я взял с полки свой чёрный футляр для скрипки. — Вечером пришёл на концерт, а тот музыкант сидит в оркестре. — С тех пор у меня на футляре яркая бирка.",
+          "hashtags": [],
+          "highlight_words": [],
+          "reason": "Завершённый момент подтверждён текстом и проверкой содержания: С тех пор у меня на футляре яркая бирка.",
+          "selection": {
+            "profile": "talk",
+            "lane": "talk",
+            "quote": "С тех пор у меня на футляре яркая бирка.",
+            "complete": true,
+            "source": "transcript",
+            "dimensions": {},
+            "semantic_state": "finished_event",
+            "verified": true,
+            "setup_quote": "В поезде я взял с полки свой чёрный футляр для скрипки.",
+            "ending_quote": "С тех пор у меня на футляре яркая бирка.",
+            "selector_payoff_quote": "Вечером пришёл на концерт, а тот музыкант сидит в оркестре.",
+            "quality_tier": "good"
+          }
+        }
+      ],
+      "meta": {
+        "model": "gemma3:4b",
+        "tokens": 1852,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 1,
+      "unmatched": 0,
+      "seconds": 55.867,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Музыкант, с которым произошла случайная встреча в поезде, оказался известным оркестрантом, и после этой встречи у рассказчика появилась привычка не спешить.",
+            "payoff_line": 5,
+            "setup_line": 1,
+            "end_line": 7,
+            "kind": "idea"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "verification": {
+            "result_summary": "После обмена футлярами со скрипачом, автор узнает, что лента на его футляре принадлежит тому же музыканту, и в итоге прикрепляет к футляру яркую бирку.",
+            "result_line": 7,
+            "state": "finished_event",
+            "standalone": true,
+            "quality_tier": "good"
+          },
+          "proposal": {
+            "protocol": "causal_lines_v3",
+            "start": 0.0,
+            "end": 58.355,
+            "kind": "idea",
+            "setup_line": 1,
+            "payoff_line": 5,
+            "end_line": 7,
+            "setup_quote": "В поезде я взял с полки свой чёрный футляр для скрипки.",
+            "payoff_quote": "Вечером пришёл на концерт, а тот музыкант сидит в оркестре.",
+            "ending_quote": "С тех пор у меня на футляре яркая бирка.",
+            "payoff_relative": 5,
+            "end_relative": 7,
+            "source_lines": [
+              {
+                "line": 0,
+                "s": 0.0,
+                "e": 7.98,
+                "text": "Сообщения потом прочитаю, расскажу одну поездку.",
+                "source_line": 0
+              },
+              {
+                "line": 1,
+                "s": 10.0,
+                "e": 16.58,
+                "text": "В поезде я взял с полки свой чёрный футляр для скрипки.",
+                "source_line": 1
+              },
+              {
+                "line": 2,
+                "s": 16.6,
+                "e": 21.98,
+                "text": "Уже на выходе заметил, что на ручке чужая лента.",
+                "source_line": 2
+              },
+              {
+                "line": 3,
+                "s": 24.0,
+                "e": 31.48,
+                "text": "Оказалось, музыкант из соседнего купе тоже ехал с таким футляром.",
+                "source_line": 3
+              },
+              {
+                "line": 4,
+                "s": 31.5,
+                "e": 35.98,
+                "text": "Мы успели обменяться инструментами до отправления.",
+                "source_line": 4
+              },
+              {
+                "line": 5,
+                "s": 38.0,
+                "e": 44.798,
+                "text": "Вечером пришёл на концерт, а тот музыкант сидит в оркестре.",
+                "source_line": 5
+              },
+              {
+                "line": 6,
+                "s": 44.818,
+                "e": 52.98,
+                "text": "После концерта он узнал меня и показал ту самую ленту на футляре.",
+                "source_line": 6
+              },
+              {
+                "line": 7,
+                "s": 55.0,
+                "e": 58.355,
+                "text": "С тех пор у меня на футляре яркая бирка.",
+                "source_line": 7
+              }
+            ],
+            "excerpt": "Сообщения потом прочитаю, расскажу одну поездку. В поезде я взял с полки свой чёрный футляр для скрипки. Уже на выходе заметил, что на ручке чужая лента. Оказалось, музыкант из соседнего купе тоже ехал с таким футляром. Мы успели обменяться инструментами до отправления. Вечером пришёл на концерт, а тот музыкант сидит в оркестре. После концерта он узнал меня и показал ту самую ленту на футляре. С тех пор у меня на футляре яркая бирка."
+          },
+          "selector_model": "gemma3:4b",
+          "verifier_model": "gemma3:4b"
+        }
+      ]
+    },
+    {
+      "id": "blind_humor_salted_tea",
+      "profile": "humor",
+      "expected": [
+        {
+          "setup_by": 22,
+          "payoff_by": 53,
+          "terms": [
+            "чай",
+            "соль",
+            "сахар",
+            "повар"
+          ]
+        }
+      ],
+      "passed": true,
+      "clips": [
+        {
+          "start": 0.0,
+          "end": 59.06,
+          "score": 80,
+          "category": "funny",
+          "hook": "Готовлю омлет и очень уверенно рассказываю, что хороший повар ни",
+          "title": "Это оказалась соль, а не сахар.",
+          "description": "Готовлю омлет и очень уверенно рассказываю, что хороший повар никогда ничего не путает. — Это оказалась соль, а не сахар. — Поставил солёный чай рядом с омлетом и говорю: на моём уровне поварского мастерства",
+          "hashtags": [],
+          "highlight_words": [],
+          "reason": "Завершённый момент подтверждён текстом и проверкой содержания: Поставил солёный чай рядом с омлетом и говорю: на моём уровне поварского мастерства",
+          "selection": {
+            "profile": "humor",
+            "lane": "humor",
+            "quote": "Поставил солёный чай рядом с омлетом и говорю: на моём уровне поварского мастерства",
+            "complete": true,
+            "source": "transcript",
+            "dimensions": {},
+            "semantic_state": "finished_event",
+            "verified": true,
+            "setup_quote": "Готовлю омлет и очень уверенно рассказываю, что хороший повар никогда ничего не путает.",
+            "ending_quote": "Сам засмеялся и убрал соль подальше от сахара.",
+            "selector_payoff_quote": "Это оказалась соль, а не сахар.",
+            "quality_tier": "good"
+          }
+        }
+      ],
+      "meta": {
+        "model": "gemma3:4b",
+        "tokens": 1822,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 1,
+      "unmatched": 0,
+      "seconds": 62.635,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Повар осознал свою ошибку, смешав соль с сахаром, и убрал соль подальше, что завершило комичную ситуацию.",
+            "payoff_line": 4,
+            "setup_line": 1,
+            "end_line": 7,
+            "kind": "joke"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "verification": {
+            "result_summary": "Повар осознал, что случайно добавил соль в чай, и убрал соль подальше от сахара, демонстрируя уверенность в своих навыках.",
+            "result_line": 5,
+            "state": "finished_event",
+            "standalone": true,
+            "quality_tier": "good"
+          },
+          "proposal": {
+            "protocol": "causal_lines_v3",
+            "start": 0.0,
+            "end": 58.98,
+            "kind": "joke",
+            "setup_line": 1,
+            "payoff_line": 4,
+            "end_line": 7,
+            "setup_quote": "Готовлю омлет и очень уверенно рассказываю, что хороший повар никогда ничего не путает.",
+            "payoff_quote": "Это оказалась соль, а не сахар.",
+            "ending_quote": "Сам засмеялся и убрал соль подальше от сахара.",
+            "payoff_relative": 4,
+            "end_relative": 7,
+            "source_lines": [
+              {
+                "line": 0,
+                "s": 0.0,
+                "e": 7.98,
+                "text": "Камеру на стол повернул, сковородка уже нагрелась.",
+                "source_line": 0
+              },
+              {
+                "line": 1,
+                "s": 10.0,
+                "e": 19.73,
+                "text": "Готовлю омлет и очень уверенно рассказываю, что хороший повар никогда ничего не путает.",
+                "source_line": 1
+              },
+              {
+                "line": 2,
+                "s": 19.75,
+                "e": 21.98,
+                "text": "Рядом заваривается чай.",
+                "source_line": 2
+              },
+              {
+                "line": 3,
+                "s": 24.0,
+                "e": 31.745,
+                "text": "Беру банку, сыплю две ложки в кружку и делаю большой глоток.",
+                "source_line": 3
+              },
+              {
+                "line": 4,
+                "s": 31.765,
+                "e": 35.98,
+                "text": "Это оказалась соль, а не сахар.",
+                "source_line": 4
+              },
+              {
+                "line": 5,
+                "s": 38.0,
+                "e": 48.813,
+                "text": "Поставил солёный чай рядом с омлетом и говорю: на моём уровне поварского мастерства",
+                "source_line": 5
+              },
+              {
+                "line": 6,
+                "s": 48.833,
+                "e": 52.98,
+                "text": "напиток сразу идёт с гарниром.",
+                "source_line": 6
+              },
+              {
+                "line": 7,
+                "s": 55.0,
+                "e": 58.98,
+                "text": "Сам засмеялся и убрал соль подальше от сахара.",
+                "source_line": 7
+              }
+            ],
+            "excerpt": "Камеру на стол повернул, сковородка уже нагрелась. Готовлю омлет и очень уверенно рассказываю, что хороший повар никогда ничего не путает. Рядом заваривается чай. Беру банку, сыплю две ложки в кружку и делаю большой глоток. Это оказалась соль, а не сахар. Поставил солёный чай рядом с омлетом и говорю: на моём уровне поварского мастерства напиток сразу идёт с гарниром. Сам засмеялся и убрал соль подальше от сахара."
+          },
+          "selector_model": "gemma3:4b",
+          "verifier_model": "gemma3:4b"
+        }
+      ]
+    },
+    {
+      "id": "blind_humor_sound_test_only",
+      "profile": "humor",
+      "expected": [],
+      "passed": true,
+      "clips": [],
+      "meta": {
+        "model": "gemma3:4b",
+        "tokens": 980,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 0,
+      "unmatched": 0,
+      "seconds": 25.843,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Человек проверяет звуковые эффекты и аплодисменты, но не находит ничего смешного, завершая проверку и возвращая уровень звука.",
+            "payoff_line": 4,
+            "setup_line": 0,
+            "end_line": 4,
+            "kind": "none"
+          },
+          "protocol": "causal_summary_lines_v4"
+        }
+      ]
+    },
+    {
+      "id": "blind_mixed_school_exchange",
+      "profile": "mixed",
+      "expected": [
+        {
+          "setup_by": 24,
+          "payoff_by": 53,
+          "terms": [
+            "учитель",
+            "телефон",
+            "читать",
+            "урок"
+          ]
+        }
+      ],
+      "passed": true,
+      "clips": [
+        {
+          "start": 0.0,
+          "end": 53.33,
+          "score": 80,
+          "category": "take",
+          "hook": "Пока ждём игру, расскажу: встретил свою первую учительницу",
+          "title": "От этой простой фразы у меня весь день стал лучше.",
+          "description": "Пока ждём игру, расскажу: встретил свою первую учительницу. — От этой простой фразы у меня весь день стал лучше.",
+          "hashtags": [],
+          "highlight_words": [],
+          "reason": "Завершённый момент подтверждён текстом и проверкой содержания: От этой простой фразы у меня весь день стал лучше.",
+          "selection": {
+            "profile": "mixed",
+            "lane": "talk",
+            "quote": "От этой простой фразы у меня весь день стал лучше.",
+            "complete": true,
+            "source": "transcript",
+            "dimensions": {},
+            "semantic_state": "finished_idea",
+            "verified": true,
+            "setup_quote": "Пока ждём игру, расскажу: встретил свою первую учительницу.",
+            "ending_quote": "От этой простой фразы у меня весь день стал лучше.",
+            "selector_payoff_quote": "От этой простой фразы у меня весь день стал лучше.",
+            "quality_tier": "good"
+          }
+        }
+      ],
+      "meta": {
+        "model": "gemma3:4b",
+        "tokens": 1814,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 1,
+      "unmatched": 0,
+      "seconds": 65.433,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Встреча с первой учительницей и её фраза \"когда-то я учила тебя читать, а теперь ты проводишь мне урок по телефону\" вызвали у героя позитивный эмоциональный отклик и улучшили его настроение.",
+            "payoff_line": 6,
+            "setup_line": 1,
+            "end_line": 6,
+            "kind": "idea"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "verification": {
+            "result_summary": "The narrator experiences a positive shift in their day after hearing their former teacher's simple, reflective statement about their past relationship.",
+            "result_line": 6,
+            "state": "finished_idea",
+            "standalone": true,
+            "quality_tier": "good"
+          },
+          "proposal": {
+            "protocol": "causal_lines_v3",
+            "start": 0.0,
+            "end": 52.98,
+            "kind": "idea",
+            "setup_line": 1,
+            "payoff_line": 6,
+            "end_line": 6,
+            "setup_quote": "Пока ждём игру, расскажу: встретил свою первую учительницу.",
+            "payoff_quote": "От этой простой фразы у меня весь день стал лучше.",
+            "ending_quote": "От этой простой фразы у меня весь день стал лучше.",
+            "payoff_relative": 6,
+            "end_relative": 6,
+            "source_lines": [
+              {
+                "line": 0,
+                "s": 0.0,
+                "e": 7.98,
+                "text": "Матч ещё ищется, я не нажимаю готовность повторно.",
+                "source_line": 0
+              },
+              {
+                "line": 1,
+                "s": 10.0,
+                "e": 16.202,
+                "text": "Пока ждём игру, расскажу: встретил свою первую учительницу.",
+                "source_line": 1
+              },
+              {
+                "line": 2,
+                "s": 16.222,
+                "e": 23.98,
+                "text": "Она достала новый телефон и попросила помочь отправить голосовое сообщение.",
+                "source_line": 2
+              },
+              {
+                "line": 3,
+                "s": 26.0,
+                "e": 28.647,
+                "text": "Мы присели на лавку.",
+                "source_line": 3
+              },
+              {
+                "line": 4,
+                "s": 28.667,
+                "e": 35.98,
+                "text": "Я показал, где удерживать кнопку, а она записала приветствие своим внукам.",
+                "source_line": 4
+              },
+              {
+                "line": 5,
+                "s": 38.0,
+                "e": 46.98,
+                "text": "Она улыбнулась: когда-то я учила тебя читать, а теперь ты проводишь мне урок по телефону.",
+                "source_line": 5
+              },
+              {
+                "line": 6,
+                "s": 47.0,
+                "e": 52.98,
+                "text": "От этой простой фразы у меня весь день стал лучше.",
+                "source_line": 6
+              }
+            ],
+            "excerpt": "Матч ещё ищется, я не нажимаю готовность повторно. Пока ждём игру, расскажу: встретил свою первую учительницу. Она достала новый телефон и попросила помочь отправить голосовое сообщение. Мы присели на лавку. Я показал, где удерживать кнопку, а она записала приветствие своим внукам. Она улыбнулась: когда-то я учила тебя читать, а теперь ты проводишь мне урок по телефону. От этой простой фразы у меня весь день стал лучше."
+          },
+          "selector_model": "gemma3:4b",
+          "verifier_model": "gemma3:4b"
+        }
+      ]
+    },
+    {
+      "id": "blind_auto_go_last_stone",
+      "profile": "auto",
+      "expected": [
+        {
+          "setup_by": 22,
+          "payoff_by": 53,
+          "terms": [
+            "камень",
+            "камн",
+            "парти",
+            "групп",
+            "го"
+          ]
+        }
+      ],
+      "passed": false,
+      "clips": [],
+      "meta": {
+        "model": "gemma3:4b",
+        "tokens": 1824,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": false,
+        "covers_setup_and_payoff": false,
+        "russian_metadata": true,
+        "grounded_topic": false,
+        "no_external_links": true
+      },
+      "matched": 0,
+      "unmatched": 0,
+      "seconds": 63.072,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Соперник, оказавшись в невыгодной ситуации, признал поражение после того, как один ход, сделанный игроком, привел к гибели его группы, что подчеркивает важность даже небольших действий в сложной ситуации.",
+            "payoff_line": 7,
+            "setup_line": 2,
+            "end_line": 7,
+            "kind": "event"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "verification": {
+            "result_summary": "После серии просчетов и одного решающего хода, соперник в игре в го признал свое поражение.",
+            "result_line": 6,
+            "state": "finished_event",
+            "standalone": true,
+            "quality_tier": "strong"
+          },
+          "proposal": {
+            "protocol": "causal_lines_v3",
+            "start": 0.0,
+            "end": 52.98,
+            "kind": "event",
+            "setup_line": 2,
+            "payoff_line": 7,
+            "end_line": 7,
+            "setup_quote": "Соперник предложил мне сдаться, потому что моя большая группа почти окружена.",
+            "payoff_quote": "Соперник признал поражение: один камень перевернул всю партию в го.",
+            "ending_quote": "Соперник признал поражение: один камень перевернул всю партию в го.",
+            "payoff_relative": 7,
+            "end_relative": 7,
+            "source_lines": [
+              {
+                "line": 0,
+                "s": 0.0,
+                "e": 4.78,
+                "text": "Доску на экране видно, звук убавлю.",
+                "source_line": 0
+              },
+              {
+                "line": 1,
+                "s": 4.8,
+                "e": 7.98,
+                "text": "Продолжаем партию в го.",
+                "source_line": 1
+              },
+              {
+                "line": 2,
+                "s": 10.0,
+                "e": 17.745,
+                "text": "Соперник предложил мне сдаться, потому что моя большая группа почти окружена.",
+                "source_line": 2
+              },
+              {
+                "line": 3,
+                "s": 17.765,
+                "e": 21.98,
+                "text": "Я попросил доиграть ещё один ход.",
+                "source_line": 3
+              },
+              {
+                "line": 4,
+                "s": 24.0,
+                "e": 30.73,
+                "text": "Нашёл место для одного камня и разрезал его соединение.",
+                "source_line": 4
+              },
+              {
+                "line": 5,
+                "s": 30.75,
+                "e": 35.98,
+                "text": "Несколько ходов мы оба молча считали варианты.",
+                "source_line": 5
+              },
+              {
+                "line": 6,
+                "s": 38.0,
+                "e": 45.48,
+                "text": "При подсчёте оказалось, что его группа погибла, а моя выжила.",
+                "source_line": 6
+              },
+              {
+                "line": 7,
+                "s": 45.5,
+                "e": 52.98,
+                "text": "Соперник признал поражение: один камень перевернул всю партию в го.",
+                "source_line": 7
+              }
+            ],
+            "excerpt": "Доску на экране видно, звук убавлю. Продолжаем партию в го. Соперник предложил мне сдаться, потому что моя большая группа почти окружена. Я попросил доиграть ещё один ход. Нашёл место для одного камня и разрезал его соединение. Несколько ходов мы оба молча считали варианты. При подсчёте оказалось, что его группа погибла, а моя выжила. Соперник признал поражение: один камень перевернул всю партию в го."
+          },
+          "selector_model": "gemma3:4b",
+          "verifier_model": "gemma3:4b"
+        }
+      ]
+    },
+    {
+      "id": "blind_auto_paid_segment",
+      "profile": "auto",
+      "expected": [],
+      "passed": true,
+      "clips": [],
+      "meta": {
+        "model": "gemma3:4b",
+        "tokens": 1737,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 0,
+      "unmatched": 0,
+      "seconds": 45.74,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Рекламный блок партнера завершился, и эфир вернулся к обсуждению товара.",
+            "payoff_line": 6,
+            "setup_line": 0,
+            "end_line": 6,
+            "kind": "event"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "verification": {
+            "result_summary": "Описана рекламная интеграция партнера с промокодом СВЕТ и информацией о скидке на лампу.",
+            "result_line": 2,
+            "state": "finished_event",
+            "standalone": true,
+            "quality_tier": "good"
+          },
+          "proposal": {
+            "protocol": "causal_lines_v3",
+            "start": 0.0,
+            "end": 51.98,
+            "kind": "event",
+            "setup_line": 0,
+            "payoff_line": 6,
+            "end_line": 6,
+            "setup_quote": "Сейчас будет оплаченный рекламный блок нашего партнёра, это не история из игры.",
+            "payoff_quote": "На этом оплаченная интеграция заканчивается.",
+            "ending_quote": "На этом оплаченная интеграция заканчивается.",
+            "payoff_relative": 6,
+            "end_relative": 6,
+            "source_lines": [
+              {
+                "line": 0,
+                "s": 0.0,
+                "e": 9.98,
+                "text": "Сейчас будет оплаченный рекламный блок нашего партнёра, это не история из игры.",
+                "source_line": 0
+              },
+              {
+                "line": 1,
+                "s": 12.0,
+                "e": 16.266,
+                "text": "Расскажу о скидке на лампу.",
+                "source_line": 1
+              },
+              {
+                "line": 2,
+                "s": 16.286,
+                "e": 23.98,
+                "text": "По промокоду СВЕТ можно получить предложение до конца недели.",
+                "source_line": 2
+              },
+              {
+                "line": 3,
+                "s": 26.0,
+                "e": 34.23,
+                "text": "На витрине есть несколько цветов, а доставка зависит от вашего города.",
+                "source_line": 3
+              },
+              {
+                "line": 4,
+                "s": 34.25,
+                "e": 37.98,
+                "text": "Условия акции указаны у продавца.",
+                "source_line": 4
+              },
+              {
+                "line": 5,
+                "s": 40.0,
+                "e": 46.525,
+                "text": "Ещё раз повторяю рекламный промокод СВЕТ.",
+                "source_line": 5
+              },
+              {
+                "line": 6,
+                "s": 46.545,
+                "e": 51.98,
+                "text": "На этом оплаченная интеграция заканчивается.",
+                "source_line": 6
+              }
+            ],
+            "excerpt": "Сейчас будет оплаченный рекламный блок нашего партнёра, это не история из игры. Расскажу о скидке на лампу. По промокоду СВЕТ можно получить предложение до конца недели. На витрине есть несколько цветов, а доставка зависит от вашего города. Условия акции указаны у продавца. Ещё раз повторяю рекламный промокод СВЕТ. На этом оплаченная интеграция заканчивается."
+          },
+          "selector_model": "gemma3:4b",
+          "verifier_model": "gemma3:4b"
+        }
+      ]
+    },
+    {
+      "id": "blind_talk_unresolved_answer",
+      "profile": "talk",
+      "expected": [],
+      "passed": true,
+      "clips": [],
+      "meta": {
+        "model": "gemma3:4b",
+        "tokens": 990,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 0,
+      "unmatched": 0,
+      "seconds": 26.668,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Эпизод не завершен, так как ведущий намеренно не раскрывает деталей о ремонте микроскопа и не дает ответа на вопрос, что именно было внутри.",
+            "payoff_line": 6,
+            "setup_line": 0,
+            "end_line": 6,
+            "kind": "none"
+          },
+          "protocol": "causal_summary_lines_v4"
+        }
+      ]
+    }
+  ],
+  "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+  "summary": {
+    "cases": 10,
+    "passed": 7,
+    "errors": 0,
+    "positive_cases": 6,
+    "positive_cases_fully_passed": 4,
+    "negative_cases": 4,
+    "negative_cases_correctly_empty": 3,
+    "expected_moments": 6,
+    "matched_complete_moments": 4,
+    "unmatched_selected_clips": 1,
+    "seconds_total": 531.286,
+    "seconds_median": 59.251,
+    "per_profile": {
+      "auto": {
+        "cases": 2,
+        "passed": 1
+      },
+      "gaming": {
+        "cases": 2,
+        "passed": 1
+      },
+      "humor": {
+        "cases": 2,
+        "passed": 2
+      },
+      "mixed": {
+        "cases": 1,
+        "passed": 1
+      },
+      "talk": {
+        "cases": 3,
+        "passed": 2
+      }
+    }
+  },
+  "source_changed_during_run": false,
+  "comparison": {
+    "same_fixture": true,
+    "same_model_digest": false,
+    "same_case_ids": true,
+    "before": {
+      "cases": 10,
+      "passed": 10,
+      "errors": 0,
+      "positive_cases": 6,
+      "positive_cases_fully_passed": 6,
+      "negative_cases": 4,
+      "negative_cases_correctly_empty": 4,
+      "expected_moments": 6,
+      "matched_complete_moments": 6,
+      "unmatched_selected_clips": 0,
+      "seconds_total": 479.227,
+      "seconds_median": 41.236,
+      "per_profile": {
+        "auto": {
+          "cases": 2,
+          "passed": 2
+        },
+        "gaming": {
+          "cases": 2,
+          "passed": 2
+        },
+        "humor": {
+          "cases": 2,
+          "passed": 2
+        },
+        "mixed": {
+          "cases": 1,
+          "passed": 1
+        },
+        "talk": {
+          "cases": 3,
+          "passed": 3
+        }
+      }
+    },
+    "after": {
+      "cases": 10,
+      "passed": 7,
+      "errors": 0,
+      "positive_cases": 6,
+      "positive_cases_fully_passed": 4,
+      "negative_cases": 4,
+      "negative_cases_correctly_empty": 3,
+      "expected_moments": 6,
+      "matched_complete_moments": 4,
+      "unmatched_selected_clips": 1,
+      "seconds_total": 531.286,
+      "seconds_median": 59.251,
+      "per_profile": {
+        "auto": {
+          "cases": 2,
+          "passed": 1
+        },
+        "gaming": {
+          "cases": 2,
+          "passed": 1
+        },
+        "humor": {
+          "cases": 2,
+          "passed": 2
+        },
+        "mixed": {
+          "cases": 1,
+          "passed": 1
+        },
+        "talk": {
+          "cases": 3,
+          "passed": 2
+        }
+      }
+    },
+    "paired_without_errors": {
+      "cases": 10,
+      "before_passed": 10,
+      "after_passed": 7,
+      "excluded_for_error": [],
+      "note": "Protocol/runtime failures are not counted as editorial false positives in this subset."
+    },
+    "changed_cases": [
+      {
+        "id": "blind_game_future_test",
+        "before_passed": true,
+        "after_passed": false
+      },
+      {
+        "id": "blind_talk_bread_storage",
+        "before_passed": true,
+        "after_passed": false
+      },
+      {
+        "id": "blind_auto_go_last_stone",
+        "before_passed": true,
+        "after_passed": false
+      }
+    ]
+  },
+  "evaluation_phase": "known_development_cases_not_independent_holdout"
+}

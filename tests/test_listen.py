@@ -246,6 +246,7 @@ st = {"buffer_min": 20, "min_score": 80, "must_clip_min": 15, "live_per_hour": 4
       "ai_every_min": 1, "min_len": 15, "max_len": 60, "style": "bounce", "layout": "blur"}
 sf = live.Session(dict(job, clips=[], source={"url": "https://www.youtube.com/@x/live", "name": "x"}, title="t", uploader="u", creator=None), st)
 sf.started_at = time.time() - 3600
+sf.t_done = 60.0  # the supplied words/window belong to already transcribed audio
 made = []
 sf._add_clip = lambda c: made.append(c)
 live.brain.judge_signals = lambda *a, **k: ([], 0)

@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,'.')
 os.environ['PEAKCUT_DATA']=tempfile.mkdtemp(prefix='pc-live-reliable-')
-from studio import live,brain,jobs,creators
+from studio import ai,config,live,brain,jobs,creators
 
 def session():
     root=tempfile.mkdtemp(prefix='pc-live-session-')
@@ -16,6 +16,22 @@ def session():
     return s
 
 class LiveReliability(unittest.TestCase):
+    def test_live_checks_receive_effective_saved_or_environment_budget(self):
+        for saved, environment, expected in ((None, 180, 180), (None, 90, 90), (240, 90, 240)):
+            with self.subTest(saved=saved, environment=environment):
+                s=session();s.settings['vision_mode']='off'
+                candidate={'start':0,'end':30,'score':95,'reason':'test'}
+                with patch.object(ai, 'current', return_value={'live_timeout':saved}), \
+                        patch.object(config, 'LIVE_AI_TIMEOUT', environment), \
+                        patch.object(brain, 'judge_transcript', return_value=([candidate],0)) as transcript, \
+                        patch.object(brain, 'judge_signals', return_value=([],0)) as signals, \
+                        patch.object(live.scouting, 'standalone_without_reaction', return_value=False), \
+                        patch.object(s, '_visual_check', return_value=([], {'status':'off'})), \
+                        patch.object(s, '_add_clip'), patch.object(s, '_verdict'):
+                    s._ai_check()
+                self.assertEqual(transcript.call_args.kwargs['timeout'],expected)
+                self.assertEqual(signals.call_args.kwargs['timeout'],expected)
+
     def test_manual_queue_does_not_call_ai(self):
         s=session();s.manual=[{'start':10,'end':40}]
         with patch.object(s,'_add_clip') as add,patch.object(brain,'describe') as describe:

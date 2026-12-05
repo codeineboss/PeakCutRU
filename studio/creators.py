@@ -20,6 +20,7 @@ DEFAULTS = {"name": "", "channel": "", "style": "bounce", "layout": "blur", "cap
             "max_clips": 6, "min_score": 80, "auto_watch": False, "buffer_min": 20, "live_per_hour": 4, "ai_every_min": 3, "ai_only_on_spike": True, "auto_jump_pct": 60,
             "decide_mode": "both", "must_clip_min": 0, "min_gap_min": 2,
             "game": "", "hook_text": "", "description_text": "",
+            "content_profile": "auto", "vision_mode": "auto",
             "trigger_words": "сделайте клип, клипните" if config.RUSSIAN_PROFILE else "clip that, clip it",
             "autopost": False, "accounts": [], "post_min_score": 75, "post_gap_min": 45, "daily_cap": 6,
             "privacy": "public", "post_footer": "", "rate_per_1k": 0.0, "channels": {},
@@ -470,6 +471,12 @@ def _clean(data: dict) -> dict:
             v = max(0.0, min(1000.0, float(v or 0)))
         elif k == "decide_mode":
             v = v if v in ("both", "either") else "both"
+        elif k == "content_profile":
+            from . import scouting
+            v = scouting.normalize_profile(v, strict=True)
+        elif k == "vision_mode":
+            if v not in ("off", "auto", "on"):
+                raise ValueError("Выберите режим анализа изображения: выключен, автоматически или включён.")
         elif k == "privacy":
             v = v if v in ("public", "unlisted", "private") else "public"
         elif k == "lang":

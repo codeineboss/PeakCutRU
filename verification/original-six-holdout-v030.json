@@ -1,0 +1,797 @@
+{
+  "kind": "scripted_transcript_only",
+  "model": "qwen3.5:4b",
+  "created_utc": "2026-12-05T09:40:25.660061+00:00",
+  "fixture_sha256": "4c5845b591978392f95a914d7b51feb0fb0eb4012770ec10b5c9b2c93058ffb1",
+  "code_sha256": "7672e79e6e72e6004487661be8626f819b147f047b72fcd02b5a83dbffae06af",
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "logical_cpus": 3
+  },
+  "disclosure": "Fresh independently authored scripted synthetic Russian holdout. These are invented 72-second transcripts, not real Twitch recordings or evidence of real-stream performance. Four positive complete events and two explicit negatives; no previous fixture content or selection output was used to author them.",
+  "limitations": [
+    "No audio recognition or visual analysis tested.",
+    "No production precision/recall claim from scripted cases.",
+    "One model run per scenario; sampling can vary between runs.",
+    "Runtime belongs to this computer and may include model loading or competing tasks."
+  ],
+  "cases": [
+    {
+      "id": "index_holdout_gaming_counterweight",
+      "profile": "gaming",
+      "expected": [
+        {
+          "setup_by": 6,
+          "payoff_by": 36,
+          "terms": [
+            "противовес",
+            "платформ",
+            "ящик",
+            "вес"
+          ]
+        }
+      ],
+      "passed": false,
+      "clips": [
+        {
+          "start": 0.0,
+          "end": 34.06,
+          "score": 80,
+          "category": "other",
+          "hook": "Здесь платформа поднимается, только пока на кнопке лежит ящик",
+          "title": "Беру ящик, а платформа остаётся наверху.",
+          "description": "Здесь платформа поднимается, только пока на кнопке лежит ящик. — Беру ящик, а платформа остаётся наверху. — Можно спокойно переехать. Готово: ящик поставлен в верхнее гнездо, дверь открылась.",
+          "hashtags": [],
+          "highlight_words": [],
+          "reason": "Завершённый момент подтверждён текстом и проверкой содержания: Можно спокойно переехать. Готово: ящик поставлен в верхнее гнездо, дверь открылась.",
+          "selection": {
+            "profile": "gaming",
+            "lane": "gameplay",
+            "quote": "Можно спокойно переехать. Готово: ящик поставлен в верхнее гнездо, дверь открылась.",
+            "complete": true,
+            "source": "transcript",
+            "dimensions": {},
+            "semantic_state": "finished_event",
+            "verified": true,
+            "setup_quote": "Здесь платформа поднимается, только пока на кнопке лежит ящик.",
+            "ending_quote": "Можно спокойно переехать. Готово: ящик поставлен в верхнее гнездо, дверь открылась.",
+            "selector_payoff_quote": "Беру ящик, а платформа остаётся наверху.",
+            "quality_tier": "good"
+          }
+        }
+      ],
+      "meta": {
+        "model": "qwen3.5:4b",
+        "tokens": 2160,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": false,
+        "russian_metadata": true,
+        "grounded_topic": false,
+        "no_external_links": true
+      },
+      "matched": 0,
+      "unmatched": 1,
+      "seconds": 95.629,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Герой решил, что маленький робот может заменить вес ящика для поднятия платформы, и успешно переместил предмет в верхнее гнездо.",
+            "payoff_line": 8,
+            "setup_line": 1,
+            "end_line": 9,
+            "kind": "event"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "verification": {
+            "result_summary": "Робот и персонаж решили проблему с платформой, заменив вес ящика весом робота, что позволило открыть дверь.",
+            "result_line": 9,
+            "state": "finished_event",
+            "standalone": true,
+            "quality_tier": "good"
+          },
+          "proposal": {
+            "protocol": "causal_lines_v3",
+            "start": 0.0,
+            "end": 33.98,
+            "kind": "event",
+            "setup_line": 1,
+            "payoff_line": 8,
+            "end_line": 9,
+            "setup_quote": "Здесь платформа поднимается, только пока на кнопке лежит ящик.",
+            "payoff_quote": "Беру ящик, а платформа остаётся наверху.",
+            "ending_quote": "Можно спокойно переехать. Готово: ящик поставлен в верхнее гнездо, дверь открылась.",
+            "payoff_relative": 8,
+            "end_relative": 9,
+            "source_lines": [
+              {
+                "line": 0,
+                "s": 0.0,
+                "e": 5.98,
+                "text": "Секунду, я уберу курсор, чтобы было видно всю комнату.",
+                "source_line": 0
+              },
+              {
+                "line": 1,
+                "s": 6.0,
+                "e": 9.837,
+                "text": "Здесь платформа поднимается, только пока на кнопке лежит ящик.",
+                "source_line": 1
+              },
+              {
+                "line": 2,
+                "s": 9.857,
+                "e": 11.98,
+                "text": "А ящик нам нужен наверху.",
+                "source_line": 2
+              },
+              {
+                "line": 3,
+                "s": 12.0,
+                "e": 15.837,
+                "text": "Пробовал забрать его прыжком: кнопка отпускается, платформа сразу падает.",
+                "source_line": 3
+              },
+              {
+                "line": 4,
+                "s": 15.857,
+                "e": 17.98,
+                "text": "Значит, вес надо чем-то заменить.",
+                "source_line": 4
+              },
+              {
+                "line": 5,
+                "s": 18.0,
+                "e": 20.78,
+                "text": "Вот этот маленький робот тоже давит кнопку.",
+                "source_line": 5
+              },
+              {
+                "line": 6,
+                "s": 20.8,
+                "e": 23.98,
+                "text": "Ящик пока оставлю на месте, робота подведу рядом.",
+                "source_line": 6
+              },
+              {
+                "line": 7,
+                "s": 24.0,
+                "e": 26.123,
+                "text": "Теперь робот встал на кнопку.",
+                "source_line": 7
+              },
+              {
+                "line": 8,
+                "s": 26.143,
+                "e": 28.694,
+                "text": "Беру ящик, а платформа остаётся наверху.",
+                "source_line": 8
+              },
+              {
+                "line": 9,
+                "s": 28.714,
+                "e": 33.98,
+                "text": "Можно спокойно переехать. Готово: ящик поставлен в верхнее гнездо, дверь открылась.",
+                "source_line": 9
+              }
+            ],
+            "excerpt": "Секунду, я уберу курсор, чтобы было видно всю комнату. Здесь платформа поднимается, только пока на кнопке лежит ящик. А ящик нам нужен наверху. Пробовал забрать его прыжком: кнопка отпускается, платформа сразу падает. Значит, вес надо чем-то заменить. Вот этот маленький робот тоже давит кнопку. Ящик пока оставлю на месте, робота подведу рядом. Теперь робот встал на кнопку. Беру ящик, а платформа остаётся наверху. Можно спокойно переехать. Готово: ящик поставлен в верхнее гнездо, дверь открылась."
+          },
+          "selector_model": "qwen3.5:4b",
+          "verifier_model": "qwen3.5:4b"
+        }
+      ]
+    },
+    {
+      "id": "index_holdout_talk_name_tags",
+      "profile": "talk",
+      "expected": [
+        {
+          "setup_by": 6,
+          "payoff_by": 36,
+          "terms": [
+            "бейдж",
+            "имён",
+            "имен",
+            "ведущ",
+            "гост"
+          ]
+        }
+      ],
+      "passed": true,
+      "clips": [
+        {
+          "start": 0.0,
+          "end": 42.06,
+          "score": 80,
+          "category": "take",
+          "hook": "На встрече соседей я впервые был ведущим",
+          "title": "Всем имена приготовил, а представиться самому за весь вечер забыл.",
+          "description": "На встрече соседей я впервые был ведущим. — Всем имена приготовил, а представиться самому за весь вечер забыл. — Теперь в списке подготовки первым пунктом напишу собственное имя.",
+          "hashtags": [],
+          "highlight_words": [],
+          "reason": "Завершённый момент подтверждён текстом и проверкой содержания: Теперь в списке подготовки первым пунктом напишу собственное имя.",
+          "selection": {
+            "profile": "talk",
+            "lane": "talk",
+            "quote": "Теперь в списке подготовки первым пунктом напишу собственное имя.",
+            "complete": true,
+            "source": "transcript",
+            "dimensions": {},
+            "semantic_state": "finished_idea",
+            "verified": true,
+            "setup_quote": "На встрече соседей я впервые был ведущим.",
+            "ending_quote": "Теперь в списке подготовки первым пунктом напишу собственное имя.",
+            "selector_payoff_quote": "Всем имена приготовил, а представиться самому за весь вечер забыл.",
+            "quality_tier": "good"
+          }
+        }
+      ],
+      "meta": {
+        "model": "qwen3.5:4b",
+        "tokens": 2048,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 1,
+      "unmatched": 0,
+      "seconds": 79.383,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Герой рассказывает историю о том, как забыл представиться на встрече соседей из-за отсутствия собственного бейджа.",
+            "payoff_line": 8,
+            "setup_line": 1,
+            "end_line": 9,
+            "kind": "event"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "verification": {
+            "result_summary": "Автор признаёт, что забыл написать своё имя в списке подготовки, несмотря на тщательную подготовку к другим моментам встречи.",
+            "result_line": 9,
+            "state": "finished_idea",
+            "standalone": true,
+            "quality_tier": "good"
+          },
+          "proposal": {
+            "protocol": "causal_lines_v3",
+            "start": 0.0,
+            "end": 41.98,
+            "kind": "event",
+            "setup_line": 1,
+            "payoff_line": 8,
+            "end_line": 9,
+            "setup_quote": "На встрече соседей я впервые был ведущим.",
+            "payoff_quote": "Всем имена приготовил, а представиться самому за весь вечер забыл.",
+            "ending_quote": "Теперь в списке подготовки первым пунктом напишу собственное имя.",
+            "payoff_relative": 8,
+            "end_relative": 9,
+            "source_lines": [
+              {
+                "line": 0,
+                "s": 0.0,
+                "e": 5.98,
+                "text": "Расскажу маленькую историю с вчерашнего вечера, пока чай остывает.",
+                "source_line": 0
+              },
+              {
+                "line": 1,
+                "s": 6.0,
+                "e": 9.211,
+                "text": "На встрече соседей я впервые был ведущим.",
+                "source_line": 1
+              },
+              {
+                "line": 2,
+                "s": 9.231,
+                "e": 11.98,
+                "text": "Больше всего боялся перепутать имена гостей.",
+                "source_line": 2
+              },
+              {
+                "line": 3,
+                "s": 12.0,
+                "e": 17.98,
+                "text": "Поэтому заранее написал крупные бейджи и попросил всех прикрепить их на одежду.",
+                "source_line": 3
+              },
+              {
+                "line": 4,
+                "s": 18.0,
+                "e": 23.98,
+                "text": "Весь вечер я без запинки обращался к людям по имени и думал, как хорошо подготовился.",
+                "source_line": 4
+              },
+              {
+                "line": 5,
+                "s": 24.0,
+                "e": 27.98,
+                "text": "В конце одна соседка тихо спросила: а вас как зовут?",
+                "source_line": 5
+              },
+              {
+                "line": 6,
+                "s": 28.0,
+                "e": 29.98,
+                "text": "Я начал показывать свой бейдж.",
+                "source_line": 6
+              },
+              {
+                "line": 7,
+                "s": 30.0,
+                "e": 32.451,
+                "text": "А своего бейджа у меня не было.",
+                "source_line": 7
+              },
+              {
+                "line": 8,
+                "s": 32.471,
+                "e": 35.98,
+                "text": "Всем имена приготовил, а представиться самому за весь вечер забыл.",
+                "source_line": 8
+              },
+              {
+                "line": 9,
+                "s": 36.0,
+                "e": 41.98,
+                "text": "Теперь в списке подготовки первым пунктом напишу собственное имя.",
+                "source_line": 9
+              }
+            ],
+            "excerpt": "Расскажу маленькую историю с вчерашнего вечера, пока чай остывает. На встрече соседей я впервые был ведущим. Больше всего боялся перепутать имена гостей. Поэтому заранее написал крупные бейджи и попросил всех прикрепить их на одежду. Весь вечер я без запинки обращался к людям по имени и думал, как хорошо подготовился. В конце одна соседка тихо спросила: а вас как зовут? Я начал показывать свой бейдж. А своего бейджа у меня не было. Всем имена приготовил, а представиться самому за весь вечер забыл. Теперь в списке подготовки первым пунктом напишу собственное имя."
+          },
+          "selector_model": "qwen3.5:4b",
+          "verifier_model": "qwen3.5:4b"
+        }
+      ]
+    },
+    {
+      "id": "index_holdout_humor_calendar_plant",
+      "profile": "humor",
+      "expected": [
+        {
+          "setup_by": 6,
+          "payoff_by": 36,
+          "terms": [
+            "фикус",
+            "растен",
+            "полив",
+            "напоминан",
+            "цвет"
+          ]
+        }
+      ],
+      "passed": false,
+      "clips": [],
+      "meta": {
+        "model": "qwen3.5:4b",
+        "tokens": 2219,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": false,
+        "covers_setup_and_payoff": false,
+        "russian_metadata": true,
+        "grounded_topic": false,
+        "no_external_links": true
+      },
+      "matched": 0,
+      "unmatched": 0,
+      "seconds": 87.284,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Герой рассказывает, как заблудился в заботе о пластиковом растении из-за подарка соседки, и меняет задачу на уход за настоящим.",
+            "payoff_line": 10,
+            "setup_line": 2,
+            "end_line": 10,
+            "kind": "joke"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "verification": {
+            "result_summary": "История о том, что герой ухаживал за подаренным искусственным растением по расписанию, пока не узнал правду.",
+            "result_line": 7,
+            "state": "finished_event",
+            "standalone": true,
+            "quality_tier": "good"
+          },
+          "proposal": {
+            "protocol": "causal_lines_v3",
+            "start": 0.0,
+            "end": 35.98,
+            "kind": "joke",
+            "setup_line": 2,
+            "payoff_line": 10,
+            "end_line": 10,
+            "setup_quote": "Я всё время забывал поливать фикус.",
+            "payoff_quote": "Зато единственное моё растение теперь ещё и вымыто по расписанию.",
+            "ending_quote": "Зато единственное моё растение теперь ещё и вымыто по расписанию.",
+            "payoff_relative": 10,
+            "end_relative": 10,
+            "source_lines": [
+              {
+                "line": 0,
+                "s": 0.0,
+                "e": 2.48,
+                "text": "У меня небольшое бытовое достижение.",
+                "source_line": 0
+              },
+              {
+                "line": 1,
+                "s": 2.5,
+                "e": 5.98,
+                "text": "Сейчас покажу, только камеру поворачивать не надо.",
+                "source_line": 1
+              },
+              {
+                "line": 2,
+                "s": 6.0,
+                "e": 8.749,
+                "text": "Я всё время забывал поливать фикус.",
+                "source_line": 2
+              },
+              {
+                "line": 3,
+                "s": 8.769,
+                "e": 11.98,
+                "text": "Решил стать ответственным и поставил ежедневное напоминание.",
+                "source_line": 3
+              },
+              {
+                "line": 4,
+                "s": 12.0,
+                "e": 14.551,
+                "text": "Неделю телефон говорил: пора полить фикус.",
+                "source_line": 4
+              },
+              {
+                "line": 5,
+                "s": 14.571,
+                "e": 17.98,
+                "text": "Я старательно нажимал «выполнено» и шёл за водой.",
+                "source_line": 5
+              },
+              {
+                "line": 6,
+                "s": 18.0,
+                "e": 23.98,
+                "text": "Сегодня соседка увидела эту дисциплину и спросила, зачем я вообще лью воду в этот горшок.",
+                "source_line": 6
+              },
+              {
+                "line": 7,
+                "s": 24.0,
+                "e": 27.837,
+                "text": "Оказалось, она ещё при переезде подарила мне искусственный фикус.",
+                "source_line": 7
+              },
+              {
+                "line": 8,
+                "s": 27.857,
+                "e": 29.98,
+                "text": "На дне даже наклейка осталась.",
+                "source_line": 8
+              },
+              {
+                "line": 9,
+                "s": 30.0,
+                "e": 32.451,
+                "text": "То есть неделю я ухаживал за пластиком.",
+                "source_line": 9
+              },
+              {
+                "line": 10,
+                "s": 32.471,
+                "e": 35.98,
+                "text": "Зато единственное моё растение теперь ещё и вымыто по расписанию.",
+                "source_line": 10
+              }
+            ],
+            "excerpt": "У меня небольшое бытовое достижение. Сейчас покажу, только камеру поворачивать не надо. Я всё время забывал поливать фикус. Решил стать ответственным и поставил ежедневное напоминание. Неделю телефон говорил: пора полить фикус. Я старательно нажимал «выполнено» и шёл за водой. Сегодня соседка увидела эту дисциплину и спросила, зачем я вообще лью воду в этот горшок. Оказалось, она ещё при переезде подарила мне искусственный фикус. На дне даже наклейка осталась. То есть неделю я ухаживал за пластиком. Зато единственное моё растение теперь ещё и вымыто по расписанию."
+          },
+          "selector_model": "qwen3.5:4b",
+          "verifier_model": "qwen3.5:4b"
+        }
+      ]
+    },
+    {
+      "id": "index_holdout_auto_map_fold",
+      "profile": "auto",
+      "expected": [
+        {
+          "setup_by": 6,
+          "payoff_by": 36,
+          "terms": [
+            "карт",
+            "маршрут",
+            "сгиб",
+            "склад",
+            "дожд"
+          ]
+        }
+      ],
+      "passed": true,
+      "clips": [
+        {
+          "start": 0.0,
+          "end": 36.06,
+          "score": 80,
+          "category": "other",
+          "hook": "Мы шли по бумажной карте, начался дождь, и маршрут оказался прям",
+          "title": "По фотографии дошли до станции и уехали домой.",
+          "description": "Мы шли по бумажной карте, начался дождь, и маршрут оказался прямо на мокром сгибе. — По фотографии дошли до станции и уехали домой. — Обычный снимок карты спас весь обратный маршрут.",
+          "hashtags": [],
+          "highlight_words": [],
+          "reason": "Завершённый момент подтверждён текстом и проверкой содержания: Обычный снимок карты спас весь обратный маршрут.",
+          "selection": {
+            "profile": "auto",
+            "lane": "reaction",
+            "quote": "Обычный снимок карты спас весь обратный маршрут.",
+            "complete": true,
+            "source": "transcript",
+            "dimensions": {},
+            "semantic_state": "finished_event",
+            "verified": true,
+            "setup_quote": "Мы шли по бумажной карте, начался дождь, и маршрут оказался прямо на мокром сгибе.",
+            "ending_quote": "Обычный снимок карты спас весь обратный маршрут.",
+            "selector_payoff_quote": "По фотографии дошли до станции и уехали домой.",
+            "quality_tier": "good"
+          }
+        }
+      ],
+      "meta": {
+        "model": "qwen3.5:4b",
+        "tokens": 2087,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 1,
+      "unmatched": 0,
+      "seconds": 77.607,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Герой спасает обратный маршрут, используя сохранённое фото карты вместо испорченной бумажной версии.",
+            "payoff_line": 7,
+            "setup_line": 2,
+            "end_line": 8,
+            "kind": "event"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "verification": {
+            "result_summary": "Обычный эпизод, где обычный снимок карты позволил найти нужный поворот после дождя.",
+            "result_line": 8,
+            "state": "finished_event",
+            "standalone": true,
+            "quality_tier": "good"
+          },
+          "proposal": {
+            "protocol": "causal_lines_v3",
+            "start": 0.0,
+            "end": 35.98,
+            "kind": "event",
+            "setup_line": 2,
+            "payoff_line": 7,
+            "end_line": 8,
+            "setup_quote": "Мы шли по бумажной карте, начался дождь, и маршрут оказался прямо на мокром сгибе.",
+            "payoff_quote": "По фотографии дошли до станции и уехали домой.",
+            "ending_quote": "Обычный снимок карты спас весь обратный маршрут.",
+            "payoff_relative": 7,
+            "end_relative": 8,
+            "source_lines": [
+              {
+                "line": 0,
+                "s": 0.0,
+                "e": 3.672,
+                "text": "Вот вещь, которая вчера неожиданно пригодилась на прогулке.",
+                "source_line": 0
+              },
+              {
+                "line": 1,
+                "s": 3.692,
+                "e": 5.98,
+                "text": "Говорю спокойно, все уже дома.",
+                "source_line": 1
+              },
+              {
+                "line": 2,
+                "s": 6.0,
+                "e": 11.98,
+                "text": "Мы шли по бумажной карте, начался дождь, и маршрут оказался прямо на мокром сгибе.",
+                "source_line": 2
+              },
+              {
+                "line": 3,
+                "s": 12.0,
+                "e": 17.98,
+                "text": "Чернила там расплылись: развилка видна, а куда сворачивать дальше, уже не разобрать.",
+                "source_line": 3
+              },
+              {
+                "line": 4,
+                "s": 18.0,
+                "e": 23.98,
+                "text": "Я вспомнил, что утром сфотографировал карту, чтобы отправить приятелю место встречи.",
+                "source_line": 4
+              },
+              {
+                "line": 5,
+                "s": 24.0,
+                "e": 26.98,
+                "text": "В телефоне не было сети, но фотография сохранилась.",
+                "source_line": 5
+              },
+              {
+                "line": 6,
+                "s": 27.0,
+                "e": 29.98,
+                "text": "Увеличили именно этот сгиб и увидели нужный поворот.",
+                "source_line": 6
+              },
+              {
+                "line": 7,
+                "s": 30.0,
+                "e": 33.18,
+                "text": "По фотографии дошли до станции и уехали домой.",
+                "source_line": 7
+              },
+              {
+                "line": 8,
+                "s": 33.2,
+                "e": 35.98,
+                "text": "Обычный снимок карты спас весь обратный маршрут.",
+                "source_line": 8
+              }
+            ],
+            "excerpt": "Вот вещь, которая вчера неожиданно пригодилась на прогулке. Говорю спокойно, все уже дома. Мы шли по бумажной карте, начался дождь, и маршрут оказался прямо на мокром сгибе. Чернила там расплылись: развилка видна, а куда сворачивать дальше, уже не разобрать. Я вспомнил, что утром сфотографировал карту, чтобы отправить приятелю место встречи. В телефоне не было сети, но фотография сохранилась. Увеличили именно этот сгиб и увидели нужный поворот. По фотографии дошли до станции и уехали домой. Обычный снимок карты спас весь обратный маршрут."
+          },
+          "selector_model": "qwen3.5:4b",
+          "verifier_model": "qwen3.5:4b"
+        }
+      ]
+    },
+    {
+      "id": "index_holdout_mixed_unfinished_build_plan",
+      "profile": "mixed",
+      "expected": [],
+      "passed": true,
+      "clips": [],
+      "meta": {
+        "model": "qwen3.5:4b",
+        "tokens": 2815,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 0,
+      "unmatched": 0,
+      "seconds": 90.096,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Герой признаёт, что сегодня ничего не решит и просто соберёт список вопросов для следующей встречи.",
+            "payoff_line": 16,
+            "setup_line": 0,
+            "end_line": 20,
+            "kind": "idea"
+          },
+          "protocol": "causal_summary_lines_v4",
+          "rejected_proposal": {
+            "result_summary": "Герой признаёт, что сегодня ничего не решит и просто соберёт список вопросов для следующей встречи.",
+            "payoff_line": 16,
+            "setup_line": 0,
+            "end_line": 20,
+            "kind": "idea"
+          },
+          "validation_error": "Отрезок от строки 0 до 20 длится 67.98 секунды, что больше разрешённых 60. Убери только ненужную вводную часть или следующую тему; не обрывай необходимую завязку и результат.",
+          "repair": {
+            "result_summary": "Герой отказался от планирования строительства мастерской, так как не имеет данных о материалах и правилах сервера.",
+            "payoff_line": 16,
+            "setup_line": 0,
+            "end_line": 20,
+            "kind": "idea"
+          },
+          "repair_model": "qwen3.5:4b"
+        }
+      ]
+    },
+    {
+      "id": "index_holdout_talk_sponsor_read",
+      "profile": "talk",
+      "expected": [],
+      "passed": true,
+      "clips": [],
+      "meta": {
+        "model": "qwen3.5:4b",
+        "tokens": 1153,
+        "note": ""
+      },
+      "checks": {
+        "valid_bounds": true,
+        "correct_count": true,
+        "covers_setup_and_payoff": true,
+        "russian_metadata": true,
+        "grounded_topic": true,
+        "no_external_links": true
+      },
+      "matched": 0,
+      "unmatched": 0,
+      "seconds": 49.475,
+      "raw": [
+        {
+          "raw": {
+            "result_summary": "Рекламный блок о доставке продуктов закончился, так как спикер объявил его окончание и пообещал вернуться к программе.",
+            "payoff_line": 12,
+            "setup_line": 0,
+            "end_line": 12,
+            "kind": "none"
+          },
+          "protocol": "causal_summary_lines_v4"
+        }
+      ]
+    }
+  ],
+  "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+  "summary": {
+    "cases": 6,
+    "passed": 4,
+    "errors": 0,
+    "positive_cases": 4,
+    "positive_cases_fully_passed": 2,
+    "negative_cases": 2,
+    "negative_cases_correctly_empty": 2,
+    "expected_moments": 4,
+    "matched_complete_moments": 2,
+    "unmatched_selected_clips": 1,
+    "seconds_total": 479.474,
+    "seconds_median": 83.334,
+    "per_profile": {
+      "auto": {
+        "cases": 1,
+        "passed": 1
+      },
+      "gaming": {
+        "cases": 1,
+        "passed": 0
+      },
+      "humor": {
+        "cases": 1,
+        "passed": 0
+      },
+      "mixed": {
+        "cases": 1,
+        "passed": 1
+      },
+      "talk": {
+        "cases": 2,
+        "passed": 2
+      }
+    }
+  },
+  "source_changed_during_run": false,
+  "evaluation_phase": "original_independent_holdout_before_disagreement_review"
+}

@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import tempfile
+from unittest.mock import patch
 
 os.environ["PEAKCUT_DATA"] = tempfile.mkdtemp(prefix="pc-ai-")
 os.environ["DATABASE_URL"] = ""
@@ -170,6 +171,55 @@ check("a 404 that is not about a model is not called an unknown model",
       "doesn't know" not in explained('HTTP 404 {"error": {"message": "Method not allowed for this path"}}'))
 check("quota is still quota", "limit" in explained('HTTP 429 {"error": {"status": "RESOURCE_EXHAUSTED"}}'))
 ai.httpx.get, ai.httpx.post = real_get, real_post_fn
+
+# Save-and-test must work on an older Ollama when only the configured backup is installed.
+with patch.object(ai, "models", return_value=["qwen3.5:4b", "gemma3:4b"]), patch.object(ai, "ready", return_value=True):
+    with patch.object(ai, "call", side_effect=[ai.AIError("HTTP 404 model not found"), (["ok"], 3, 2)]) as call:
+        res = ai.test()
+        check("AI test tries the configured backup and reports the model that answered",
+              res["model"] == "gemma3:4b" and res["tokens"] == 5 and res["answer"] == "['ok']"
+              and [entry.args[0] for entry in call.call_args_list] == ["qwen3.5:4b", "gemma3:4b"])
+        check("a working backup clears an earlier setup warning", not ai.problem["text"])
+    with patch.object(ai, "call", side_effect=ai.AIError("HTTP 503 overloaded")) as call, patch.object(ai.time, "sleep") as sleep:
+        res = ai.test()
+        check("busy AI test keeps its existing retry and positive-busy result",
+              res["ok"] and res["busy"] and res["model"] == "qwen3.5:4b"
+              and call.call_count == 2 and all(entry.args[0] == "qwen3.5:4b" for entry in call.call_args_list)
+              and sleep.call_count == 1)
+    failure = ai.AIError("HTTP 404 model not found")
+    with patch.object(ai, "call", side_effect=failure) as call:
+        try:
+            ai.test()
+        except ai.AIError as error:
+            check("AI test raises after all configured models fail", error is failure and call.call_count == 2)
+        else:
+            check("AI test raises after all configured models fail", False)
+with patch.object(ai, "models", return_value=["chosen-model"]), patch.object(ai, "ready", return_value=True), \
+        patch.object(ai, "call", side_effect=failure) as call:
+    try:
+        ai.test()
+    except ai.AIError as error:
+        check("a saved single-model AI test does not invent a backup", error is failure and call.call_count == 1)
+    else:
+        check("a saved single-model AI test does not invent a backup", False)
+ai.clear_problem()
+
+# Benchmark ordering follows the selected local model without changing the saved selection.
+from tools.benchmark_ru import benchmark_models
+check("benchmark Qwen primary uses installed Gemma as the default alternative",
+      benchmark_models("qwen3.5:4b") == ["qwen3.5:4b", "gemma3:4b"])
+check("benchmark keeps the legacy Qwen2.5 alternative for an existing Gemma primary",
+      benchmark_models("gemma3:4b") == ["gemma3:4b", "qwen2.5:1.5b"])
+check("benchmark honors an explicit alternative and removes duplicate model calls",
+      benchmark_models("chosen-model", "chosen-model") == ["chosen-model"])
+for invalid in ("bad model", "model:cloud", "library/cloud/model", "x;command"):
+    try:
+        benchmark_models(invalid)
+    except ValueError:
+        pass
+    else:
+        check("benchmark rejects nonlocal or malformed model names", False, invalid)
+check("benchmark model validation leaves the saved AI choice alone", ai.models() == ["gemma-3-27b-it"])
 
 print("ALL PASSED" if not fails else f"{len(fails)} failed")
 import shutil  # noqa: E402

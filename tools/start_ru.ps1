@@ -12,9 +12,10 @@ Import-PeakCutEnvironment (Read-PeakCutEnvironment (Join-Path $root '.env'))
 Set-PeakCutDefault 'PEAKCUT_DATA' (Join-Path $root 'data')
 $env:PEAKCUT_DATA = Get-PeakCutAbsolutePath $env:PEAKCUT_DATA $root
 if ($env:PEAKCUT_MODELS) { $env:PEAKCUT_MODELS = Get-PeakCutAbsolutePath $env:PEAKCUT_MODELS $root }
-Set-PeakCutDefault 'PEAKCUT_AI_MODELS' 'gemma3:4b'
+Set-PeakCutDefault 'PEAKCUT_AI_MODELS' 'qwen3.5:4b,gemma3:4b'
 Set-PeakCutDefault 'PEAKCUT_PORT' '8765'
-Set-PeakCutDefault 'PEAKCUT_LIVE_AI_TIMEOUT' '90'
+Set-PeakCutDefault 'PEAKCUT_LIVE_AI_TIMEOUT' '180'
+Set-PeakCutDefault 'PEAKCUT_VISION_MODEL' 'qwen3.5:0.8b'
 $portNumber = 0
 if (-not [int]::TryParse($env:PEAKCUT_PORT, [ref]$portNumber) -or $portNumber -lt 1024 -or $portNumber -gt 65535 -or $portNumber -eq 11435) {
     throw 'PEAKCUT_PORT must be a free port between 1024 and 65535, other than dedicated Ollama port 11435.'
@@ -71,11 +72,28 @@ try {
         Invoke-PeakCutChecked $python @('-m', 'pip', 'install', '--disable-pip-version-check', '-r', 'requirements.txt')
         # Pull is idempotent: an already-present model is verified instead of downloaded again.
         Invoke-PeakCutChecked $ollamaExecutable @('pull', 'gemma3:4b')
+        try {
+            $textModel = 'qwen3.5:4b'
+            Invoke-PeakCutChecked $ollamaExecutable @('pull', $textModel)
+        } catch {
+            Write-Warning 'Qwen3.5 4B пока недоступна. Gemma установлена как запасная модель. Обновите Ollama и повторите установку; сохранённый выбор модели не меняется.'
+        }
+        try {
+            $visionModel = [string]$env:PEAKCUT_VISION_MODEL
+            $savedAI = Read-PeakCutJson (Join-Path $env:PEAKCUT_DATA 'ai.json')
+            if ($savedAI -and $savedAI.vision_model) { $visionModel = [string]$savedAI.vision_model }
+            if ($visionModel -notmatch '^[a-zA-Z0-9_][\w.\-:/@]{0,119}$' -or $visionModel -match '(?i)(^|[:/@-])cloud($|[:/@.\-])') {
+                throw 'Choose a local Ollama vision model in AI settings.'
+            }
+            if ($visionModel -ne 'gemma3:4b') { Invoke-PeakCutChecked $ollamaExecutable @('pull', $visionModel) }
+        } catch {
+            Write-Warning 'Модель для изображения пока недоступна. Обработка речи продолжится через выбранную текстовую модель. Обновите Ollama и повторите установку или выберите установленную локальную модель в настройках ИИ.'
+        }
         Invoke-PeakCutChecked $python @('-m', 'studio.fetch_model', 'ru')
         Invoke-PeakCutChecked $python @('-c', "from studio import fetch_model; assert fetch_model.DEFAULT == 'ru'; assert fetch_model.ready('ru'); print('Russian speech model ready')")
         if (-not $SkipBenchmark) { Invoke-PeakCutChecked $python @('tools/benchmark_ru.py', '--pull') }
     }
-    # Benchmarks only report alternatives; Gemma remains the selected default. Dashboard settings still win.
+    # Benchmarks only report alternatives. Dashboard settings and existing .env choices still win.
     if ($SetupOnly) {
         Write-Host "Setup complete. Data: $env:PEAKCUT_DATA. Gemma is available on 127.0.0.1:$managedPort."
         return

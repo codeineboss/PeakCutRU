@@ -1,14 +1,14 @@
 PeakCut RU — Windows GUI installer / launcher
 
 The user downloads PeakCutRU-Setup.exe and double-clicks it. First run verifies
-and extracts the embedded fourteen-file distribution, invokes the existing installer
+and extracts the embedded sixteen-file distribution, invokes the existing installer
 noninteractively with -File, creates a desktop shortcut, starts the local app,
 and opens its browser UI after /healthz and Russian /api/status are ready.
 Later launches reuse the validated installation and an already running RU app.
 Closing the launcher after readiness leaves the app running in the background.
 During preparation, cancelling terminates only the job created by this launcher.
 
-The small EXE embeds installer scripts, manifest.json, peakcut-ru.patch and ten upgrade patches.
+The small EXE embeds installer scripts, manifest.json, peakcut-ru.patch and twelve source/upgrade patches.
 Dependencies and models are downloaded during setup. The old full ZIP remains
 available separately. Telegram credentials and user databases are never bundled.
 
@@ -29,8 +29,8 @@ Linux with Cyrillic and spaces in both script and result paths.
 
 Limit: the builder is Linux. The actual GUI, Windows 10/11, winget, UAC, COM
 shortcuts and native process/job lifetimes have not been exercised on Windows.
-The EXE is unsigned. The previous full app suite passed 71 groups; no studio/
-backend code was changed for this packaging update.
+The EXE is unsigned. Current application test results are recorded in the
+release verification report; this file describes packaging and its limits.
 
 The Go runtime BSD license is embedded as NOTICE.txt and written to the user-owned
 LOCALAPPDATA/PeakCutRU/licenses/Go-LICENSE.txt folder during launch.
@@ -83,3 +83,10 @@ Version 0.2.2: Russian saved/new notifications, stable embedded-player lifecycle
 explicit preview controls and whole-video ranking for long local Ollama videos.
 A frozen 0.2.1 migration is included. The closed-app backend update requirement
 remains; data and model dependencies are reused and no existing app is killed.
+
+Version 0.3.0: the verified payload also carries a frozen 0.2.2 source patch
+and its matching migration. All earlier supported migrations remain included.
+An update requires the application to be closed; it preserves data, .env,
+installed models and unrelated personal edits. Edited application files that
+conflict with the upgrade are retained and the update is refused before it
+partially changes files. Native Windows execution still needs a Windows check.

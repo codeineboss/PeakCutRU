@@ -151,9 +151,15 @@ DATABASE_URL = env("DATABASE_URL") or f"sqlite:///{(DATA_DIR / 'peakcut.db').as_
 SKIP_STATIC = env("PEAKCUT_SKIP_STATIC", "0") == "1"
 STATIC_THRESHOLD = float(env("PEAKCUT_STATIC_THRESHOLD", "0.4"))
 STATIC_MIN_SECONDS = float(env("PEAKCUT_STATIC_MIN_SECONDS", "6"))
-# How long one AI answer may take on a live stream. It is short on purpose: while the AI thinks, the
-# recording carries on, so a slow answer costs a check, not the stream.
-LIVE_AI_TIMEOUT = float(env("PEAKCUT_LIVE_AI_TIMEOUT", "45"))
+# The time limit shared by the steps of one live AI decision. The local Russian model gets more time
+# on a slower processor. Recording carries on while it thinks; the AI page can save a different limit.
+LIVE_AI_TIMEOUT = float(env("PEAKCUT_LIVE_AI_TIMEOUT", "180" if RUSSIAN_PROFILE else "45"))
+# Image review is a bounded extra pass, never a frame-by-frame promise. These
+# budgets can be adjusted for a slower local processor without changing code.
+VISION_MODEL = env("PEAKCUT_VISION_MODEL", "qwen3.5:0.8b" if RUSSIAN_PROFILE else "")
+SCOUT_VISION_VIDEO_BUDGET = max(0, min(900, float(env("PEAKCUT_VISION_VIDEO_BUDGET", "240"))))
+SCOUT_VISION_LIVE_BUDGET = max(0, min(300, float(env("PEAKCUT_VISION_LIVE_BUDGET", "120"))))
+SCOUT_VISION_CALL_TIMEOUT = max(5, min(300, float(env("PEAKCUT_VISION_CALL_TIMEOUT", "180"))))
 
 for d in (USERS_DIR, MODELS_DIR, TMP_DIR, FONTS_DIR):
     d.mkdir(parents=True, exist_ok=True)
@@ -221,7 +227,7 @@ ALLOWED_SITES = tuple(s.strip().lower() for s in env(
 # ---------------------------------------------------------------- AI (bring your own key: see studio/ai.py)
 # These are the starting values. Whatever is saved from the dashboard (the AI page) is used instead.
 AI_PROVIDER = env("PEAKCUT_AI_PROVIDER", "ollama" if RUSSIAN_PROFILE else "gemini").strip().lower()            # gemini, openai, xai, groq, openrouter, anthropic, ollama, custom
-AI_MODELS = [m.strip() for m in env("PEAKCUT_AI_MODELS", "gemma3:4b" if RUSSIAN_PROFILE and AI_PROVIDER == "ollama" else "").split(",") if m.strip()]   # tried in this order
+AI_MODELS = [m.strip() for m in env("PEAKCUT_AI_MODELS", "qwen3.5:4b,gemma3:4b" if RUSSIAN_PROFILE and AI_PROVIDER == "ollama" else "").split(",") if m.strip()]   # tried in this order
 AI_BASE_URL = env("PEAKCUT_AI_BASE_URL", "").rstrip("/")                      # only for "custom", or to override a provider's address
 # Listening: once a clip is decided, the AI hears just that stretch of audio to set the exact cut and write the
 # captions. Only with Gemini (the others can't take audio); with any other provider it is skipped. 0 turns it off.

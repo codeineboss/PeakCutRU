@@ -7,6 +7,7 @@ import argparse
 import json
 import math
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -56,8 +57,19 @@ def worker(args):
     save(Path(args.output), result)
 
 
+def benchmark_models(primary, fallback=None):
+    """The selected local text model and an alternative; this never saves a choice."""
+    fallback = fallback or ("qwen2.5:1.5b" if primary.lower() == "gemma3:4b" else "gemma3:4b")
+    names = list(dict.fromkeys((primary, fallback)))
+    for name in names:
+        if not re.fullmatch(r"[A-Za-z0-9_][\w.\-:/@]{0,119}", name) or re.search(r"(?:^|[:/@-])cloud(?:$|[:/@.\-])", name, re.I):
+            raise ValueError("Choose a local Ollama model name without a cloud suffix.")
+    return names
+
+
 def main(args):
-    from studio import config, fetch_model, media, transcribe
+    from studio import ai, config, fetch_model, media, transcribe
+    models = benchmark_models(args.model or next(iter(ai.models()), "gemma3:4b"), args.fallback)
     diagnostics = config.DATA_DIR / "diagnostics"
     diagnostics.mkdir(parents=True, exist_ok=True)
     if args.words:
@@ -82,15 +94,19 @@ def main(args):
     words_path = diagnostics / "benchmark-words.json"
     save(words_path, words)
     results = []
-    models = ["gemma3:4b", args.fallback]
-    for model in dict.fromkeys(models):
+    for model in models:
         if results and results[0]["valid"] and results[0]["seconds"] <= args.seconds and not args.compare:
             break
         if args.pull:
             if shutil.disk_usage(config.DATA_DIR).free < 2_000_000_000:
                 results.append({"model": model, "valid": False, "seconds": 0, "error": "Less than 2 GB free; no download attempted."})
                 continue
-            subprocess.run(["ollama", "pull", model], check=True)
+            try:
+                subprocess.run(["ollama", "pull", model], check=True)
+            except (subprocess.SubprocessError, OSError):
+                results.append({"model": model, "valid": False, "seconds": 0,
+                                "error": "Ollama pull failed; update Ollama or choose an installed local model."})
+                continue
         with tempfile.TemporaryDirectory(dir=config.TMP_DIR, prefix="benchmark-ai-") as isolated:
             target = diagnostics / ("benchmark-" + model.replace(":", "-").replace("/", "-") + ".json")
             env = {**os.environ, "PEAKCUT_DATA": isolated, "DATABASE_URL": "", "PEAKCUT_PROFILE": "ru",
@@ -124,9 +140,9 @@ if __name__ == "__main__":
     p.add_argument("--pull", action="store_true")
     p.add_argument("--compare", action="store_true")
     p.add_argument("--seconds", type=float, default=45)
-    p.add_argument("--fallback", default="qwen2.5:1.5b")
+    p.add_argument("--fallback", help="Alternative local model (Qwen2.5 1.5B for Gemma, otherwise Gemma)")
     p.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
-    p.add_argument("--model", help=argparse.SUPPRESS)
+    p.add_argument("--model", help="Local primary model; defaults to the configured first model")
     p.add_argument("--output", help=argparse.SUPPRESS)
     a = p.parse_args()
     worker(a) if a.worker else main(a)

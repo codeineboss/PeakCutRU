@@ -15,13 +15,25 @@ def main(data):
                       PEAKCUT_PROFILE="ru", PEAKCUT_FETCH_MODEL="0", PEAKCUT_UPDATE_CHECK="0",
                       PEAKCUT_AI_PROVIDER="ollama", PEAKCUT_AI_BASE_URL="", PEAKCUT_LIVE_CLIP_ALERTS="1")
     os.environ.pop("PEAKCUT_AI_MODELS", None)
-    from studio import ai, alerts, auth, brain, creators, ctx, db, fetch_model, jobs, render, server, hashtags
+    os.environ.pop("PEAKCUT_LIVE_AI_TIMEOUT", None)
+    from studio import ai, alerts, auth, brain, config, creators, ctx, db, fetch_model, jobs, render, server, hashtags
 
     client = None
     try:
         db.init()
         assert fetch_model.DEFAULT == "ru"
-        assert ai.models() == ["gemma3:4b"]
+        assert config.LIVE_AI_TIMEOUT == 180 and ai.live_timeout() == 180
+        assert config.SCOUT_VISION_LIVE_BUDGET == 120
+        assert ai.models() == ["qwen3.5:4b", "gemma3:4b"]
+        # Existing environment choices and saved dashboard choices keep their priority.
+        with patch.object(config, "AI_MODELS", ["existing-env-model"]):
+            assert ai.models() == ["existing-env-model"]
+            ai.save("ollama", ["existing-saved-model"])
+            assert ai.models() == ["existing-saved-model"]
+        assert ai.models() == ["existing-saved-model"]
+        (Path(data) / "ai.json").unlink()
+        ai._saved["at"] = None
+        assert ai.models() == ["qwen3.5:4b", "gemma3:4b"]
         assert ai.base_url() == "http://127.0.0.1:11434/v1"
         assert not brain.needs_translation("ru-RU")
         assert "keep Cyrillic" in brain._rules(15, 60, "Русская речь")

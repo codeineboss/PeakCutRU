@@ -3,14 +3,15 @@ import collections
 import json
 import re
 import subprocess
+import tempfile
 import threading
 import time
 from pathlib import Path
 
 import numpy as np
 
-from . import (adskip, alerts, auth, brain, capture, config, creators, ctx, facecam, games, hashtags, jobs, load, media,
-               render, transcribe, twitch_chat, usage)
+from . import (adskip, ai, alerts, auth, brain, capture, config, creators, ctx, facecam, games, hashtags, jobs, load, media,
+               render, scouting, transcribe, twitch_chat, usage, vision)
 
 SESSIONS: dict = {}
 SEG_SEC = 6           # length of each buffer piece
@@ -215,6 +216,9 @@ class Session:
         self.facecam_box = None       # where the webcam is, found once the first clip is made
         self.facecam_checked = False  # the look is made once, even when it finds nothing
         self.ai_busy = 0.0            # when the AI check now running was started, 0 when none is
+        self._vision_copy_from = None  # buffer pieces are pinned only while a private preview is copied
+        self._vision_retry_at = 0.0
+        self._vision_checks = 0
 
     def _ask_ai(self, window=None, why=None):
         """One check at a time; a slow answer never blocks recording or starts duplicate checks."""
@@ -546,6 +550,9 @@ class Session:
         # on 16 Nov clips waited longer than the 20-minute buffer and lost their footage. The margin covers the
         # drift between the transcript's clock and the video's (a few seconds an hour).
         waiting = [c["start"] - PAD - 30 for c in list(self.job.get("clips", [])) if c.get("status") == "queued" and not c.get("src")]
+        pin = getattr(self, "_vision_copy_from", None)
+        if pin is not None:
+            waiting.append(pin)
         return min([keep_from] + waiting)
 
     # ---------------------------------------------------------------- chat (Twitch only)
@@ -696,94 +703,259 @@ class Session:
             self.last_spike = n
             self.spikes += 1
 
+    def _vision_snapshot(self, target, start, end):
+        """Copy completed pieces without holding the recorder lock during disk or model work.
+
+        A short pin prevents the rolling buffer from deleting a source file midway through
+        the copy. Only the private copy is kept open while the model is thinking.
+        """
+        with self.lock:
+            a, b = start - self.clock_fix, end - self.clock_fix
+            segs = [s for s in self.segments if s[2] > a and s[1] < b and s[0].is_file()]
+            if not segs or segs[0][1] > a + SEG_SEC or segs[-1][2] < b - SEG_SEC:
+                return None
+            if any(y[1] > x[2] + 2 for x, y in zip(segs, segs[1:])):
+                return None
+            offset = segs[0][1] + self.clock_fix
+            finish = segs[-1][2] + self.clock_fix
+            self._vision_copy_from = segs[0][1] - 1
+        deadline, size = time.monotonic() + 5, 0
+        # A reconnect can restart TS timestamps at zero. Raw byte concatenation makes
+        # later frames unseekable; the concat demuxer gives the private copy one clock.
+        try:
+            temporary = tempfile.TemporaryDirectory(prefix="vs-", dir=Path(target).parent)
+        except OSError:
+            with self.lock:
+                self._vision_copy_from = None
+            return None
+        with temporary as folder:
+            copied = Path(folder)
+            try:
+                for index, (path, _, _) in enumerate(segs):
+                    with open(copied / f"part{index:03d}.ts", "wb") as out, open(path, "rb") as source:
+                        while block := source.read(256 * 1024):
+                            if self.user_stopped or self.finished or time.monotonic() > deadline:
+                                return None
+                            size += len(block)
+                            if size > 64 * 1024 * 1024:
+                                return None
+                            out.write(block)
+            except OSError:
+                return None
+            finally:
+                with self.lock:
+                    self._vision_copy_from = None
+            if not size or self.user_stopped or self.finished:
+                return None
+            (copied / "parts.txt").write_text("".join(f"file 'part{i:03d}.ts'\n" for i in range(len(segs))), encoding="utf-8")
+            try:
+                proc = subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "1",
+                                       "-i", str(copied / "parts.txt"), "-map", "0:v:0", "-an", "-c:v", "copy",
+                                       "-avoid_negative_ts", "make_zero", str(target)], capture_output=True,
+                                      timeout=10, creationflags=media.NO_WINDOW)
+                return (offset, finish) if proc.returncode == 0 and Path(target).is_file() else None
+            except (OSError, subprocess.TimeoutExpired):
+                return None
+
+    def _visual_check(self, start, end, st, words, candidate=None):
+        """One local, bounded image check on the AI worker; never on the recording worker."""
+        mode = st.get("vision_mode", "auto")
+        if mode == "off":
+            return [], {"status": "off", "reason": "Анализ изображения выключен."}
+        if time.monotonic() < getattr(self, "_vision_retry_at", 0):
+            return [], {"status": "unavailable", "reason": "Повторная проверка изображения будет позже."}
+        if not vision.available():
+            self._vision_retry_at = time.monotonic() + 120
+            return [], {"status": "unavailable", "reason": "Нужна локальная модель Ollama с поддержкой изображений."}
+        budget = getattr(config, "SCOUT_VISION_LIVE_BUDGET", 120)
+        if budget <= 0:
+            return [], {"status": "off", "reason": "Время для анализа изображения не выделено."}
+        # A live check looks at a completed recent moment, rather than decoding the full buffer.
+        if candidate:
+            start, end = max(start, candidate["start"] - 6), min(end, candidate["end"] + 6)
+        start = max(start, end - min(120, st["max_len"] + 12))
+        if end - start < st["min_len"] or self.user_stopped or self.finished:
+            return [], {"status": "unavailable", "reason": "Ещё недостаточно записанного видео для проверки."}
+        began = time.monotonic()
+        try:
+            with tempfile.TemporaryDirectory(prefix="vision-", dir=self.dir) as folder:
+                path = Path(folder) / "preview.ts"
+                snap = self._vision_snapshot(path, start, end)
+                if not snap or self.user_stopped or self.finished:
+                    return [], {"status": "unavailable", "reason": "Эта часть видеобуфера пока недоступна."}
+                remaining = budget - (time.monotonic() - began)
+                if remaining < 2:
+                    return [], {"status": "timeout", "reason": "Не осталось времени для проверки кадров."}
+                result = vision.analyse(path, max(start, snap[0]), min(end, snap[1]),
+                                        profile=st.get("content_profile", "auto"), words=words,
+                                        timeout=remaining, source_offset=snap[0])
+            self._vision_checks += 1
+            if result.get("status") in ("error", "unavailable", "timeout"):
+                self._vision_retry_at = time.monotonic() + 120
+            self.tokens += int(result.get("tokens") or 0)
+            if result.get("status") == "checked":
+                self.checks += 1
+            clip = vision.candidate(result, min_len=st["min_len"], max_len=st["max_len"])
+            return ([clip] if clip else []), result
+        except Exception:  # an optional visual check must never stop or expose a signed stream URL
+            self._vision_retry_at = time.monotonic() + 120
+            return [], {"status": "error", "reason": "Не удалось проверить кадры; запись продолжается."}
+
+    @staticmethod
+    def _strong_visual(result):
+        evidence = result.get("evidence") or []
+        return (result.get("status") == "checked" and result.get("event") is True
+                and result.get("complete") is True and result.get("confidence", 0) >= 85
+                and len({item.get("frame") for item in evidence if isinstance(item, dict)}) >= 2)
+
+    @classmethod
+    def _visual_matches(cls, result, clip):
+        """Only an event inside this clip can corroborate it, not another candidate."""
+        return (cls._strong_visual(result) and result.get("end", -1) > clip["start"]
+                and result.get("start", float("inf")) < clip["end"])
+
+    @staticmethod
+    def _visual_covers(result, clip):
+        """A menu/ad verdict may reject only a clip whose frames were actually checked."""
+        a, b = result.get("window_start"), result.get("window_end")
+        if not isinstance(a, (int, float)) or not isinstance(b, (int, float)):
+            return False
+        overlap = min(b, clip["end"]) - max(a, clip["start"])
+        return overlap >= .8 * (clip["end"] - clip["start"])
+
     def _ai_check(self, window=None, why=None):
-        """Judge 1 reads only the words. If it finds a moment, judge 2 reads only the loudness and chat activity
-        for the same stretch, without seeing the words. A clip is made when both say yes (or as set in Setup)."""
+        """Scout speech and image independently, then corroborate the available evidence.
+
+        A complete, quoted story does not need a shout or a busy chat. Quiet visual
+        events can be found even when there are fewer than eight recognised words.
+        """
         if self.user_stopped or self.finished:
             return
-        st = dict(self.settings)       # a settings change applies to the next check, never half of this one
+        st = dict(self.settings)
+        timeout = ai.live_timeout()
+        profile = scouting.normalize_profile(st.get("content_profile", "auto"))
         every = int(st.get("ai_every_min", 1)) or 1
-        if window:                    # just the stretch around a jump, or around someone saying "clip"
-            ws, now = max(0.0, window[0]), window[1]
+        if window:
+            ws, now = max(0.0, window[0]), min(self.t_done, window[1])
         else:
             now = self.t_done
-            ws = max(0.0, now - max(every, 3) * 60 - 90)  # each check overlaps the last by 90 s, so nothing falls between
+            ws = max(0.0, now - max(every, 3) * 60 - 90)
         self.last_check = self.t_done
         win = [w for w in self.words if ws <= w["s"] <= now]
-        # clips that count towards the hour's limit: ones the AI picked that were made or are being made (a clip that
-        # failed, was left out or was cancelled doesn't use up the hour)
         recent = [c for c in self.job["clips"] if c.get("score", 0) > 0 and c.get("status") not in ("dropped", "error", "cancelled")
                   and time.time() - c.get("made_at", 0) < 3600]
         last_clip = max((c.get("made_at", 0) for c in self.job["clips"]), default=self.started_at)
         must = st["must_clip_min"] > 0 and time.time() - last_clip >= st["must_clip_min"] * 60
         verdict = {"t": round(now), "transcript": None, "reaction": None, "trigger": why}
-        if len(win) < 8:
-            self.skipped += 1
-            return self._verdict(verdict, "Skipped: nobody talking")
         if len(recent) >= st["live_per_hour"] and not must:
             self.skipped += 1
             return self._verdict(verdict, f"Skipped: {st['live_per_hour']} clips this hour already")
         usage.set_context(self.job["creator"], self.job["title"] or "Live stream")
         title, up = self.job["title"], self.job["uploader"]
-        try:
-            cands, tok = brain.judge_transcript(win, ws, now, title, up, st["min_len"], st["max_len"], self.job["clips"],
-                                                n=1 if every <= 2 else 2, must=must, focus=st.get("focus", ""),
-                                                game=self._game(), timeout=config.LIVE_AI_TIMEOUT)  # Auto (0) asks for one
-        except Exception as e:  # noqa: BLE001
-            self.job["ai"]["last_error"] = str(e)[-200:]
-            return self._verdict(verdict, "AI error: " + str(e)[-80:])
-        self.checks += 1
-        self.tokens += tok
+        cands = []
+        if len(win) >= 8:
+            try:
+                cands, tok = brain.judge_transcript(win, ws, now, title, up, st["min_len"], st["max_len"], self.job["clips"],
+                                                    n=1 if every <= 2 else 2, must=must, focus=st.get("focus", ""),
+                                                    game=self._game(), timeout=timeout, profile=profile)
+                self.checks += 1
+                self.tokens += tok
+            except Exception as e:
+                self.job["ai"]["last_error"] = media_safe(e)[-200:]
         if self.user_stopped or self.finished:
             return self._verdict(verdict, "Stopped: the pending AI answer was discarded")
-        # a forced pick (no clip for a while) still has to be a real moment: decent, and with people talking in it
-        talk = lambda c: sum(1 for w in win if c["start"] <= w["s"] <= c["end"])          # noqa: E731
-        keep = [c for c in cands if c["score"] >= st["min_score"] or (must and c["score"] >= self.FORCED_MIN and talk(c) >= 20)]
+        talk = lambda c: sum(1 for w in win if c["start"] <= w["s"] <= c["end"])
+        keep = [c for c in cands if scouting.rank_score(c, profile) >= st["min_score"]
+                or (must and scouting.rank_score(c, profile) >= self.FORCED_MIN and talk(c) >= 20)]
         verdict["transcript"] = max((c["score"] for c in cands), default=0)
+        visual = {"status": "off", "reason": "Анализ изображения выключен."}
+        # Auto saves image work for moments that cannot be justified by the words alone.
+        needs_image = (st.get("vision_mode", "auto") == "on" or
+                       (profile != "talk" and (not keep or not all(scouting.standalone_without_reaction(c, profile) for c in keep))))
+        if needs_image:
+            # Alternate reviewing a speech candidate and looking independently at the recent
+            # picture. Otherwise a steady supply of talking candidates can hide quiet action.
+            review = keep[0] if keep and getattr(self, "_vision_checks", 0) % 2 == 0 else None
+            visible, visual = self._visual_check(ws, now, st, win, review)
+            if self.user_stopped or self.finished:
+                return self._verdict(verdict, "Stopped: the pending AI answer was discarded")
+            if self._strong_visual(visual):
+                extra = [c for c in visible if c["score"] >= st["min_score"]
+                         and ws <= c["start"] < c["end"] <= now
+                         and not brain._overlaps(c["start"], c["end"], keep)]
+                keep = scouting.rank_candidates(keep + extra, 1 if every <= 2 else 2, profile)
+        elif st.get("vision_mode", "auto") != "off":
+            visual = {"status": "not_needed", "reason": "Для этого законченного речевого момента достаточно расшифровки."}
+        self.job["selection_report"] = {"profile": profile, "vision_mode": st.get("vision_mode", "auto"),
+                                        "vision_status": visual.get("status"), "vision_checked": int(visual.get("status") == "checked"),
+                                        "note": visual.get("reason", ""), "vision": visual, "mode": "live"}
+        ctx.bump(self.job.get("user"))
         if not keep:
-            return self._verdict(verdict, "Words judge: nothing clip-worthy")
-        z = brain.loud_zscore(np.array(self.db, dtype=np.float32))
-        lo, hi = int(ws), int(now) + 1
-        people = self.chat_people()
-        if people:
-            chat = [len(people.get(t, ())) for t in range(lo, hi)]
-            unit = "people"
-        else:
-            chat = [self.chat.get(t, 0) for t in range(lo, hi)] if (self.chat_on or self.chat_total) else None
-            unit = "messages"
-        try:
-            sig, tok2 = brain.judge_signals(z[lo:hi], chat, lo, now, unit=unit, timeout=config.LIVE_AI_TIMEOUT)
-            self.checks += 1
-            self.tokens += tok2
-        except Exception as e:  # noqa: BLE001
-            sig = []
-            self.job["ai"]["last_error"] = str(e)[-200:]
+            self.skipped += len(win) < 8
+            verdict["vision"] = visual.get("status")
+            return self._verdict(verdict, "Подходящего законченного момента пока нет.")
+        needs_reaction = any(not scouting.standalone_without_reaction(c, profile)
+                             and not self._visual_matches(c.get("vision") or visual, c)
+                             for c in keep)
+        sig = []
+        if needs_reaction:
+            z = brain.loud_zscore(np.array(self.db, dtype=np.float32))
+            lo, hi = int(ws), int(now) + 1
+            people = self.chat_people()
+            if people:
+                chat, unit = [len(people.get(t, ())) for t in range(lo, hi)], "people"
+            else:
+                chat = [self.chat.get(t, 0) for t in range(lo, hi)] if (self.chat_on or self.chat_total) else None
+                unit = "messages"
+            try:
+                sig, tok2 = brain.judge_signals(z[lo:hi], chat, lo, now, unit=unit, timeout=timeout)
+                self.checks += 1
+                self.tokens += tok2
+            except Exception as e:
+                self.job["ai"]["last_error"] = media_safe(e)[-200:]
         if self.user_stopped or self.finished:
             return self._verdict(verdict, "Stopped: the pending AI answer was discarded")
         added = 0
+        clip_limit = min(1 if every <= 2 else 2, max(1 if must else 0, st["live_per_hour"] - len(recent)))
         for c in keep:
             match = [m for m in sig if m["end"] >= c["start"] - 10 and m["start"] <= c["end"] + 10 and m["score"] >= 50]
             rs = max((m["score"] for m in match), default=0)
             verdict["reaction"] = rs
+            standalone = scouting.standalone_without_reaction(c, profile)
+            # Image evidence must concern this same moment; another event elsewhere is not a second vote.
+            same_visual = self._visual_matches(visual, c)
+            own_visual = self._visual_matches(c.get("vision") or {}, c)
             both = bool(match)
-            ok = both or (st["decide_mode"] == "either" and c["score"] >= 90) or (must and added == 0)
+            ok = both or standalone or same_visual or own_visual or (st["decide_mode"] == "either" and c["score"] >= 90) or (must and added == 0)
+            if (visual.get("reject") is True and visual.get("confidence", 0) >= 85
+                    and self._visual_covers(visual, c) and not standalone):
+                ok = False
             if not ok:
                 self.rejected += 1
-                self._verdict(verdict, "Reaction judge said no, not clipped")
+                self._verdict(verdict, "Недостаточно подтверждений для клипа.")
                 continue
-            if any(abs(c["start"] - k["start"]) < st["min_gap_min"] * 60 for k in self.job["clips"]):
+            existing = [k for k in self.job["clips"] if k.get("status") not in ("dropped", "error", "cancelled")]
+            if (brain._overlaps(c["start"], c["end"], existing)
+                    or any(abs(c["start"] - k["start"]) < st["min_gap_min"] * 60 for k in existing)):
                 self._verdict(verdict, "Too close to the last clip")
                 continue
-            why = "Both judges agreed" if both else ("Words judge was very sure" if c["score"] >= 90 and
-                                                     st["decide_mode"] == "either" else "Forced: no clip for a while")
+            why = ("Законченный момент подтверждён репликой" if standalone else
+                   "Событие подтверждено кадрами" if same_visual or own_visual else
+                   "Содержание и реакция совпали" if both else
+                   "Высокая уверенность в содержании" if c["score"] >= 90 and st["decide_mode"] == "either" else
+                   "Лучший доступный момент за интервал")
             c["judges"] = {"words": c["score"], "reaction": rs or None, "why": why}
-            c["reason"] = f"{c['reason']} ({why.lower()}.)"
+            c["content_profile"] = profile
+            c["vision"] = (c.get("vision") or visual) if (own_visual or visual.get("status") != "checked"
+                                                            or self._visual_covers(visual, c)) else {
+                "status": "not_checked", "reason": "Кадры этого момента отдельно не проверялись."}
+            c["reason"] = f"{c.get('reason', '')} ({why}.)".strip()
             if self._add_clip(c) is False:
                 return self._verdict(verdict, "Stopped: the pending AI answer was discarded")
-            self._verdict(verdict, "Clipped: " + why.lower())
+            self._verdict(verdict, "Сохранён клип: " + why.lower())
             added += 1
             must = False
-            if added >= (1 if every <= 2 else 2):
+            if added >= clip_limit:
                 break
 
     def _verdict(self, v, result):
