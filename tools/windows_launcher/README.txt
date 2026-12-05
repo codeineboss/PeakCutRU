@@ -1,14 +1,14 @@
 PeakCut RU — Windows GUI installer / launcher
 
 The user downloads PeakCutRU-Setup.exe and double-clicks it. First run verifies
-and extracts the embedded sixteen-file distribution, invokes the existing installer
+and extracts the embedded eighteen-file distribution, invokes the existing installer
 noninteractively with -File, creates a desktop shortcut, starts the local app,
 and opens its browser UI after /healthz and Russian /api/status are ready.
 Later launches reuse the validated installation and an already running RU app.
 Closing the launcher after readiness leaves the app running in the background.
 During preparation, cancelling terminates only the job created by this launcher.
 
-The small EXE embeds installer scripts, manifest.json, peakcut-ru.patch and twelve source/upgrade patches.
+The small EXE embeds installer scripts, manifest.json, peakcut-ru.patch and fourteen source/upgrade patches.
 Dependencies and models are downloaded during setup. The old full ZIP remains
 available separately. Telegram credentials and user databases are never bundled.
 
@@ -90,3 +90,10 @@ An update requires the application to be closed; it preserves data, .env,
 installed models and unrelated personal edits. Edited application files that
 conflict with the upgrade are retained and the update is refused before it
 partially changes files. Native Windows execution still needs a Windows check.
+
+Version 0.3.1: Russian speech repair release. The verified eighteen-file payload
+also includes the exact frozen 0.3.0 patch and its matching checked migration.
+Updating requires the app to be closed and preserves saved settings, data,
+models and unrelated personal edits. Edited files that conflict with the
+ASR update cause refusal before any partial changes. Native Windows execution
+still needs a Windows check.

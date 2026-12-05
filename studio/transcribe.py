@@ -223,7 +223,7 @@ def _recognizer(lang: str = fetch_model.DEFAULT):
     return rec
 
 
-def _chunks(audio: np.ndarray, lo=12.0, hi=24.0):
+def _chunks(audio: np.ndarray, lo=12.0, hi=24.0, min_tail=0.0):
     """Split at the quietest point between lo and hi seconds so words are not cut in half."""
     sr, hop = 16000, 800  # 50 ms frames
     n = len(audio)
@@ -238,9 +238,17 @@ def _chunks(audio: np.ndarray, lo=12.0, hi=24.0):
             yield pos, n
             return
         a, b = (pos + int(lo * sr)) // hop, (pos + int(hi * sr)) // hop
+        if min_tail:
+            b = min(b, (n - int(min_tail * sr)) // hop)
         cut = (a + int(np.argmin(rms[a:b]))) * hop + hop // 2
         yield pos, cut
         pos = cut
+
+
+def _speech_chunks(audio: np.ndarray, lang: str):
+    # This Russian export has a fixed relative-position table: inputs longer than about 20 seconds fail
+    # inside ONNX Reshape. Leave a margin, split at a quiet point, and keep enough of the last piece to decode.
+    return _chunks(audio, lo=10.0, hi=19.0, min_tail=0.5) if lang == "ru" else _chunks(audio)
 
 
 BATCH = int(os.environ.get("PEAKCUT_ASR_BATCH", "1"))   # pieces decoded together. Measured: no faster on CPU, since
@@ -278,17 +286,31 @@ def _words(tokens, timestamps, a: int, b: int) -> list:
 
 def decode_pieces(pieces: list, rec=None, lang: str = fetch_model.DEFAULT) -> list:
     """[(tokens, timestamps), ...] for float32 pieces of audio, done on this machine with one copy of the model."""
-    streams = []
+    # The worker can receive pieces up to 40 seconds long. Protect this entry point too, keeping one result
+    # per original piece and its original clock. Splitting must never increase the number decoded at once.
     rec = rec or _take(lang)       # held only for these pieces, so videos transcribing at once take turns fairly
     try:
-        for seg in pieces:
-            st = rec.create_stream()
-            st.accept_waveform(16000, seg)
-            streams.append(st)
-        rec.decode_streams(streams)
+        plan = []
+        for original, seg in enumerate(pieces):
+            bounds = _speech_chunks(seg, lang) if lang == "ru" and len(seg) > 19 * 16000 else [(0, len(seg))]
+            plan.extend((original, a, seg[a:b]) for a, b in bounds)
+        out = [([], []) for _ in pieces]
+        size = max(1, len(pieces))
+        for at in range(0, len(plan), size):
+            batch = plan[at:at + size]
+            streams = []
+            for _, _, seg in batch:
+                st = rec.create_stream()
+                st.accept_waveform(16000, seg)
+                streams.append(st)
+            rec.decode_streams(streams)
+            for (original, a, _), st in zip(batch, streams):
+                tokens, timestamps = out[original]
+                tokens.extend(list(st.result.tokens))
+                timestamps.extend(a / 16000.0 + float(t) for t in st.result.timestamps)
     finally:
         _give_back(rec, lang)
-    return [(list(st.result.tokens), [float(t) for t in st.result.timestamps]) for st in streams]
+    return out
 
 
 class RemoteLacks(Exception):
@@ -322,12 +344,12 @@ def _decode_remote(pieces: list, lang: str = fetch_model.DEFAULT) -> list:
 
 def transcribe(audio: np.ndarray, on_progress=None, lang: str = fetch_model.DEFAULT) -> list:
     """Returns [{'w': word, 's': start_sec, 'e': end_sec}, ...] for the whole audio, heard as `lang`.
-    Speech is cut at quiet moments into 12-24 s pieces; silent pieces are skipped."""
+    Speech is cut at quiet moments into 10-19 s Russian pieces (12-24 s otherwise); silent pieces are skipped."""
     global _remote_down_until
     lang = lang if fetch_model.known(lang) else fetch_model.DEFAULT
     words = []
     todo = []
-    for a, b in _chunks(audio):
+    for a, b in _speech_chunks(audio, lang):
         seg = audio[a:b].astype(np.float32) / 32768.0
         if len(seg) < 4800 or float(np.sqrt((seg ** 2).mean())) < 0.003:
             continue  # silence: skip, saves time and avoids made-up words

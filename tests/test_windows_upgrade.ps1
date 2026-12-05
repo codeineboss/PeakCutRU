@@ -17,7 +17,8 @@ try {
     $previous020=Join-Path $Root 'previous-v020-ru.patch';$delta020=Join-Path $Root 'upgrade-v020-ru.patch'
     $previous021=Join-Path $Root 'previous-v021-ru.patch';$delta021=Join-Path $Root 'upgrade-v021-ru.patch'
     $previous022=Join-Path $Root 'previous-v022-ru.patch';$delta022=Join-Path $Root 'upgrade-v022-ru.patch'
-    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022)
+    $previous030=Join-Path $Root 'previous-v030-ru.patch';$delta030=Join-Path $Root 'upgrade-v030-ru.patch'
+    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030)
     $fresh=Join-Path $testRoot 'fresh'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'applied') 'Fresh installation receives latest full patch'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated latest installation is idempotent'
@@ -73,6 +74,37 @@ try {
     foreach($name in $privateFiles.Keys){Check ([IO.File]::ReadAllText((Join-Path $savedData $name)) -eq $privateFiles[$name]) "Saved data $name survives 0.2.2 upgrade"}
     Check ((Get-FileHash (Join-Path $from022 '.env')).Hash -eq $envHash) 'Existing environment and model settings survive 0.2.2 upgrade'
     Check ((Initialize-PeakCutCheckout $git $from022 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.2.2 upgrade is idempotent'
+    $from030=Join-Path $testRoot 'from030'
+    Initialize-PeakCutCheckout $git $from030 $source $base $previous030 | Out-Null
+    $data030=Join-Path $from030 'data';New-Item -ItemType Directory $data030 | Out-Null
+    $saved030=@{
+        '.env'="PEAKCUT_DATA=data`nPEAKCUT_LANG=ru`nPEAKCUT_AI_MODELS=gemma3:4b`n";
+        'storage.json'='{"data":"data"}';
+        'data/ai.json'='{"models":["gemma3:4b"],"key":"private-asr-fixture"}';
+        'data/keep.mp4'='existing clip bytes fixture';
+        'data/app.db'='existing database bytes fixture';
+        'data/creators.json'='[{"name":"saved-streamer"}]'
+    }
+    foreach($name in $saved030.Keys){[IO.File]::WriteAllText((Join-Path $from030 $name),$saved030[$name])}
+    $personal030=Join-Path $from030 'README.md';[IO.File]::AppendAllText($personal030,"`nMy 0.3.0 personal note`n")
+    $personalHash030=(Get-FileHash $personal030).Hash
+    Check ((Initialize-PeakCutCheckout $git $from030 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.3.0 receives the Russian ASR repair'
+    foreach($name in @('studio/transcribe.py','tools/install_ru.ps1')) {
+        Check ((Get-FileHash (Join-Path $from030 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "ASR upgrade installs current $name"
+    }
+    foreach($name in $saved030.Keys){Check ([IO.File]::ReadAllText((Join-Path $from030 $name)) -eq $saved030[$name]) "Saved $name survives 0.3.0 upgrade"}
+    Check ((Get-FileHash $personal030).Hash -eq $personalHash030) 'Unrelated personal edit survives 0.3.0 upgrade'
+    Check ((Initialize-PeakCutCheckout $git $from030 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.3.0 upgrade is idempotent'
+    $edited030=Join-Path $testRoot 'edited030'
+    Initialize-PeakCutCheckout $git $edited030 $source $base $previous030 | Out-Null
+    [IO.File]::AppendAllText((Join-Path $edited030 'studio/transcribe.py'),"`n# Personal speech customization`n")
+    $hashes030=@{};foreach($file in Get-ChildItem -LiteralPath $edited030 -File -Recurse | Where-Object FullName -notmatch '[\\/]\.git[\\/]'){
+        $hashes030[$file.FullName]=(Get-FileHash -LiteralPath $file.FullName).Hash
+    }
+    $refused030=$false;try{Initialize-PeakCutCheckout $git $edited030 $source $base $patch $previousPatches $deltas|Out-Null}catch{$refused030=$true}
+    Check $refused030 'Edited 0.3.0 speech implementation is refused without overwriting it'
+    $unchanged030=$true;foreach($name in $hashes030.Keys){if((Get-FileHash -LiteralPath $name).Hash -ne $hashes030[$name]){$unchanged030=$false}}
+    Check $unchanged030 'Refused ASR upgrade does not partially alter checkout files'
     $edited=Join-Path $testRoot 'edited';Initialize-PeakCutCheckout $git $edited $source $base $previous | Out-Null
     $target=Join-Path $edited 'tools/start_ru.ps1';[IO.File]::AppendAllText($target,"`n# Personal launcher edit`n")
     $hashes=@{};foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')){$hashes[$name]=(Get-FileHash (Join-Path $edited "tools/$name")).Hash}

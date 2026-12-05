@@ -127,6 +127,7 @@ def main() -> int:
                 ("YouTube keeps working when it refuses this server", ["tests/test_youtube_routes.py"]),
                 ("cancelling a video while it is being made", ["tests/test_cancel.py"]),
                 ("the speech machine starts fresh when its memory fills", ["tests/test_asr_worker.py"]),
+                ("Russian speech model input limit, full audio and word clocks", ["tests/test_russian_asr_segments.py"]),
                 ("the AI hears each decided clip (Gemini only); chat speed on Kick too", ["tests/test_listen.py"]),
                 ("live recording gets past the opening ad, and says when it is stuck", ["tests/test_live_recovery.py"]),
                 ("updating from an older PeakCut: everything is still there", ["tests/test_upgrade.py"]),

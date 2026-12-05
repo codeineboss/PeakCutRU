@@ -19,7 +19,7 @@ const repository = "https://github.com/haziqahmedqasmi/PeakCut.git"
 const baseCommit = "9bfd8818ed2399b580c5a0d499a5288d94afe7b9"
 
 var payloadSHA string // Supplied by the reproducible build script.
-var required = []string{"Install-PeakCutRU.ps1", "ru_common.ps1", "manifest.json", "peakcut-ru.patch", "previous-ru.patch", "upgrade-ru.patch", "previous-v012-ru.patch", "upgrade-v012-ru.patch", "previous-v013-ru.patch", "upgrade-v013-ru.patch", "previous-v020-ru.patch", "upgrade-v020-ru.patch", "previous-v021-ru.patch", "upgrade-v021-ru.patch", "previous-v022-ru.patch", "upgrade-v022-ru.patch"}
+var required = []string{"Install-PeakCutRU.ps1", "ru_common.ps1", "manifest.json", "peakcut-ru.patch", "previous-ru.patch", "upgrade-ru.patch", "previous-v012-ru.patch", "upgrade-v012-ru.patch", "previous-v013-ru.patch", "upgrade-v013-ru.patch", "previous-v020-ru.patch", "upgrade-v020-ru.patch", "previous-v021-ru.patch", "upgrade-v021-ru.patch", "previous-v022-ru.patch", "upgrade-v022-ru.patch", "previous-v030-ru.patch", "upgrade-v030-ru.patch"}
 
 type installation struct {
 	Payload    string `json:"payload_sha256,omitempty"`
@@ -130,6 +130,8 @@ func extractPayload(data []byte, dest, want string) error {
 		UpgradeV021  string `json:"upgrade_v021_sha256"`
 		PreviousV022 string `json:"previous_v022_sha256"`
 		UpgradeV022  string `json:"upgrade_v022_sha256"`
+		PreviousV030 string `json:"previous_v030_sha256"`
+		UpgradeV030  string `json:"upgrade_v030_sha256"`
 	}
 	raw, err := os.ReadFile(filepath.Join(dest, "manifest.json"))
 	if err != nil {
@@ -146,7 +148,7 @@ func extractPayload(data []byte, dest, want string) error {
 	if manifest.Repository != repository || manifest.Base != baseCommit || manifest.Hash != hex.EncodeToString(sum[:]) {
 		return errors.New("манифест патча не соответствует пакету")
 	}
-	for name, want := range map[string]string{"previous-ru.patch": manifest.Previous, "upgrade-ru.patch": manifest.Upgrade, "previous-v012-ru.patch": manifest.PreviousV012, "upgrade-v012-ru.patch": manifest.UpgradeV012, "previous-v013-ru.patch": manifest.PreviousV013, "upgrade-v013-ru.patch": manifest.UpgradeV013, "previous-v020-ru.patch": manifest.PreviousV020, "upgrade-v020-ru.patch": manifest.UpgradeV020, "previous-v021-ru.patch": manifest.PreviousV021, "upgrade-v021-ru.patch": manifest.UpgradeV021, "previous-v022-ru.patch": manifest.PreviousV022, "upgrade-v022-ru.patch": manifest.UpgradeV022} {
+	for name, want := range map[string]string{"previous-ru.patch": manifest.Previous, "upgrade-ru.patch": manifest.Upgrade, "previous-v012-ru.patch": manifest.PreviousV012, "upgrade-v012-ru.patch": manifest.UpgradeV012, "previous-v013-ru.patch": manifest.PreviousV013, "upgrade-v013-ru.patch": manifest.UpgradeV013, "previous-v020-ru.patch": manifest.PreviousV020, "upgrade-v020-ru.patch": manifest.UpgradeV020, "previous-v021-ru.patch": manifest.PreviousV021, "upgrade-v021-ru.patch": manifest.UpgradeV021, "previous-v022-ru.patch": manifest.PreviousV022, "upgrade-v022-ru.patch": manifest.UpgradeV022, "previous-v030-ru.patch": manifest.PreviousV030, "upgrade-v030-ru.patch": manifest.UpgradeV030} {
 		data, e := os.ReadFile(filepath.Join(dest, name))
 		if e != nil {
 			return e
