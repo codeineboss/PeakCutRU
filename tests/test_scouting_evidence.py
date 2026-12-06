@@ -3,6 +3,7 @@ import os
 import sys
 import tempfile
 from copy import deepcopy
+from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, '.')
@@ -56,14 +57,18 @@ def main(folder):
                                 'dimensions': {'insight': 99, 'context': 99}}}, 'talk'))
 
     from studio import jobs
+    from studio import clip_editor
+    source = Path(folder) / 'source.mp4'
+    source.write_bytes(b'probe fixture')
     original = {'id': 'proof', 'start': 10., 'end': 40., 'score': 91, 'status': 'done', 'version': 1,
                 'selection': {'verified': True, 'quote': 'Подтверждённый исходный момент'},
                 'vision': {'status': 'checked', 'evidence': [{'at': 35., 'observation': 'Исходный кадр'}]},
                 'reason': 'Причина выбора исходного момента', 'selection_source': 'vision',
                 'boundary_quality': 'sampled', 'requires_review': True}
     clip = deepcopy(original)
-    job = {'id': 'proof-edit', 'clips': [clip]}
-    with patch.dict(jobs._jobs, {'proof-edit': job}), patch.object(jobs, 'save'), patch.object(jobs._q, 'put'):
+    job = {'id': 'proof-edit', 'clips': [clip], 'dir': folder, 'source_path': str(source), 'duration': 80}
+    with patch.dict(jobs._jobs, {'proof-edit': job}), patch.object(jobs, 'save'), patch.object(jobs._q, 'put'), \
+            patch.object(clip_editor, 'duration', return_value=80):
         jobs.request_render(job['id'], clip['id'], {'start': 10., 'end': 40., 'style': jobs.DEFAULTS['style']})
         check('same bounds and style-only edits retain the original proof and rating',
               all(clip[k] == original[k] for k in ('selection', 'vision', 'reason', 'score')))
@@ -83,9 +88,15 @@ def main(folder):
               edited['selection_source'] == 'manual' and edited['boundary_quality'] == 'manual' and edited['requires_review'])
         check('editing a copy preserves the original clip evidence',
               all(clip[k] == original[k] for k in ('selection', 'vision', 'reason', 'score')))
-        clip.update(src_offset=10., src_end=40.)
-        jobs.request_render(job['id'], clip['id'], {'start': 0., 'end': 80.})
-        check('bounds clamped to the same saved live piece retain proof', clip['selection'] == original['selection'])
+        clip.update(src=str(source), src_offset=10., src_end=40.)
+        before = deepcopy(clip)
+        try:
+            jobs.request_render(job['id'], clip['id'], {'start': 0., 'end': 80.})
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('an explicit cut outside the retained piece was silently clamped')
+        check('a rejected cut outside the saved piece retains the exact original proof and bounds', clip == before)
         jobs.request_render(job['id'], clip['id'], {'start': 20.})
         check('trimming an original clip also clears its obsolete proof and score',
               not any(k in clip for k in ('selection', 'vision', 'reason')) and clip['score'] == 0)

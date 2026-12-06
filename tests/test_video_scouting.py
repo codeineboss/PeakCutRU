@@ -169,11 +169,11 @@ def main(folder):
                 rendered.clear()
                 with patch.object(transcribe, 'transcribe', return_value=spoken), \
                         patch.object(brain, 'find_clips', return_value=([weak], {'model': 'stand-in', 'tokens': 1})) as select:
-                    normal = jobs.create({'type': 'file', 'path': str(source_path), 'name': 'Обычная реплика'}, {'content_profile': 'talk', 'vision_mode': 'off'}, enqueue=False)
+                    normal = jobs.create({'type': 'file', 'path': str(source_path), 'name': 'Обычная реплика'}, {'content_profile': 'talk', 'vision_mode': 'off', 'min_clips': 0}, enqueue=False)
                     jobs._run_job(normal)
                     check('automatic uploaded-video selection does not force weak structured candidates into its quota', normal['clips'] == [] and rendered == [])
                     check('the selected content profile reaches transcript scouting', select.call_args.kwargs['profile'] == 'talk')
-                    forced = jobs.create({'type': 'file', 'path': str(source_path), 'name': 'Явный выбор пользователя'}, {'content_profile': 'talk', 'vision_mode': 'off'}, enqueue=False)
+                    forced = jobs.create({'type': 'file', 'path': str(source_path), 'name': 'Явный выбор пользователя'}, {'content_profile': 'talk', 'vision_mode': 'off', 'min_clips': 0}, enqueue=False)
                     forced['options']['force'] = True
                     jobs._run_job(forced)
                     check('explicit clip-anyway preserves the users requested weaker available moment', len(forced['clips']) == 1 and len(rendered) == 1)

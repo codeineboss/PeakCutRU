@@ -18,7 +18,8 @@ try {
     $previous021=Join-Path $Root 'previous-v021-ru.patch';$delta021=Join-Path $Root 'upgrade-v021-ru.patch'
     $previous022=Join-Path $Root 'previous-v022-ru.patch';$delta022=Join-Path $Root 'upgrade-v022-ru.patch'
     $previous030=Join-Path $Root 'previous-v030-ru.patch';$delta030=Join-Path $Root 'upgrade-v030-ru.patch'
-    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030)
+    $previous031=Join-Path $Root 'previous-v031-ru.patch';$delta031=Join-Path $Root 'upgrade-v031-ru.patch'
+    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030,$previous031);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030,$delta031)
     $fresh=Join-Path $testRoot 'fresh'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'applied') 'Fresh installation receives latest full patch'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated latest installation is idempotent'
@@ -105,6 +106,53 @@ try {
     Check $refused030 'Edited 0.3.0 speech implementation is refused without overwriting it'
     $unchanged030=$true;foreach($name in $hashes030.Keys){if((Get-FileHash -LiteralPath $name).Hash -ne $hashes030[$name]){$unchanged030=$false}}
     Check $unchanged030 'Refused ASR upgrade does not partially alter checkout files'
+    $from031=Join-Path $testRoot 'from031'
+    Initialize-PeakCutCheckout $git $from031 $source $base $previous031 | Out-Null
+    foreach($folder in @('data/clips','data/sources','data/ollama')){New-Item -ItemType Directory (Join-Path $from031 $folder) -Force | Out-Null}
+    $saved031=@{
+        '.env'="PEAKCUT_DATA=data`nPEAKCUT_LANG=ru`nPEAKCUT_AI_MODELS=gemma3:4b`n";
+        'storage.json'='{"data":"data"}';
+        'data/ai.json'='{"models":["gemma3:4b"],"key":"private-editor-fixture"}';
+        'data/creators.json'='[{"name":"saved-streamer","lang":"ru"}]'
+    }
+    foreach($name in $saved031.Keys){[IO.File]::WriteAllText((Join-Path $from031 $name),$saved031[$name])}
+    $binary031=@{
+        'data/clips/existing.mp4'=[byte[]]@(0,255,1,128,16,32,64,0);
+        'data/sources/original.mp4'=[byte[]]@(255,0,128,127,2,3,5,8,13,21);
+        'data/app.db'=[byte[]]@(83,81,76,105,116,101,0,255,128);
+        'data/ollama/model-cache'=[byte[]]@(1,2,0,255,128,64)
+    }
+    $binaryHashes031=@{};foreach($name in $binary031.Keys){
+        [IO.File]::WriteAllBytes((Join-Path $from031 $name),$binary031[$name])
+        $binaryHashes031[$name]=(Get-FileHash (Join-Path $from031 $name)).Hash
+    }
+    $personal031=Join-Path $from031 'README.md';[IO.File]::AppendAllText($personal031,"`nMy 0.3.1 personal note`n")
+    $personalHash031=(Get-FileHash $personal031).Hash
+    Check ((Initialize-PeakCutCheckout $git $from031 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.3.1 receives VOD clips and manual timeline editing'
+    foreach($name in @('studio/jobs.py','studio/server.py','web/index.html','tools/install_ru.ps1')) {
+        Check ((Get-FileHash (Join-Path $from031 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "Timeline upgrade installs current $name"
+    }
+    foreach($name in $saved031.Keys){Check ([IO.File]::ReadAllText((Join-Path $from031 $name)) -eq $saved031[$name]) "Saved $name survives 0.3.1 upgrade"}
+    foreach($name in $binaryHashes031.Keys){Check ((Get-FileHash (Join-Path $from031 $name)).Hash -eq $binaryHashes031[$name]) "Existing binary $name survives 0.3.1 upgrade byte for byte"}
+    Check ((Get-FileHash $personal031).Hash -eq $personalHash031) 'Unrelated personal edit survives 0.3.1 upgrade'
+    Check ((Initialize-PeakCutCheckout $git $from031 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.3.1 upgrade is idempotent'
+    $edited031=Join-Path $testRoot 'edited031'
+    Initialize-PeakCutCheckout $git $edited031 $source $base $previous031 | Out-Null
+    foreach($folder in @('data/clips','data/sources','data/ollama')){New-Item -ItemType Directory (Join-Path $edited031 $folder) -Force | Out-Null}
+    foreach($name in $saved031.Keys){[IO.File]::WriteAllText((Join-Path $edited031 $name),$saved031[$name])}
+    foreach($name in $binary031.Keys){[IO.File]::WriteAllBytes((Join-Path $edited031 $name),$binary031[$name])}
+    [IO.File]::AppendAllText((Join-Path $edited031 'studio/jobs.py'),"`n# Personal clip-selection customization`n")
+    $hashes031=@{};foreach($file in Get-ChildItem -LiteralPath $edited031 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]'){
+        $hashes031[$file.FullName]=(Get-FileHash -LiteralPath $file.FullName).Hash
+    }
+    $indexEntries031=Assert-PeakCutGit $git @('-C',$edited031,'ls-files','--stage')
+    $refused031=$false;try{Initialize-PeakCutCheckout $git $edited031 $source $base $patch $previousPatches $deltas|Out-Null}catch{$refused031=$true}
+    Check $refused031 'Edited 0.3.1 clip implementation is refused without overwriting it'
+    $afterFiles031=@(Get-ChildItem -LiteralPath $edited031 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]')
+    $unchanged031=$afterFiles031.Count -eq $hashes031.Count
+    foreach($file in $afterFiles031){if(-not $hashes031.ContainsKey($file.FullName) -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne $hashes031[$file.FullName]){$unchanged031=$false}}
+    Check $unchanged031 'Refused timeline upgrade retains every checkout file byte for byte'
+    Check ((Assert-PeakCutGit $git @('-C',$edited031,'ls-files','--stage')) -eq $indexEntries031) 'Refused timeline upgrade retains all original staged file contents'
     $edited=Join-Path $testRoot 'edited';Initialize-PeakCutCheckout $git $edited $source $base $previous | Out-Null
     $target=Join-Path $edited 'tools/start_ru.ps1';[IO.File]::AppendAllText($target,"`n# Personal launcher edit`n")
     $hashes=@{};foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')){$hashes[$name]=(Get-FileHash (Join-Path $edited "tools/$name")).Hash}

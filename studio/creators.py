@@ -1,6 +1,7 @@
 """Creator workspaces. Each user has their own: users/<user>/creators/<id>/{videos,live,creator.json,log.jsonl}."""
 import copy
 import json
+import math
 import shutil
 import re
 import secrets
@@ -17,7 +18,9 @@ def _root() -> Path:
 _lock = threading.RLock()
 
 DEFAULTS = {"name": "", "channel": "", "style": "bounce", "layout": "blur", "captions": True, "min_len": 15, "max_len": 60,
-            "max_clips": 6, "min_score": 80, "auto_watch": False, "buffer_min": 20, "live_per_hour": 4, "ai_every_min": 3, "ai_only_on_spike": True, "auto_jump_pct": 60,
+            "max_clips": 20 if config.RUSSIAN_PROFILE else 6,
+            "min_clips": 10 if config.RUSSIAN_PROFILE else 0,
+            "min_score": 80, "auto_watch": False, "buffer_min": 20, "live_per_hour": 4, "ai_every_min": 3, "ai_only_on_spike": True, "auto_jump_pct": 60,
             "decide_mode": "both", "must_clip_min": 0, "min_gap_min": 2,
             "game": "", "hook_text": "", "description_text": "",
             "content_profile": "auto", "vision_mode": "auto",
@@ -95,6 +98,8 @@ def channel_link(url: str) -> str:
 
 def _fix(c: dict) -> dict:
     """One channel per platform in `channels`; `channel` is the one to record from and is always one of them."""
+    c.setdefault("min_clips", DEFAULTS["min_clips"])
+    c["max_clips"] = max(c["min_clips"], c.get("max_clips", DEFAULTS["max_clips"]))
     ch = {k: channel_link(v) for k, v in (c.get("channels") or {}).items() if k in PLATFORMS and v}
     if c.get("channel"):
         c["channel"] = channel_link(c["channel"])
@@ -161,7 +166,7 @@ def brief_tags(text: str) -> list:
     return [t for t in tag_list(" ".join(re.findall(r"(?<![\w&/])#([A-Za-z0-9_]{2,30})", str(text or "")))) if not t.isdigit()]
 
 
-RULE_NUM = {"min_len": (5, 120), "max_len": (10, 180), "max_clips": (1, 20), "live_per_hour": (1, 60), "min_score": (0, 100)}
+RULE_NUM = {"min_len": (5, 120), "max_len": (10, 180), "max_clips": (1, 20), "min_clips": (0, 20), "live_per_hour": (1, 60), "min_score": (0, 100)}
 RULE_KEYS = tuple(RULE_NUM) + ("style", "layout", "focus")
 
 
@@ -180,6 +185,7 @@ def _rules(r, base: dict) -> dict:
     out["focus"] = re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f\x7f<>{}]+", " ", str(r.get("focus") or ""))).strip()[:300]
     if out["min_len"] >= out["max_len"]:
         out["min_len"] = max(5, out["max_len"] - 5)
+    out["max_clips"] = max(out["max_clips"], out["min_clips"])
     return out
 
 
@@ -430,7 +436,7 @@ def drop_campaign(cid, key: str):
     return c, e
 
 
-NUMERIC = {"min_len": (5, 120), "max_len": (10, 180), "max_clips": (1, 20), "min_score": (0, 100), "buffer_min": (5, 120), "live_per_hour": (1, 60), "ai_every_min": (1, 30), "auto_jump_pct": (20, 300), "must_clip_min": (0, 240), "min_gap_min": (0, 60),
+NUMERIC = {"min_len": (5, 120), "max_len": (10, 180), "max_clips": (1, 20), "min_clips": (0, 20), "min_score": (0, 100), "buffer_min": (5, 120), "live_per_hour": (1, 60), "ai_every_min": (1, 30), "auto_jump_pct": (20, 300), "must_clip_min": (0, 240), "min_gap_min": (0, 60),
            "post_min_score": (0, 100), "post_gap_min": (5, 1440), "daily_cap": (1, 50)}
 
 
@@ -454,6 +460,8 @@ def _clean(data: dict) -> dict:
         v = data[k]
         if k in NUMERIC:
             lo, hi = NUMERIC[k]
+            if k in ("min_clips", "max_clips") and (isinstance(v, bool) or not math.isfinite(float(v))):
+                raise ValueError("Количество клипов должно быть конечным числом.")
             v = max(lo, min(hi, int(float(v))))
         elif k in ("auto_watch", "autopost", "ai_only_on_spike"):
             v = bool(v)
@@ -555,8 +563,23 @@ def _write(c):
     ctx.bump()
 
 
+def _clip_counts(current: dict, changes: dict) -> dict:
+    """A video target and its ceiling must agree. A lone old ceiling remains an explicit choice."""
+    out = dict(changes)
+    minimum = out.get("min_clips", current.get("min_clips", DEFAULTS["min_clips"]))
+    maximum = out.get("max_clips", current.get("max_clips", DEFAULTS["max_clips"]))
+    if minimum > maximum:
+        if "min_clips" in out and "max_clips" in out:
+            raise ValueError("Минимум клипов не может превышать максимум.")
+        if "max_clips" in out:
+            out["min_clips"] = maximum
+        else:
+            out["max_clips"] = minimum
+    return out
+
+
 def create(data: dict) -> dict:
-    c = _fix({**DEFAULTS, "must_clip_v": 1, **_clean(data)})     # new: whatever was picked, Off included, stands
+    c = _fix({**DEFAULTS, "must_clip_v": 1, **_clip_counts(DEFAULTS, _clean(data))})
     if not c["name"]:
         raise ValueError("Give the creator a name.")
     slug = re.sub(r"[^a-z0-9]+", "-", c["name"].lower()).strip("-")[:40] or "creator"
@@ -573,7 +596,7 @@ def update(cid, data: dict) -> dict:
     c = get(cid)
     if not c:
         raise KeyError(cid)
-    new = _clean(data)
+    new = _clip_counts(c, _clean(data))
     if "channels" in new and "channel" not in new and c["channel"] not in new["channels"].values():
         c["channel"] = ""  # the recording channel was removed: fall back to another one
     if "channel" in new and new["channel"] and "channels" not in new:

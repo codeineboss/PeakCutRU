@@ -1,0 +1,507 @@
+{
+  "version": "0.4.0-ru",
+  "browser_interactions": {
+    "defaults": {
+      "min": 10,
+      "max": 20
+    },
+    "realPlayableSource": true,
+    "drag": true,
+    "keyboard": true,
+    "preciseTimes": true,
+    "clampedSourceBounds": true,
+    "rangeValidation": true,
+    "scrubMapping": true,
+    "selectedRangeAutoStop": true,
+    "pollPreservesMediaAndDraft": true,
+    "renderBody": {
+      "start": 115,
+      "end": 120.45,
+      "captions": false
+    },
+    "renderFailurePreservesDraft": true,
+    "mobileNoOverflow": true,
+    "closeGuardsAsync": true,
+    "errors": []
+  },
+  "real_api_ffmpeg_roundtrip": {
+    "fixture": "synthetic40s H264/AAC testsrc2+sine; no ASR/LLM quality claim",
+    "job_id": "20261206-151529-2094925cc3",
+    "preview_elapsed_seconds": 0.805,
+    "range_status": 206,
+    "render_elapsed_seconds": 4.778,
+    "status": "passed",
+    "metadata": {
+      "start": 10.0,
+      "end": 20.0,
+      "available_start": 0.0,
+      "available_end": 40.0,
+      "source_start": 0.0,
+      "source_end": 40.0,
+      "preview_start": 0.0,
+      "preview_end": 35.0,
+      "suggested_start": 10.0,
+      "suggested_end": 20.0,
+      "preview_url": null,
+      "words": [
+        {
+          "w": "пример",
+          "s": 0.0,
+          "e": 0.5
+        },
+        {
+          "w": "пример",
+          "s": 1.0,
+          "e": 1.5
+        },
+        {
+          "w": "пример",
+          "s": 2.0,
+          "e": 2.5
+        },
+        {
+          "w": "пример",
+          "s": 3.0,
+          "e": 3.5
+        },
+        {
+          "w": "пример",
+          "s": 4.0,
+          "e": 4.5
+        },
+        {
+          "w": "пример",
+          "s": 5.0,
+          "e": 5.5
+        },
+        {
+          "w": "пример",
+          "s": 6.0,
+          "e": 6.5
+        },
+        {
+          "w": "пример",
+          "s": 7.0,
+          "e": 7.5
+        },
+        {
+          "w": "пример",
+          "s": 8.0,
+          "e": 8.5
+        },
+        {
+          "w": "пример",
+          "s": 9.0,
+          "e": 9.5
+        },
+        {
+          "w": "пример",
+          "s": 10.0,
+          "e": 10.5
+        },
+        {
+          "w": "пример",
+          "s": 11.0,
+          "e": 11.5
+        },
+        {
+          "w": "пример",
+          "s": 12.0,
+          "e": 12.5
+        },
+        {
+          "w": "пример",
+          "s": 13.0,
+          "e": 13.5
+        },
+        {
+          "w": "пример",
+          "s": 14.0,
+          "e": 14.5
+        },
+        {
+          "w": "пример",
+          "s": 15.0,
+          "e": 15.5
+        },
+        {
+          "w": "пример",
+          "s": 16.0,
+          "e": 16.5
+        },
+        {
+          "w": "пример",
+          "s": 17.0,
+          "e": 17.5
+        },
+        {
+          "w": "пример",
+          "s": 18.0,
+          "e": 18.5
+        },
+        {
+          "w": "пример",
+          "s": 19.0,
+          "e": 19.5
+        },
+        {
+          "w": "пример",
+          "s": 20.0,
+          "e": 20.5
+        },
+        {
+          "w": "пример",
+          "s": 21.0,
+          "e": 21.5
+        },
+        {
+          "w": "пример",
+          "s": 22.0,
+          "e": 22.5
+        },
+        {
+          "w": "пример",
+          "s": 23.0,
+          "e": 23.5
+        },
+        {
+          "w": "пример",
+          "s": 24.0,
+          "e": 24.5
+        },
+        {
+          "w": "пример",
+          "s": 25.0,
+          "e": 25.5
+        },
+        {
+          "w": "пример",
+          "s": 26.0,
+          "e": 26.5
+        },
+        {
+          "w": "пример",
+          "s": 27.0,
+          "e": 27.5
+        },
+        {
+          "w": "пример",
+          "s": 28.0,
+          "e": 28.5
+        },
+        {
+          "w": "пример",
+          "s": 29.0,
+          "e": 29.5
+        },
+        {
+          "w": "пример",
+          "s": 30.0,
+          "e": 30.5
+        },
+        {
+          "w": "пример",
+          "s": 31.0,
+          "e": 31.5
+        },
+        {
+          "w": "пример",
+          "s": 32.0,
+          "e": 32.5
+        },
+        {
+          "w": "пример",
+          "s": 33.0,
+          "e": 33.5
+        },
+        {
+          "w": "пример",
+          "s": 34.0,
+          "e": 34.5
+        },
+        {
+          "w": "пример",
+          "s": 35.0,
+          "e": 35.5
+        }
+      ],
+      "can_extend": true,
+      "note": "Доступно сохранённое исходное видео.",
+      "status": "needs_preview"
+    },
+    "preview": {
+      "start": 12.25,
+      "end": 20.75,
+      "available_start": 0.0,
+      "available_end": 40.0,
+      "source_start": 0.0,
+      "source_end": 40.0,
+      "preview_start": 0.0,
+      "preview_end": 35.75,
+      "suggested_start": 10.0,
+      "suggested_end": 20.0,
+      "preview_url": "/api/jobs/20261206-151529-2094925cc3/clips/clip001/editor/media/3436c1ed0d1848889e57c0c24e0195e95f767aa3187ecfff21289bcf8bd7144e.mp4",
+      "words": [
+        {
+          "w": "пример",
+          "s": 0.0,
+          "e": 0.5
+        },
+        {
+          "w": "пример",
+          "s": 1.0,
+          "e": 1.5
+        },
+        {
+          "w": "пример",
+          "s": 2.0,
+          "e": 2.5
+        },
+        {
+          "w": "пример",
+          "s": 3.0,
+          "e": 3.5
+        },
+        {
+          "w": "пример",
+          "s": 4.0,
+          "e": 4.5
+        },
+        {
+          "w": "пример",
+          "s": 5.0,
+          "e": 5.5
+        },
+        {
+          "w": "пример",
+          "s": 6.0,
+          "e": 6.5
+        },
+        {
+          "w": "пример",
+          "s": 7.0,
+          "e": 7.5
+        },
+        {
+          "w": "пример",
+          "s": 8.0,
+          "e": 8.5
+        },
+        {
+          "w": "пример",
+          "s": 9.0,
+          "e": 9.5
+        },
+        {
+          "w": "пример",
+          "s": 10.0,
+          "e": 10.5
+        },
+        {
+          "w": "пример",
+          "s": 11.0,
+          "e": 11.5
+        },
+        {
+          "w": "пример",
+          "s": 12.0,
+          "e": 12.5
+        },
+        {
+          "w": "пример",
+          "s": 13.0,
+          "e": 13.5
+        },
+        {
+          "w": "пример",
+          "s": 14.0,
+          "e": 14.5
+        },
+        {
+          "w": "пример",
+          "s": 15.0,
+          "e": 15.5
+        },
+        {
+          "w": "пример",
+          "s": 16.0,
+          "e": 16.5
+        },
+        {
+          "w": "пример",
+          "s": 17.0,
+          "e": 17.5
+        },
+        {
+          "w": "пример",
+          "s": 18.0,
+          "e": 18.5
+        },
+        {
+          "w": "пример",
+          "s": 19.0,
+          "e": 19.5
+        },
+        {
+          "w": "пример",
+          "s": 20.0,
+          "e": 20.5
+        },
+        {
+          "w": "пример",
+          "s": 21.0,
+          "e": 21.5
+        },
+        {
+          "w": "пример",
+          "s": 22.0,
+          "e": 22.5
+        },
+        {
+          "w": "пример",
+          "s": 23.0,
+          "e": 23.5
+        },
+        {
+          "w": "пример",
+          "s": 24.0,
+          "e": 24.5
+        },
+        {
+          "w": "пример",
+          "s": 25.0,
+          "e": 25.5
+        },
+        {
+          "w": "пример",
+          "s": 26.0,
+          "e": 26.5
+        },
+        {
+          "w": "пример",
+          "s": 27.0,
+          "e": 27.5
+        },
+        {
+          "w": "пример",
+          "s": 28.0,
+          "e": 28.5
+        },
+        {
+          "w": "пример",
+          "s": 29.0,
+          "e": 29.5
+        },
+        {
+          "w": "пример",
+          "s": 30.0,
+          "e": 30.5
+        },
+        {
+          "w": "пример",
+          "s": 31.0,
+          "e": 31.5
+        },
+        {
+          "w": "пример",
+          "s": 32.0,
+          "e": 32.5
+        },
+        {
+          "w": "пример",
+          "s": 33.0,
+          "e": 33.5
+        },
+        {
+          "w": "пример",
+          "s": 34.0,
+          "e": 34.5
+        },
+        {
+          "w": "пример",
+          "s": 35.0,
+          "e": 35.5
+        }
+      ],
+      "can_extend": true,
+      "note": "Доступно сохранённое исходное видео.",
+      "status": "ready"
+    },
+    "saved_start": 12.25,
+    "saved_end": 20.75,
+    "captions": false,
+    "version": 2,
+    "manual_bounds": true,
+    "review_guard_preserved": true,
+    "original_sha256_unchanged": "cf5cc5c341d3d78d36608eafe1614d445e791b880ce23f64e4e9398794c6d834",
+    "download_sha256": "f70f3a53636fd93a141cbf4a5ef553846b5a87ef5cac42b7356edd48a3d388ac",
+    "download_bytes": 1258016,
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "codec_name": "aac"
+        }
+      ],
+      "format": {
+        "duration": "8.566341"
+      }
+    }
+  },
+  "limitations": [
+    "Linux only; native Windows execution not tested",
+    "Initial browser interaction grid used API stand-ins; additional real browser→API→FFmpeg→download also passed without API mocks",
+    "Synthetic picture and audio tone; not a user-video quality benchmark"
+  ],
+  "real_browser_api_render_download": {
+    "status": "passed",
+    "decimalThreeSecondRangeAccepted": true,
+    "contextSinglePadding": true,
+    "realBrowser": true,
+    "apiMocked": false,
+    "actualFFmpegRender": true,
+    "body": {
+      "start": 14,
+      "end": 24.125,
+      "captions": false
+    },
+    "saved": {
+      "start": 14,
+      "end": 24.125,
+      "captions": false,
+      "version": 6,
+      "manual_bounds": true
+    },
+    "downloadBytes": 1495162,
+    "errors": [],
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "codec_name": "aac"
+        }
+      ],
+      "format": {
+        "duration": "10.200000"
+      }
+    }
+  },
+  "backend_regressions": {
+    "passed": 45,
+    "inherited_verify_email": true,
+    "test_isolates_verify_email": true,
+    "log_sha256": "c4ce68790d37e1d6f51e213adac28a908a10cccbb09dc501944df53c5e2f75df"
+  }
+}

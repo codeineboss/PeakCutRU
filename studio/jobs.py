@@ -110,13 +110,14 @@ _by_user: dict = {}                       # user -> {job id: job}: listing one p
 _lock = threading.RLock()
 on_clip_ready: list = []   # callbacks (job, clip), run once when a clip first finishes
 
-DEFAULTS = {"max_clips": 6, "min_len": 15, "max_len": 60, "style": "bounce", "layout": "blur", "quality": 720,
+DEFAULTS = {"min_clips": 10 if config.RUSSIAN_PROFILE else 0, "max_clips": 20 if config.RUSSIAN_PROFILE else 6,
+            "min_len": 15, "max_len": 60, "style": "bounce", "layout": "blur", "quality": 720,
             "range_start": None, "range_end": None, "captions": True, "hook_text": "", "description_text": "",
             "lang": fetch_model.DEFAULT,        # lang: the language spoken
             "template": "", "cap_lang": "", "content_profile": "auto", "vision_mode": "auto"}
 
 
-LIMITS = {"max_clips": (1, 20), "min_len": (5, 120), "max_len": (10, 180), "quality": (360, 2160)}
+LIMITS = {"min_clips": (0, 20), "max_clips": (1, 20), "min_len": (5, 120), "max_len": (10, 180), "quality": (360, 2160)}
 
 
 def clean_options(options) -> dict:
@@ -135,6 +136,13 @@ def clean_options(options) -> dict:
             continue
         if k in LIMITS:
             lo, hi = LIMITS[k]
+            if k in ("min_clips", "max_clips"):
+                try:
+                    number = float(v)
+                except (TypeError, ValueError, OverflowError):
+                    raise ValueError("Количество клипов должно быть конечным числом.") from None
+                if isinstance(v, bool) or not math.isfinite(number):
+                    raise ValueError("Количество клипов должно быть конечным числом.")
             v = max(lo, min(hi, int(float(v))))
         elif k == "style":
             v = v if v in render.STYLES else DEFAULTS["style"]
@@ -159,6 +167,8 @@ def clean_options(options) -> dict:
         out[k] = v
     if out.get("range_end") is not None and out["range_end"] <= out.get("range_start", 0):
         raise ValueError("The end of the chosen part must be after its start.")
+    if out.get("min_clips", 0) > out.get("max_clips", 20):
+        raise ValueError("Минимум клипов не должен превышать максимум.")
     return out
 
 
@@ -166,7 +176,7 @@ def job_dir(jid) -> Path:
     return Path(_jobs[jid]["dir"])
 
 
-HIDDEN = ("dir", "user", "source_path", "recover", "live_state", "selection_candidates")
+HIDDEN = ("dir", "user", "source_path", "recover", "live_state", "selection_candidates", "minimum_search")
 
 
 def public(job) -> dict:
@@ -363,7 +373,7 @@ def create(source: dict, options: dict, enqueue=True, creator=None, kind="video"
     if c:
         d = creators.root(c["id"]) / ("live" if kind == "live" else "videos") / jid
         s = creators.settings_for(c, camp)          # a campaign's own result rules win over the creator's
-        base = {**DEFAULTS, **{k: s[k] for k in ("max_clips", "min_len", "max_len", "style", "layout", "captions", "lang", "content_profile", "vision_mode") if k in s},
+        base = {**DEFAULTS, **{k: s[k] for k in ("min_clips", "max_clips", "min_len", "max_len", "style", "layout", "captions", "lang", "content_profile", "vision_mode") if k in s},
                 "hook_text": creators.clean_hook(s.get("hook_text")),
                 "description_text": creators.clean_description(s.get("description_text"))}
         if s.get("focus"):
@@ -371,7 +381,7 @@ def create(source: dict, options: dict, enqueue=True, creator=None, kind="video"
     else:
         d, base, creator = config.user_dir(ctx.uid()) / "jobs" / jid, dict(DEFAULTS), None
         if camp and asked:                          # no streamer: the campaign's own result rules
-            base.update({k: asked["rules"][k] for k in ("max_clips", "min_len", "max_len", "style", "layout") if k in asked["rules"]})
+            base.update({k: asked["rules"][k] for k in ("min_clips", "max_clips", "min_len", "max_len", "style", "layout") if k in asked["rules"]})
             if asked["rules"].get("focus"):
                 base["focus"] = asked["rules"]["focus"]
     d.mkdir(parents=True)
@@ -379,6 +389,12 @@ def create(source: dict, options: dict, enqueue=True, creator=None, kind="video"
         base.update(cap_lang=c.get("cap_lang") or "")
     picked = clean_options(options)
     opts = {**base, **picked}
+    if "max_clips" in picked and "min_clips" not in picked:
+        opts["min_clips"] = min(opts["min_clips"], opts["max_clips"])
+    else:
+        opts["max_clips"] = max(opts["min_clips"], opts["max_clips"])
+    if kind != "video":
+        opts["min_clips"] = 0                    # live selection keeps its existing per-hour rules
     # the look of its clips: the template picked for this video, else the streamer's, else the account's default
     opts["template"], opts["look"] = templates.pick(opts.get("template"), c)
     if picked.get("layout") and not picked.get("template"):    # a layout chosen for this video (e.g. gameplay) wins
@@ -532,6 +548,7 @@ def restyle():
 
 
 def request_render(jid, cid, changes: dict):
+    from . import clip_editor
     job = _jobs[jid]
     clip = next(c for c in job["clips"] if c["id"] == cid)
     new = dict(clip)
@@ -539,16 +556,11 @@ def request_render(jid, cid, changes: dict):
         new.update(clean_options({"captions": changes["captions"]}))
     for k in ("start", "end"):
         if k in changes:
-            new[k] = round(float(changes[k]), 2)
-    if "src_offset" in clip:  # live clip: can only move inside the saved piece of stream
-        new["start"] = max(new["start"], clip["src_offset"])
-        new["end"] = min(new["end"], clip["src_end"])
-    if not (math.isfinite(new["start"]) and math.isfinite(new["end"])) or new["start"] < 0:
-        raise ValueError("Those times aren't valid.")
-    if "src_offset" in clip and new["end"] - new["start"] < 3 and "start" not in changes and "end" not in changes:
-        raise ValueError("This moment was not in the saved part of the stream, so it can't be made again.")
-    if not 3 <= new["end"] - new["start"] <= 180:
-        raise ValueError("A clip can be 3 to 180 seconds long.")
+            new[k] = clip_editor.number(changes[k])
+    clip_editor.checked_bounds(new["start"], new["end"])
+    moved = (new["start"], new["end"]) != (clip["start"], clip["end"])
+    manual = any(k in changes for k in ("start", "end"))
+    source = clip_editor.choose_source(job, clip, new["start"], new["end"]) if manual else None
     for k in ("hook", "title", "description", "style", "layout"):
         if k in changes:
             new[k] = str(changes[k])[:{"hook": 60, "title": 100, "description": 2000}.get(k, 20)]
@@ -566,14 +578,26 @@ def request_render(jid, cid, changes: dict):
         new["style"] = DEFAULTS["style"]
     if new.get("layout") not in render.LAYOUTS:
         new["layout"] = DEFAULTS["layout"]
-    if (new["start"], new["end"]) != (clip["start"], clip["end"]):
+    removed = []
+    if manual:
+        new["manual_bounds"] = True
+    if moved:
         # The old quotes, frame observations and score describe the original cut.
         # Keep any manual-publishing guard on a visual suggestion after trimming it.
-        for k in ("selection", "vision", "reason"):
+        for k in ("selection", "vision", "reason", "heard", "fixed_words", "fixed_for", "trans_words", "trans_for"):
             new.pop(k, None)
-            clip.pop(k, None)
+            removed.append(k)
         new.update(score=0, selection_source="manual", boundary_quality="manual")
+    if source and (not clip.get("src") or source.path.resolve() != Path(clip["src"]).resolve()):
+        # The whole VOD is still here. Promote only after every field has passed validation;
+        # the old retained source file stays on disk.
+        job.update(source_path=str(source.path), duration=source.end)
+        for k in ("src", "src_offset", "src_end"):
+            new.pop(k, None)
+            removed.append(k)
     new.pop("draft", None)
+    for k in removed:
+        clip.pop(k, None)
     clip.update(new, status="queued")
     clip.pop("draft", None)
     save(job)
@@ -763,7 +787,9 @@ def render_one(job, clip, words):
             raise RuntimeError("The original video is no longer kept, so this clip can't be made again. Add the video again to get new clips from it.")
         if not clip.get("src"):
             clip["end"] = min(clip["end"], job["duration"])
-        if not clip.get("heard") and not clip.get("version") and not clip.get("listen_error") and can_listen():
+        if (not clip.get("heard") and not clip.get("version") and not clip.get("listen_error")
+                and not clip.get("manual_bounds") and clip.get("selection_source") not in ("manual", "editor_draft")
+                and clip.get("boundary_quality") != "manual" and can_listen()):
             try:                         # the first time only: a clip someone has re-trimmed keeps their cut
                 usage.set_context(job.get("creator"), job.get("title") or "")
                 _listen(job, clip, src, off, words)
@@ -1227,6 +1253,8 @@ def _run_job(job):
     d = Path(job["dir"])
     o = job["options"]
     src = job["source"]
+    minimum = min(int(o["max_clips"]), max(0, int(o.get("min_clips", DEFAULTS["min_clips"])))) if job.get("kind") == "video" else 0
+    minimum_info = {}
     # Which game this is: what the creator set, or what the title says. It decides the extra rules the AI
     # reads and the tags every post carries.
     game = job.get("game") or ""
@@ -1246,6 +1274,18 @@ def _run_job(job):
     face = False       # where the webcam is in the source, found once; False means not looked for yet
     usage.set_context(job["creator"], job["title"] or src.get("name"))
     resuming = bool(job.pop("resume", False)) and (d / "words.json").is_file()
+    if minimum:
+        if not resuming:
+            job.pop("minimum_search", None)
+        previous_count = job.get("clip_count") or {}
+        minimum_info = {"search_calls": (job.get("minimum_search") or {}).get("calls", 0),
+                        "search_budget_exhausted": bool(previous_count.get("search_budget_exhausted"))}
+        achieved = sum(c.get("status") == "done" for c in job["clips"]) if resuming else 0
+        job["clip_count"] = {"requested": minimum, "achieved": achieved, "shortfall": max(0, minimum - achieved), "supplements": 0, "drafts": 0,
+                             "search_calls": (job.get("minimum_search") or {}).get("calls", 0),
+                             "search_budget_exhausted": False, "reason": "processing", "note": "Ищем клипы и варианты для ручного отбора."}
+    else:
+        job.pop("clip_count", None)
     # "Clip anyway": the transcript is already written; only the moments are picked again, and the AI must return
     # the best there are instead of none
     forcing = bool(o.get("force")) and not resuming and (d / "words.json").is_file()
@@ -1426,7 +1466,7 @@ def _run_job(job):
     # The ad breaks and static screens of the whole video, found once. It reads the video end to end,
     # so it is done here rather than for each clip, and only when asked for.
     statics = quality.static_ranges(job.get("source_path") or "") if config.SKIP_STATIC else []
-    rank_all = (config.RUSSIAN_PROFILE and ai.provider() == "ollama"
+    rank_all = ((minimum > 0 or (config.RUSSIAN_PROFILE and ai.provider() == "ollama"))
                 and not (resuming and job["clips"]))
     if rank_all:
         if not resuming:
@@ -1435,6 +1475,15 @@ def _run_job(job):
         job["selection_mode"] = "whole_video"
     else:
         pool = []
+
+    def allowed_static(candidate, shift=0, draft=False):
+        if not statics:
+            return True
+        a_s, b_s = candidate["start"] + shift, candidate["end"] + shift
+        inside = quality.static_overlap(a_s, b_s, statics)
+        calm = (o.get("content_profile") == "talk" or candidate.get("category") in ("story", "take")
+                or (candidate.get("selection") or {}).get("lane") in ("talk", "humor"))
+        return inside == 0 if draft else (inside <= .5 * max(1., b_s - a_s) or calm)
 
     def queue_candidates(candidates, shift):
         nonlocal face
@@ -1500,6 +1549,9 @@ def _run_job(job):
                                          profile=o.get("content_profile", "auto"))
         except brain.NoAI as e:
             if not job["clips"] and not pool and (not rank_all or o.get("vision_mode", "auto") == "off"):
+                if minimum:
+                    from . import minimum_selection
+                    job["clip_count"] = minimum_selection.count_report(minimum, job["clips"], words, span, o["min_len"], {"reason": "model_unavailable"})
                 raise RuntimeError(f"No clips were made. {e}") from e
             selection_errors.append(str(e))
             notes.append("Part of the video was skipped because the AI stopped answering.")
@@ -1520,10 +1572,7 @@ def _run_job(job):
             keep = []
             for c in found:
                 a_s, b_s = c["start"] + shift, c["end"] + shift
-                inside = quality.static_overlap(a_s, b_s, statics)
-                calm = (o.get("content_profile") == "talk" or c.get("category") in ("story", "take")
-                        or (c.get("selection") or {}).get("lane") in ("talk", "humor"))
-                if inside > 0.5 * max(1.0, b_s - a_s) and not calm:
+                if not allowed_static(c, shift):
                     notes.append(f"A clip from {round(a_s)}s was left out: it sat in an ad break or a static screen.")
                 else:
                     keep.append(c)
@@ -1538,6 +1587,30 @@ def _run_job(job):
     if rank_all:
         _set(job, stage="Сравниваем моменты из всего видео")
         from . import video_scouting
+        if minimum:
+            from . import minimum_selection
+
+            def save_minimum(candidates, info):
+                job["selection_candidates"] = candidates
+                job["ai"] = {"model": info.get("model") or model, "tokens": tokens + info.get("tokens", 0), "note": "", "log": notes[-5:]}
+                save(job)
+
+            pool, minimum_info = minimum_selection.supplement(pool, words, lo / 16000, hi / 16000,
+                minimum, int(o["max_clips"]), int(o["min_len"]), int(o["max_len"]),
+                profile=o.get("content_profile", "auto"), focus=o.get("focus", ""), game=game,
+                state=job.setdefault("minimum_search", {}), on_progress=lambda stage: _set(job, stage=stage),
+                checkpoint=save_minimum, accept=allowed_static)
+            tokens += minimum_info.get("tokens", 0)
+            model = minimum_info.get("model") or model
+            # Drafts are real speech to edit, never fabricated finished events.
+            # At least one content response is needed. A busy extra pass does
+            # not turn plainly unverified editor drafts into approved moments.
+            if model:
+                pool = minimum_selection.editor_drafts(pool, words, lo / 16000, hi / 16000,
+                    minimum, int(o["max_clips"]), int(o["min_len"]), int(o["max_len"]),
+                    profile=o.get("content_profile", "auto"), excluded=statics)
+            job["selection_candidates"] = pool
+            save(job)
 
         @contextmanager
         def preview_source(a_s, b_s, timeout=30):
@@ -1581,7 +1654,12 @@ def _run_job(job):
         job["selection_report"] = report
         tokens += report.get("tokens", 0)
         if selection_errors and not pool and not report.get("vision_checked"):
+            if minimum:
+                job["clip_count"] = minimum_selection.count_report(minimum, job["clips"], words, span, o["min_len"], {**minimum_info, "reason": "model_unavailable"})
             raise RuntimeError("Не удалось проверить содержание: модель не ответила. Откройте настройки ИИ и повторите обработку.")
+        for candidate in pool:
+            if candidate.get("selection_source") == "editor_draft":
+                candidate["score"] = 0           # a picture does not prove this draft is a finished highlight
         queue_candidates(_best_video_candidates(pool, int(o["max_clips"]), o.get("content_profile", "auto")), 0)
     job.pop("selection_candidates", None)
     if futures:
@@ -1597,12 +1675,17 @@ def _run_job(job):
     fetch.shutdown(wait=False)
     o.pop("force", None)
     clips = [c for c in job["clips"] if c.get("status") != "dropped"]
+    if minimum:
+        from . import minimum_selection
+        job["clip_count"] = minimum_selection.count_report(minimum, clips, words, span, o["min_len"], minimum_info)
     if not clips:
         job["empty_since"] = time.time()     # its source is kept a few days, for "Clip anyway"
     job["ai"] = {"model": model, "tokens": tokens, "log": notes[-5:], "note": ""}
     stage = "Done" if clips else "Done, but nothing clip-worthy was found"
     if forcing and not clips:
         stage = "Done, but there was no speech to clip"
+    if minimum and job["clip_count"]["shortfall"]:
+        stage = f"Готово {job['clip_count']['achieved']} из {minimum} клипов; доступно меньше подходящих отрезков"
     _set(job, status="done", stage=stage, progress=1.0, took=round(time.time() - t0))
     try:
         from . import notices

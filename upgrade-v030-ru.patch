@@ -1,10 +1,10 @@
 diff --git a/README-RU.txt b/README-RU.txt
-index 1e66dfc..3746a88 100644
+index 1e66dfc..83fc211 100644
 --- a/README-RU.txt
 +++ b/README-RU.txt
 @@ -1,4 +1,4 @@
 -PeakCut RU 0.3 — русские эфиры и видео, локальный ИИ
-+PeakCut RU 0.3.1 — русские эфиры и видео, локальный ИИ
++PeakCut RU 0.4.0 — русские эфиры и видео, локальный ИИ
  
  УСТАНОВКА И ОБНОВЛЕНИЕ
  Скачайте PeakCutRU-Setup.exe со страницы выпуска репозитория
@@ -20,6 +20,38 @@ index 1e66dfc..3746a88 100644
  Обновление проверяет происхождение установки и сохраняет записи, клипы,
  локальные настройки, модели и токены. Конфликтующие правки не затираются:
  установщик останавливается до частичного применения обновления.
+@@ -33,7 +38,30 @@ powershell -NoProfile -ExecutionPolicy Bypass -File D:\PeakCutRU\tools\start_ru.
+ Автоматический поиск идёт с интервалом из настроек; запись не ждёт ИИ.
+ По ссылке или из файла сначала анализируются части всего видео, потом
+ сравниваются кандидаты: ранние моменты не расходуют весь лимит заранее.
+-Число клипов — максимум, а не требование заполнить его слабыми эпизодами.
++Для новых видео по умолчанию выбраны минимум 10 и максимум 20 клипов.
++Эти значения меняются перед загрузкой и в настройках стримера для видео.
++Сначала выбираются лучшие подтверждённые моменты. Если их меньше минимума,
++идёт дополнительный поиск; затем доступны отдельные черновики для ручного
++отбора по реальным участкам речи. Они помечены и требуют просмотра.
++Короткое видео, тишина, повторяющаяся речь, реклама и недоступная модель
++могут дать меньше клипов: под видео показаны результат и причина недобора.
++Для эфиров прежние интервалы проверки и ограничения не меняются.
++
++РУЧНЫЕ ГРАНИЦЫ
++Откройте клип → «Исходник и границы». Просматривайте исходное видео,
++двигайте две границы на шкале, вводите время как 1:23.450 или секунды.
++Курсор можно поставить на нужный кадр и сделать эту позицию началом
++или концом. Есть шаг 0,1 с и просмотр только выбранного диапазона.
++Кнопка «Сохранить границы и пересобрать MP4» применяет изменения.
++ИИ после этого самостоятельно границы не передвигает. Переключатель
++субтитров применяется к новой сборке. Скачивание отдаёт обновлённый MP4.
++Длина клипа — 3–180 секунд. Доступные границы исходника показаны в редакторе.
++Если сохранён только кусок эфира, расширять его за сохранённые пределы
++нельзя. При наличии целого видео доступен его полный диапазон; выбранный
++контекст подгружается отдельно. Предпросмотр занимает ограниченный кэш,
++исходник и готовые клипы при его очистке сохраняются.
++Уже обработанные видео автоматически заново не нарезаются. Чтобы получить
++новую подборку с минимумом 10, добавьте ссылку или файл ещё раз.
+ 
+ ТИП МОМЕНТОВ
+ Автоматически: каждый фрагмент оценивается по подходящему направлению.
 diff --git a/TESTING-RU-ASR.txt b/TESTING-RU-ASR.txt
 new file mode 100644
 index 0000000..2a3978f
@@ -69,6 +101,1160 @@ index 0000000..2a3978f
 +Проверки выполнены на Linux CPU. Windows-ПК пользователя недоступен;
 +нативный запуск EXE в Windows здесь не проверен. Качество отбора моментов
 +не измерялось заново; результаты 0.3.0 приведены в TESTING-RU-SCOUTING.txt.
+diff --git a/TESTING-RU-EDITOR.txt b/TESTING-RU-EDITOR.txt
+new file mode 100644
+index 0000000..a90f08f
+--- /dev/null
++++ b/TESTING-RU-EDITOR.txt
+@@ -0,0 +1,65 @@
++PeakCut RU 0.4.0 — минимум клипов и ручной редактор границ
++
++Для новых видео русского профиля по умолчанию минимум 10, максимум 20.
++Другие профили сохраняют прежний максимум 6 без обязательного минимума.
++Запись прямых эфиров не получает нового минимума и использует прежние
++интервалы, буфер и ограничения за час.
++
++Порядок отбора
++Сначала остаётся прежний поиск лучших моментов по всему видео. Если их
++мало, идёт дополнительный поиск по незанятым участкам речи с теми же
++проверками содержания и цитат. Общий бюджет дополнительного ИИ — 240 с,
++один запрос ограничен 120 с; бюджет учитывается и при возобновлении.
++Низко оценённые, но проверенные законченные варианты требуют просмотра.
++Оставшиеся места могут занять отдельные реальные речевые черновики:
++оценка 0, пометка «Черновик для отбора», обязательный ручной просмотр.
++Они не выдаются за подтверждённые события и не публикуются автоматически.
++Повторы, тишина, рекламные/BRB-слова с контекстом и известные статичные
++неподходящие участки исключаются. Редкие кадры и словесные фильтры могут
++ошибаться: черновики предназначены для ручного выбора.
++Если исходник слишком короток, речи мало, ИИ совсем не ответил или часть
++рендеров не удалась, показан фактический недобор. Дубликаты ради числа
++не создаются. Новые настройки не перезапускают старые подборки.
++
++Проверки количества
++tests/test_minimum_clips.py: 34 проверки с контролируемыми ответами ИИ,
++включая 10 различных подтверждённых кандидатов, 10 черновиков из 180 с,
++4 сильных + 6 черновиков, ошибки дополнительного поиска, недоступную модель,
++реальные недоборы, рекламу, тишину, повторы, отмену и возобновление бюджета.
++Полный путь задания с 10 клипами использует подмены ASR, ИИ и рендера;
++это проверка количества и очереди, а не редакторского качества на YouTube.
++tests/test_min_clip_settings.py: наследование минимума, старые настройки,
++явно выбранный малый максимум, некорректные числа и неизменность эфиров.
++
++Редактор
++Исходное видео вокруг клипа, две границы, точное время, курсор, шаг 0,1 с,
++просмотр выбранного и пересборка через существующий рендер. Изменённые
++вручную границы не сдвигаются последующим прослушиванием ИИ. Устаревшие
++доказательства и оценки прежнего отрезка снимаются; запрет автопубликации
++непроверенного клипа сохраняется. Сохранённые исходники не удаляются.
++Если остался только кусок эфира, доступны его фактические пределы.
++Целое сохранённое видео разрешает расширение за пределы старого клипа.
++
++Проверки редактора
++tests/test_clip_editor.py: 45 проверок, в том числе настоящий FFmpeg,
++MP4 и TS со смещением 100 с, HTTP Range, права владельца, точные границы,
++кэш и тайм-аут процесса. Предпросмотр вписывается в 640x360, максимум
++240 с, время кодирования до 75 с. До двух файлов на клип, до 150 МиБ
++общего кэша; занятые Windows-файлы не удаляются принудительно.
++Автоматизация браузера: desktop 1440 и mobile 390, настоящий проигрываемый
++MP4 с подменами API. Проверены мышь, клавиатура, точное время, курсор,
++остановка диапазона, сохранение черновика при опросе/ошибке и закрытие окна.
++Реальный полный путь API: предпросмотр 0,805 с, пересборка 4,778 с;
++границы 12,25–20,75 с, субтитры выключены, скачан H264/AAC 1080x1920.
++Контейнер MP4: 8,566 с для выбранных 8,5 с (кадры и AAC); исходник
++побайтно не изменился. Это синтетическая картинка и тон, не пользовательское
++видео и не тест качества распознавания. Сведения — verification/*v040.json.
++Дополнительно проверен настоящий браузер без подмены API: исходник,
++ручной ввод 14,000–24,125 с, пересборка штатной очередью, обновление версии
++клипа и скачивание нового H264/AAC 1080x1920. Контейнер 10,200 с для
++выбранных 10,125 с; ошибок JavaScript нет. Этот путь использует FFmpeg.
++
++Полный набор tests/run.py включает 88 групп. Новый EXE проверяется на
++совпадение приложения и всех миграций с исходниками, затем повторной сборкой.
++Проверки выполнены в Linux. Нативный запуск EXE в Windows, реальный новый
++ролик пользователя и качество новых черновиков на нём здесь не проверены.
+diff --git a/studio/clip_editor.py b/studio/clip_editor.py
+new file mode 100644
+index 0000000..a714ed8
+--- /dev/null
++++ b/studio/clip_editor.py
+@@ -0,0 +1,314 @@
++"""Local clip timing and small, disposable browser previews. Never downloads footage."""
++import hashlib
++import json
++import math
++import os
++from pathlib import Path
++import re
++import signal
++import subprocess
++import threading
++import uuid
++from dataclasses import dataclass
++from urllib.parse import quote
++
++from . import media
++
++MAX_BYTES = 150 * 1024 * 1024
++MAX_FILE_BYTES = 35 * 1024 * 1024
++TOKEN = re.compile(r"[a-f0-9]{64}")
++_encoder = threading.Lock()
++_token_secret = os.urandom(32)
++_durations = {}
++_duration_lock = threading.Lock()
++
++
++class Busy(RuntimeError):
++    pass
++
++
++@dataclass(frozen=True)
++class Source:
++    path: Path
++    start: float
++    end: float
++
++
++def number(value):
++    if isinstance(value, bool):
++        raise ValueError("Укажите корректное время фрагмента.")
++    try:
++        value = float(value)
++    except (ValueError, TypeError, OverflowError):
++        raise ValueError("Укажите корректное время фрагмента.") from None
++    if not math.isfinite(value):
++        raise ValueError("Укажите корректное время фрагмента.")
++    return value
++
++
++def duration(path):
++    """Probe once per unchanged file; a broken input cannot tie up a request indefinitely."""
++    stat = path.stat()
++    key = (str(path.resolve()), stat.st_size, stat.st_mtime_ns)
++    with _duration_lock:
++        if key in _durations:
++            return _durations[key]
++    try:
++        result = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", str(path)],
++                                capture_output=True, timeout=8, creationflags=media.NO_WINDOW)
++        value = number(json.loads(result.stdout)["format"]["duration"])
++        if result.returncode or value <= 0:
++            raise ValueError()
++    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired):
++        raise ValueError("Не удалось определить длительность сохранённого видео.") from None
++    with _duration_lock:
++        if len(_durations) >= 128:
++            _durations.pop(next(iter(_durations)))
++        _durations[key] = value
++    return value
++
++
++def sources(job, clip):
++    """Retained pieces use the stream clock; only a whole VOD can extend beyond them."""
++    piece = full = None
++    if clip.get("src") and Path(clip["src"]).is_file():
++        path = Path(clip["src"])
++        start = number(clip.get("src_offset", 0))
++        end = start + duration(path)
++        if clip.get("src_end") is not None:
++            end = min(end, number(clip["src_end"]))
++        if start >= 0 and end > start:
++            piece = Source(path, start, end)
++    if job.get("kind") != "live":
++        candidates = [job.get("source_path"), (job.get("source") or {}).get("path")]
++        folder = Path(job["dir"])
++        candidates += sorted(folder.glob("source.*"))
++        for candidate in candidates:
++            if not candidate:
++                continue
++            path = Path(candidate)
++            if path.suffix.lower() not in (".mp4", ".mov", ".mkv", ".webm", ".m4v", ".ts", ".flv") or not path.is_file():
++                continue
++            if piece and path.resolve() == piece.path.resolve():
++                continue
++            # Saved metadata may describe an earlier, longer file. Only the file
++            # that is actually on disk defines the editable range.
++            value = duration(path)
++            full = Source(path, 0., value)
++            break
++    if not piece and not full:
++        raise ValueError("Исходное видео не сохранено. Загрузите его снова для изменения границ.")
++    return piece, full
++
++
++def checked_bounds(start, end):
++    start, end = number(start), number(end)
++    # Decimal time fields can subtract to 2.9999999999999996 for an exact three-second cut.
++    if start < 0 or end - start < 3 - 1e-6 or end - start > 180 + 1e-6:
++        raise ValueError("Длина клипа должна быть от 3 до 180 секунд.")
++    return start, end
++
++
++def choose_source(job, clip, start, end):
++    """Validate before mutating a clip; prefer its saved piece when it contains the request."""
++    start, end = checked_bounds(start, end)
++    piece, full = sources(job, clip)
++    for source in (piece, full):
++        if source and start >= source.start and end <= source.end:
++            return source
++    raise ValueError("Эти границы выходят за сохранённый фрагмент видео.")
++
++
++def _folder(job, create=False):
++    parent = Path(job["dir"]).resolve()
++    folder = parent / "editor-preview"
++    # A user-created symlink must never turn cache maintenance into arbitrary deletion.
++    if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
++        raise ValueError("Папка предпросмотра недоступна.")
++    if create:
++        folder.mkdir(exist_ok=True)
++    return folder
++
++
++def _entries(job):
++    folder = _folder(job)
++    if not folder.is_dir():
++        return []
++    return [p for p in folder.iterdir() if re.fullmatch(r"[a-f0-9]{16}-[a-f0-9]{64}\.mp4", p.name)
++            and not p.is_symlink() and p.is_file()]
++
++
++def _parts(job):
++    folder = _folder(job)
++    if not folder.is_dir():
++        return []
++    return [p for p in folder.iterdir() if re.fullmatch(r"[a-f0-9]{16}-[a-f0-9]{64}-[a-f0-9]{32}\.part\.mp4", p.name)
++            and not p.is_symlink() and p.is_file()]
++
++
++def _prefix(clip):
++    return hashlib.sha256(str(clip["id"]).encode()).hexdigest()[:16]
++
++
++def media_path(job, clip, token):
++    if not TOKEN.fullmatch(token):
++        return None
++    path = _folder(job) / f"{_prefix(clip)}-{token}.mp4"
++    return path if not path.is_symlink() and path.is_file() else None
++
++
++def _window(source, start, end):
++    return max(source.start, start - 15), min(source.end, end + 15)
++
++
++def _token(source, start, end):
++    stat = source.path.stat()
++    signature = [str(source.path.resolve()), stat.st_size, stat.st_mtime_ns, source.start, start, end]
++    return hashlib.sha256(_token_secret + json.dumps(signature).encode()).hexdigest()
++
++
++def _words(job, start, end):
++    try:
++        rows = json.loads((Path(job["dir"]) / "words.json").read_text(encoding="utf-8"))
++    except (OSError, ValueError):
++        return []
++    out = []
++    for row in rows if isinstance(rows, list) else []:
++        if not isinstance(row, dict):
++            continue
++        try:
++            a, b = number(row.get("s")), number(row.get("e"))
++        except ValueError:
++            continue
++        if start <= b and a <= end and a <= b:
++            out.append({"w": str(row.get("w", ""))[:200], "s": a, "e": b})
++        if len(out) >= 1000:
++            break
++    return out
++
++
++def metadata(job, clip, start=None, end=None):
++    start = number(clip["start"] if start is None else start)
++    end = number(clip["end"] if end is None else end)
++    source = choose_source(job, clip, start, end)
++    piece, full = sources(job, clip)
++    available = full or piece
++    a, b = _window(source, start, end)
++    token = _token(source, a, b)
++    path = media_path(job, clip, token)
++    prefix = f"/api/jobs/{quote(str(job['id']), safe='')}/clips/{quote(str(clip['id']), safe='')}/editor/media/"
++    return {"start": start, "end": end, "available_start": available.start, "available_end": available.end,
++            "source_start": source.start, "source_end": source.end, "preview_start": a, "preview_end": b,
++            "suggested_start": number(clip["start"]), "suggested_end": number(clip["end"]),
++            "preview_url": prefix + token + ".mp4" if path else None,
++            "words": _words(job, a, b), "can_extend": available.start < start or available.end > end,
++            "note": ("Доступно сохранённое исходное видео." if full else
++                     "Доступен только сохранённый фрагмент. Расширить клип за его пределы нельзя."),
++            "status": "ready" if path else "needs_preview"}
++
++
++def _remove(path):
++    try:
++        path.unlink(missing_ok=True)
++        return True
++    except OSError:
++        # A browser can still hold a cached MP4 open on Windows.
++        return False
++
++
++def _clean(job, clip, keep=None, reserve=0, limit=2):
++    """Delete only our exact cache filenames, with a global budget across loaded jobs."""
++    from . import jobs
++    local = sorted((p for p in _entries(job) if p.name.startswith(_prefix(clip) + "-")), key=lambda p: p.stat().st_mtime, reverse=True)
++    retained = [keep] if keep else []
++    for path in local:
++        if path == keep:
++            continue
++        if len(retained) < limit:
++            retained.append(path)
++        else:
++            _remove(path)
++    entries = []
++    seen = set()
++    for item in [job] + jobs.all_jobs():
++        try:
++            # There is only one encoder. A partial file left before this encode
++            # belongs to an interrupted request, including one before a restart.
++            for partial in _parts(item):
++                _remove(partial)
++            for path in _entries(item) + _parts(item):
++                if path not in seen:
++                    seen.add(path)
++                    entries.append((path.stat().st_mtime, path, path.stat().st_size))
++        except (OSError, ValueError):
++            continue
++    total = sum(size for _, _, size in entries)
++    for _, path, size in sorted(entries):
++        if total <= MAX_BYTES - reserve:
++            break
++        if path != keep and _remove(path):
++            total -= size
++    if reserve and (total > MAX_BYTES - reserve or len([p for p in _entries(job) if p.name.startswith(_prefix(clip) + "-")]) > limit):
++        raise Busy("Закройте старые предпросмотры и повторите попытку: место в кэше ещё занято.")
++
++
++def _stop(process):
++    if os.name == "nt":
++        try:
++            subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], stdout=subprocess.DEVNULL,
++                           stderr=subprocess.DEVNULL, timeout=5, creationflags=media.NO_WINDOW)
++        except (OSError, subprocess.TimeoutExpired):
++            pass
++        if process.poll() is None:
++            process.kill()
++    else:
++        try:
++            os.killpg(process.pid, signal.SIGKILL)
++        except ProcessLookupError:
++            pass
++    try:
++        process.wait(timeout=3)
++    except subprocess.TimeoutExpired:
++        process.kill()
++
++
++def preview(job, clip, start, end):
++    source = choose_source(job, clip, start, end)
++    start, end = checked_bounds(start, end)
++    a, b = _window(source, start, end)
++    if b - a > 240:
++        raise ValueError("Предпросмотр ограничен четырьмя минутами.")
++    token = _token(source, a, b)
++    if media_path(job, clip, token):
++        return metadata(job, clip, start, end)
++    if not _encoder.acquire(blocking=False):
++        raise Busy("Другой предпросмотр ещё готовится. Повторите через несколько секунд.")
++    part = None
++    try:
++        folder = _folder(job, create=True)
++        _clean(job, clip, reserve=MAX_FILE_BYTES, limit=1)
++        target = folder / f"{_prefix(clip)}-{token}.mp4"
++        part = folder / f"{target.stem}-{uuid.uuid4().hex}.part.mp4"
++        command = ["ffmpeg", "-nostdin", "-y", "-v", "error", "-ss", f"{a - source.start:.6f}", "-i", str(source.path),
++                   "-t", f"{b - a:.6f}", "-map", "0:v:0", "-map", "0:a:0?", "-vf",
++                   "scale=640:360:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=15",
++                   "-c:v", "libx264", "-preset", "ultrafast", "-crf", "29", "-threads", "1", "-pix_fmt", "yuv420p",
++                   "-c:a", "aac", "-b:a", "64k", "-ac", "2", "-movflags", "+faststart", "-fs", str(MAX_FILE_BYTES), str(part)]
++        process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
++                                   creationflags=media.NO_WINDOW, start_new_session=os.name != "nt")
++        try:
++            process.wait(timeout=75)
++        except BaseException:
++            _stop(process)
++            raise
++        if process.returncode or not part.is_file() or part.stat().st_size < 100 or part.stat().st_size >= MAX_FILE_BYTES:
++            raise RuntimeError("Не удалось подготовить предпросмотр. Попробуйте ещё раз.")
++        part.replace(target)
++        _clean(job, clip, keep=target)
++        return metadata(job, clip, start, end)
++    except subprocess.TimeoutExpired:
++        raise RuntimeError("Предпросмотр не успел подготовиться. Попробуйте более короткий фрагмент.") from None
++    finally:
++        if part:
++            _remove(part)
++        _encoder.release()
+diff --git a/studio/creators.py b/studio/creators.py
+index 05418b9..14a1dd1 100644
+--- a/studio/creators.py
++++ b/studio/creators.py
+@@ -1,6 +1,7 @@
+ """Creator workspaces. Each user has their own: users/<user>/creators/<id>/{videos,live,creator.json,log.jsonl}."""
+ import copy
+ import json
++import math
+ import shutil
+ import re
+ import secrets
+@@ -17,7 +18,9 @@ def _root() -> Path:
+ _lock = threading.RLock()
+ 
+ DEFAULTS = {"name": "", "channel": "", "style": "bounce", "layout": "blur", "captions": True, "min_len": 15, "max_len": 60,
+-            "max_clips": 6, "min_score": 80, "auto_watch": False, "buffer_min": 20, "live_per_hour": 4, "ai_every_min": 3, "ai_only_on_spike": True, "auto_jump_pct": 60,
++            "max_clips": 20 if config.RUSSIAN_PROFILE else 6,
++            "min_clips": 10 if config.RUSSIAN_PROFILE else 0,
++            "min_score": 80, "auto_watch": False, "buffer_min": 20, "live_per_hour": 4, "ai_every_min": 3, "ai_only_on_spike": True, "auto_jump_pct": 60,
+             "decide_mode": "both", "must_clip_min": 0, "min_gap_min": 2,
+             "game": "", "hook_text": "", "description_text": "",
+             "content_profile": "auto", "vision_mode": "auto",
+@@ -95,6 +98,8 @@ def channel_link(url: str) -> str:
+ 
+ def _fix(c: dict) -> dict:
+     """One channel per platform in `channels`; `channel` is the one to record from and is always one of them."""
++    c.setdefault("min_clips", DEFAULTS["min_clips"])
++    c["max_clips"] = max(c["min_clips"], c.get("max_clips", DEFAULTS["max_clips"]))
+     ch = {k: channel_link(v) for k, v in (c.get("channels") or {}).items() if k in PLATFORMS and v}
+     if c.get("channel"):
+         c["channel"] = channel_link(c["channel"])
+@@ -161,7 +166,7 @@ def brief_tags(text: str) -> list:
+     return [t for t in tag_list(" ".join(re.findall(r"(?<![\w&/])#([A-Za-z0-9_]{2,30})", str(text or "")))) if not t.isdigit()]
+ 
+ 
+-RULE_NUM = {"min_len": (5, 120), "max_len": (10, 180), "max_clips": (1, 20), "live_per_hour": (1, 60), "min_score": (0, 100)}
++RULE_NUM = {"min_len": (5, 120), "max_len": (10, 180), "max_clips": (1, 20), "min_clips": (0, 20), "live_per_hour": (1, 60), "min_score": (0, 100)}
+ RULE_KEYS = tuple(RULE_NUM) + ("style", "layout", "focus")
+ 
+ 
+@@ -180,6 +185,7 @@ def _rules(r, base: dict) -> dict:
+     out["focus"] = re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f\x7f<>{}]+", " ", str(r.get("focus") or ""))).strip()[:300]
+     if out["min_len"] >= out["max_len"]:
+         out["min_len"] = max(5, out["max_len"] - 5)
++    out["max_clips"] = max(out["max_clips"], out["min_clips"])
+     return out
+ 
+ 
+@@ -430,7 +436,7 @@ def drop_campaign(cid, key: str):
+     return c, e
+ 
+ 
+-NUMERIC = {"min_len": (5, 120), "max_len": (10, 180), "max_clips": (1, 20), "min_score": (0, 100), "buffer_min": (5, 120), "live_per_hour": (1, 60), "ai_every_min": (1, 30), "auto_jump_pct": (20, 300), "must_clip_min": (0, 240), "min_gap_min": (0, 60),
++NUMERIC = {"min_len": (5, 120), "max_len": (10, 180), "max_clips": (1, 20), "min_clips": (0, 20), "min_score": (0, 100), "buffer_min": (5, 120), "live_per_hour": (1, 60), "ai_every_min": (1, 30), "auto_jump_pct": (20, 300), "must_clip_min": (0, 240), "min_gap_min": (0, 60),
+            "post_min_score": (0, 100), "post_gap_min": (5, 1440), "daily_cap": (1, 50)}
+ 
+ 
+@@ -454,6 +460,8 @@ def _clean(data: dict) -> dict:
+         v = data[k]
+         if k in NUMERIC:
+             lo, hi = NUMERIC[k]
++            if k in ("min_clips", "max_clips") and (isinstance(v, bool) or not math.isfinite(float(v))):
++                raise ValueError("Количество клипов должно быть конечным числом.")
+             v = max(lo, min(hi, int(float(v))))
+         elif k in ("auto_watch", "autopost", "ai_only_on_spike"):
+             v = bool(v)
+@@ -555,8 +563,23 @@ def _write(c):
+     ctx.bump()
+ 
+ 
++def _clip_counts(current: dict, changes: dict) -> dict:
++    """A video target and its ceiling must agree. A lone old ceiling remains an explicit choice."""
++    out = dict(changes)
++    minimum = out.get("min_clips", current.get("min_clips", DEFAULTS["min_clips"]))
++    maximum = out.get("max_clips", current.get("max_clips", DEFAULTS["max_clips"]))
++    if minimum > maximum:
++        if "min_clips" in out and "max_clips" in out:
++            raise ValueError("Минимум клипов не может превышать максимум.")
++        if "max_clips" in out:
++            out["min_clips"] = maximum
++        else:
++            out["max_clips"] = minimum
++    return out
++
++
+ def create(data: dict) -> dict:
+-    c = _fix({**DEFAULTS, "must_clip_v": 1, **_clean(data)})     # new: whatever was picked, Off included, stands
++    c = _fix({**DEFAULTS, "must_clip_v": 1, **_clip_counts(DEFAULTS, _clean(data))})
+     if not c["name"]:
+         raise ValueError("Give the creator a name.")
+     slug = re.sub(r"[^a-z0-9]+", "-", c["name"].lower()).strip("-")[:40] or "creator"
+@@ -573,7 +596,7 @@ def update(cid, data: dict) -> dict:
+     c = get(cid)
+     if not c:
+         raise KeyError(cid)
+-    new = _clean(data)
++    new = _clip_counts(c, _clean(data))
+     if "channels" in new and "channel" not in new and c["channel"] not in new["channels"].values():
+         c["channel"] = ""  # the recording channel was removed: fall back to another one
+     if "channel" in new and new["channel"] and "channels" not in new:
+diff --git a/studio/jobs.py b/studio/jobs.py
+index 1f9c2d9..de4672a 100644
+--- a/studio/jobs.py
++++ b/studio/jobs.py
+@@ -110,13 +110,14 @@ _by_user: dict = {}                       # user -> {job id: job}: listing one p
+ _lock = threading.RLock()
+ on_clip_ready: list = []   # callbacks (job, clip), run once when a clip first finishes
+ 
+-DEFAULTS = {"max_clips": 6, "min_len": 15, "max_len": 60, "style": "bounce", "layout": "blur", "quality": 720,
++DEFAULTS = {"min_clips": 10 if config.RUSSIAN_PROFILE else 0, "max_clips": 20 if config.RUSSIAN_PROFILE else 6,
++            "min_len": 15, "max_len": 60, "style": "bounce", "layout": "blur", "quality": 720,
+             "range_start": None, "range_end": None, "captions": True, "hook_text": "", "description_text": "",
+             "lang": fetch_model.DEFAULT,        # lang: the language spoken
+             "template": "", "cap_lang": "", "content_profile": "auto", "vision_mode": "auto"}
+ 
+ 
+-LIMITS = {"max_clips": (1, 20), "min_len": (5, 120), "max_len": (10, 180), "quality": (360, 2160)}
++LIMITS = {"min_clips": (0, 20), "max_clips": (1, 20), "min_len": (5, 120), "max_len": (10, 180), "quality": (360, 2160)}
+ 
+ 
+ def clean_options(options) -> dict:
+@@ -135,6 +136,13 @@ def clean_options(options) -> dict:
+             continue
+         if k in LIMITS:
+             lo, hi = LIMITS[k]
++            if k in ("min_clips", "max_clips"):
++                try:
++                    number = float(v)
++                except (TypeError, ValueError, OverflowError):
++                    raise ValueError("Количество клипов должно быть конечным числом.") from None
++                if isinstance(v, bool) or not math.isfinite(number):
++                    raise ValueError("Количество клипов должно быть конечным числом.")
+             v = max(lo, min(hi, int(float(v))))
+         elif k == "style":
+             v = v if v in render.STYLES else DEFAULTS["style"]
+@@ -159,6 +167,8 @@ def clean_options(options) -> dict:
+         out[k] = v
+     if out.get("range_end") is not None and out["range_end"] <= out.get("range_start", 0):
+         raise ValueError("The end of the chosen part must be after its start.")
++    if out.get("min_clips", 0) > out.get("max_clips", 20):
++        raise ValueError("Минимум клипов не должен превышать максимум.")
+     return out
+ 
+ 
+@@ -166,7 +176,7 @@ def job_dir(jid) -> Path:
+     return Path(_jobs[jid]["dir"])
+ 
+ 
+-HIDDEN = ("dir", "user", "source_path", "recover", "live_state", "selection_candidates")
++HIDDEN = ("dir", "user", "source_path", "recover", "live_state", "selection_candidates", "minimum_search")
+ 
+ 
+ def public(job) -> dict:
+@@ -363,7 +373,7 @@ def create(source: dict, options: dict, enqueue=True, creator=None, kind="video"
+     if c:
+         d = creators.root(c["id"]) / ("live" if kind == "live" else "videos") / jid
+         s = creators.settings_for(c, camp)          # a campaign's own result rules win over the creator's
+-        base = {**DEFAULTS, **{k: s[k] for k in ("max_clips", "min_len", "max_len", "style", "layout", "captions", "lang", "content_profile", "vision_mode") if k in s},
++        base = {**DEFAULTS, **{k: s[k] for k in ("min_clips", "max_clips", "min_len", "max_len", "style", "layout", "captions", "lang", "content_profile", "vision_mode") if k in s},
+                 "hook_text": creators.clean_hook(s.get("hook_text")),
+                 "description_text": creators.clean_description(s.get("description_text"))}
+         if s.get("focus"):
+@@ -371,7 +381,7 @@ def create(source: dict, options: dict, enqueue=True, creator=None, kind="video"
+     else:
+         d, base, creator = config.user_dir(ctx.uid()) / "jobs" / jid, dict(DEFAULTS), None
+         if camp and asked:                          # no streamer: the campaign's own result rules
+-            base.update({k: asked["rules"][k] for k in ("max_clips", "min_len", "max_len", "style", "layout") if k in asked["rules"]})
++            base.update({k: asked["rules"][k] for k in ("min_clips", "max_clips", "min_len", "max_len", "style", "layout") if k in asked["rules"]})
+             if asked["rules"].get("focus"):
+                 base["focus"] = asked["rules"]["focus"]
+     d.mkdir(parents=True)
+@@ -379,6 +389,12 @@ def create(source: dict, options: dict, enqueue=True, creator=None, kind="video"
+         base.update(cap_lang=c.get("cap_lang") or "")
+     picked = clean_options(options)
+     opts = {**base, **picked}
++    if "max_clips" in picked and "min_clips" not in picked:
++        opts["min_clips"] = min(opts["min_clips"], opts["max_clips"])
++    else:
++        opts["max_clips"] = max(opts["min_clips"], opts["max_clips"])
++    if kind != "video":
++        opts["min_clips"] = 0                    # live selection keeps its existing per-hour rules
+     # the look of its clips: the template picked for this video, else the streamer's, else the account's default
+     opts["template"], opts["look"] = templates.pick(opts.get("template"), c)
+     if picked.get("layout") and not picked.get("template"):    # a layout chosen for this video (e.g. gameplay) wins
+@@ -532,6 +548,7 @@ def restyle():
+ 
+ 
+ def request_render(jid, cid, changes: dict):
++    from . import clip_editor
+     job = _jobs[jid]
+     clip = next(c for c in job["clips"] if c["id"] == cid)
+     new = dict(clip)
+@@ -539,16 +556,11 @@ def request_render(jid, cid, changes: dict):
+         new.update(clean_options({"captions": changes["captions"]}))
+     for k in ("start", "end"):
+         if k in changes:
+-            new[k] = round(float(changes[k]), 2)
+-    if "src_offset" in clip:  # live clip: can only move inside the saved piece of stream
+-        new["start"] = max(new["start"], clip["src_offset"])
+-        new["end"] = min(new["end"], clip["src_end"])
+-    if not (math.isfinite(new["start"]) and math.isfinite(new["end"])) or new["start"] < 0:
+-        raise ValueError("Those times aren't valid.")
+-    if "src_offset" in clip and new["end"] - new["start"] < 3 and "start" not in changes and "end" not in changes:
+-        raise ValueError("This moment was not in the saved part of the stream, so it can't be made again.")
+-    if not 3 <= new["end"] - new["start"] <= 180:
+-        raise ValueError("A clip can be 3 to 180 seconds long.")
++            new[k] = clip_editor.number(changes[k])
++    clip_editor.checked_bounds(new["start"], new["end"])
++    moved = (new["start"], new["end"]) != (clip["start"], clip["end"])
++    manual = any(k in changes for k in ("start", "end"))
++    source = clip_editor.choose_source(job, clip, new["start"], new["end"]) if manual else None
+     for k in ("hook", "title", "description", "style", "layout"):
+         if k in changes:
+             new[k] = str(changes[k])[:{"hook": 60, "title": 100, "description": 2000}.get(k, 20)]
+@@ -566,14 +578,26 @@ def request_render(jid, cid, changes: dict):
+         new["style"] = DEFAULTS["style"]
+     if new.get("layout") not in render.LAYOUTS:
+         new["layout"] = DEFAULTS["layout"]
+-    if (new["start"], new["end"]) != (clip["start"], clip["end"]):
++    removed = []
++    if manual:
++        new["manual_bounds"] = True
++    if moved:
+         # The old quotes, frame observations and score describe the original cut.
+         # Keep any manual-publishing guard on a visual suggestion after trimming it.
+-        for k in ("selection", "vision", "reason"):
++        for k in ("selection", "vision", "reason", "heard", "fixed_words", "fixed_for", "trans_words", "trans_for"):
+             new.pop(k, None)
+-            clip.pop(k, None)
++            removed.append(k)
+         new.update(score=0, selection_source="manual", boundary_quality="manual")
++    if source and (not clip.get("src") or source.path.resolve() != Path(clip["src"]).resolve()):
++        # The whole VOD is still here. Promote only after every field has passed validation;
++        # the old retained source file stays on disk.
++        job.update(source_path=str(source.path), duration=source.end)
++        for k in ("src", "src_offset", "src_end"):
++            new.pop(k, None)
++            removed.append(k)
+     new.pop("draft", None)
++    for k in removed:
++        clip.pop(k, None)
+     clip.update(new, status="queued")
+     clip.pop("draft", None)
+     save(job)
+@@ -763,7 +787,9 @@ def render_one(job, clip, words):
+             raise RuntimeError("The original video is no longer kept, so this clip can't be made again. Add the video again to get new clips from it.")
+         if not clip.get("src"):
+             clip["end"] = min(clip["end"], job["duration"])
+-        if not clip.get("heard") and not clip.get("version") and not clip.get("listen_error") and can_listen():
++        if (not clip.get("heard") and not clip.get("version") and not clip.get("listen_error")
++                and not clip.get("manual_bounds") and clip.get("selection_source") not in ("manual", "editor_draft")
++                and clip.get("boundary_quality") != "manual" and can_listen()):
+             try:                         # the first time only: a clip someone has re-trimmed keeps their cut
+                 usage.set_context(job.get("creator"), job.get("title") or "")
+                 _listen(job, clip, src, off, words)
+@@ -1227,6 +1253,8 @@ def _run_job(job):
+     d = Path(job["dir"])
+     o = job["options"]
+     src = job["source"]
++    minimum = min(int(o["max_clips"]), max(0, int(o.get("min_clips", DEFAULTS["min_clips"])))) if job.get("kind") == "video" else 0
++    minimum_info = {}
+     # Which game this is: what the creator set, or what the title says. It decides the extra rules the AI
+     # reads and the tags every post carries.
+     game = job.get("game") or ""
+@@ -1246,6 +1274,18 @@ def _run_job(job):
+     face = False       # where the webcam is in the source, found once; False means not looked for yet
+     usage.set_context(job["creator"], job["title"] or src.get("name"))
+     resuming = bool(job.pop("resume", False)) and (d / "words.json").is_file()
++    if minimum:
++        if not resuming:
++            job.pop("minimum_search", None)
++        previous_count = job.get("clip_count") or {}
++        minimum_info = {"search_calls": (job.get("minimum_search") or {}).get("calls", 0),
++                        "search_budget_exhausted": bool(previous_count.get("search_budget_exhausted"))}
++        achieved = sum(c.get("status") == "done" for c in job["clips"]) if resuming else 0
++        job["clip_count"] = {"requested": minimum, "achieved": achieved, "shortfall": max(0, minimum - achieved), "supplements": 0, "drafts": 0,
++                             "search_calls": (job.get("minimum_search") or {}).get("calls", 0),
++                             "search_budget_exhausted": False, "reason": "processing", "note": "Ищем клипы и варианты для ручного отбора."}
++    else:
++        job.pop("clip_count", None)
+     # "Clip anyway": the transcript is already written; only the moments are picked again, and the AI must return
+     # the best there are instead of none
+     forcing = bool(o.get("force")) and not resuming and (d / "words.json").is_file()
+@@ -1426,7 +1466,7 @@ def _run_job(job):
+     # The ad breaks and static screens of the whole video, found once. It reads the video end to end,
+     # so it is done here rather than for each clip, and only when asked for.
+     statics = quality.static_ranges(job.get("source_path") or "") if config.SKIP_STATIC else []
+-    rank_all = (config.RUSSIAN_PROFILE and ai.provider() == "ollama"
++    rank_all = ((minimum > 0 or (config.RUSSIAN_PROFILE and ai.provider() == "ollama"))
+                 and not (resuming and job["clips"]))
+     if rank_all:
+         if not resuming:
+@@ -1436,6 +1476,15 @@ def _run_job(job):
+     else:
+         pool = []
+ 
++    def allowed_static(candidate, shift=0, draft=False):
++        if not statics:
++            return True
++        a_s, b_s = candidate["start"] + shift, candidate["end"] + shift
++        inside = quality.static_overlap(a_s, b_s, statics)
++        calm = (o.get("content_profile") == "talk" or candidate.get("category") in ("story", "take")
++                or (candidate.get("selection") or {}).get("lane") in ("talk", "humor"))
++        return inside == 0 if draft else (inside <= .5 * max(1., b_s - a_s) or calm)
++
+     def queue_candidates(candidates, shift):
+         nonlocal face
+         pending = []
+@@ -1500,6 +1549,9 @@ def _run_job(job):
+                                          profile=o.get("content_profile", "auto"))
+         except brain.NoAI as e:
+             if not job["clips"] and not pool and (not rank_all or o.get("vision_mode", "auto") == "off"):
++                if minimum:
++                    from . import minimum_selection
++                    job["clip_count"] = minimum_selection.count_report(minimum, job["clips"], words, span, o["min_len"], {"reason": "model_unavailable"})
+                 raise RuntimeError(f"No clips were made. {e}") from e
+             selection_errors.append(str(e))
+             notes.append("Part of the video was skipped because the AI stopped answering.")
+@@ -1520,10 +1572,7 @@ def _run_job(job):
+             keep = []
+             for c in found:
+                 a_s, b_s = c["start"] + shift, c["end"] + shift
+-                inside = quality.static_overlap(a_s, b_s, statics)
+-                calm = (o.get("content_profile") == "talk" or c.get("category") in ("story", "take")
+-                        or (c.get("selection") or {}).get("lane") in ("talk", "humor"))
+-                if inside > 0.5 * max(1.0, b_s - a_s) and not calm:
++                if not allowed_static(c, shift):
+                     notes.append(f"A clip from {round(a_s)}s was left out: it sat in an ad break or a static screen.")
+                 else:
+                     keep.append(c)
+@@ -1538,6 +1587,30 @@ def _run_job(job):
+     if rank_all:
+         _set(job, stage="Сравниваем моменты из всего видео")
+         from . import video_scouting
++        if minimum:
++            from . import minimum_selection
++
++            def save_minimum(candidates, info):
++                job["selection_candidates"] = candidates
++                job["ai"] = {"model": info.get("model") or model, "tokens": tokens + info.get("tokens", 0), "note": "", "log": notes[-5:]}
++                save(job)
++
++            pool, minimum_info = minimum_selection.supplement(pool, words, lo / 16000, hi / 16000,
++                minimum, int(o["max_clips"]), int(o["min_len"]), int(o["max_len"]),
++                profile=o.get("content_profile", "auto"), focus=o.get("focus", ""), game=game,
++                state=job.setdefault("minimum_search", {}), on_progress=lambda stage: _set(job, stage=stage),
++                checkpoint=save_minimum, accept=allowed_static)
++            tokens += minimum_info.get("tokens", 0)
++            model = minimum_info.get("model") or model
++            # Drafts are real speech to edit, never fabricated finished events.
++            # At least one content response is needed. A busy extra pass does
++            # not turn plainly unverified editor drafts into approved moments.
++            if model:
++                pool = minimum_selection.editor_drafts(pool, words, lo / 16000, hi / 16000,
++                    minimum, int(o["max_clips"]), int(o["min_len"]), int(o["max_len"]),
++                    profile=o.get("content_profile", "auto"), excluded=statics)
++            job["selection_candidates"] = pool
++            save(job)
+ 
+         @contextmanager
+         def preview_source(a_s, b_s, timeout=30):
+@@ -1581,7 +1654,12 @@ def _run_job(job):
+         job["selection_report"] = report
+         tokens += report.get("tokens", 0)
+         if selection_errors and not pool and not report.get("vision_checked"):
++            if minimum:
++                job["clip_count"] = minimum_selection.count_report(minimum, job["clips"], words, span, o["min_len"], {**minimum_info, "reason": "model_unavailable"})
+             raise RuntimeError("Не удалось проверить содержание: модель не ответила. Откройте настройки ИИ и повторите обработку.")
++        for candidate in pool:
++            if candidate.get("selection_source") == "editor_draft":
++                candidate["score"] = 0           # a picture does not prove this draft is a finished highlight
+         queue_candidates(_best_video_candidates(pool, int(o["max_clips"]), o.get("content_profile", "auto")), 0)
+     job.pop("selection_candidates", None)
+     if futures:
+@@ -1597,12 +1675,17 @@ def _run_job(job):
+     fetch.shutdown(wait=False)
+     o.pop("force", None)
+     clips = [c for c in job["clips"] if c.get("status") != "dropped"]
++    if minimum:
++        from . import minimum_selection
++        job["clip_count"] = minimum_selection.count_report(minimum, clips, words, span, o["min_len"], minimum_info)
+     if not clips:
+         job["empty_since"] = time.time()     # its source is kept a few days, for "Clip anyway"
+     job["ai"] = {"model": model, "tokens": tokens, "log": notes[-5:], "note": ""}
+     stage = "Done" if clips else "Done, but nothing clip-worthy was found"
+     if forcing and not clips:
+         stage = "Done, but there was no speech to clip"
++    if minimum and job["clip_count"]["shortfall"]:
++        stage = f"Готово {job['clip_count']['achieved']} из {minimum} клипов; доступно меньше подходящих отрезков"
+     _set(job, status="done", stage=stage, progress=1.0, took=round(time.time() - t0))
+     try:
+         from . import notices
+diff --git a/studio/minimum_selection.py b/studio/minimum_selection.py
+new file mode 100644
+index 0000000..d00de1a
+--- /dev/null
++++ b/studio/minimum_selection.py
+@@ -0,0 +1,294 @@
++"""A bounded second look for a video's requested number of real moments.
++
++The count is a search target. Missing speech, unfinished stories and advertising
++never become clips just to fill it. We reuse the same causal selector and referee
++as the first pass; only independently verified finished weak moments may supplement
++a short strong list, and those always need a person's review. Separate editor
++drafts can supply real speech for manual selection without claiming a highlight.
++"""
++import math
++import re
++import time
++from bisect import bisect_left
++
++from . import ai, brain, scouting
++
++
++SEARCH_BUDGET = 240
++MAX_WINDOWS = 12
++MAX_CALLS = 24
++CALL_TIMEOUT = 120
++_BAD_SPEECH = re.compile(r"\b(?:реклам\w*|промокод\w*|скидк\w*|спонсор\w*|покупай\w*|купите|подписывай\w*|"
++                         r"перерыв\w*|вернусь|отош[её]л|загрузк\w*|ожидани\w*|жд[её]м|подожд\w*|"
++                         r"казино|промо\w*|sponsor\w*|promo\w*|"
++                         r"advert\w*|подпиш\w*|subscribe|brb|afk)\b|скоро\s+верн|be\s+right\s+back|https?://|www\.", re.I)
++
++
++def _normal(text):
++    return re.sub(r"[^\w]+", " ", str(text).casefold().replace("ё", "е")).strip()
++
++
++def _grounded(clip, words, start, end, min_len, max_len):
++    """Do not weaken the existing finished-content protocol for a count target."""
++    selection = clip.get("selection") or {}
++    if (not isinstance(selection, dict) or selection.get("complete") is not True
++            or selection.get("verified") is not True
++            or selection.get("semantic_state") not in ("finished_event", "finished_idea", "finished_joke")
++            or selection.get("quality_tier") not in ("weak", "good", "strong")):
++        return False
++    try:
++        a, b = float(clip["start"]), float(clip["end"])
++    except (KeyError, TypeError, ValueError, OverflowError):
++        return False
++    if not (math.isfinite(a) and math.isfinite(b) and start <= a < b <= end and min_len <= b - a <= max_len):
++        return False
++    transcript = " " + _normal(" ".join(w["w"] for w in words if a <= w["s"] and w["e"] <= b + .05)) + " "
++    return all(len(_normal(selection.get(key, ""))) >= 5
++               and " " + _normal(selection[key]) + " " in transcript
++               for key in ("quote", "setup_quote", "ending_quote"))
++
++
++def _windows(pool, start, end, min_len, max_len):
++    """Spread a small number of searches across the uncovered source, including its end."""
++    gaps, at = [], start
++    for clip in sorted(scouting.rank_candidates(pool, 20), key=lambda c: c["start"]):
++        a, b = max(start, clip["start"]), min(end, clip["end"])
++        if a > at:
++            gaps.append((at, a))
++        at = max(at, b)
++    if at < end:
++        gaps.append((at, end))
++    width = max(90, max_len + 30)
++    windows = []
++    for a, b in gaps:
++        if b - a < min_len:
++            continue
++        n = max(1, math.ceil((b - a) / width))
++        for i in range(n):
++            lo = a + i * (b - a) / n
++            hi = min(b, lo + width)
++            if hi - lo >= min_len:
++                windows.append((round(lo, 2), round(hi, 2)))
++    if len(windows) > MAX_WINDOWS:
++        windows = [windows[round(i * (len(windows) - 1) / (MAX_WINDOWS - 1))] for i in range(MAX_WINDOWS)]
++    return windows
++
++
++def supplement(candidates, words, start, end, minimum, maximum, min_len, max_len, *,
++               profile="auto", focus="", game=None, state=None, on_progress=None, checkpoint=None, accept=None):
++    """Return a real candidate pool and usage; state keeps the budget across restarts."""
++    pool = list(candidates)
++    state = state if state is not None else {}
++    state.setdefault("attempted", [])
++    state.setdefault("calls", 0)
++    state.setdefault("elapsed", 0.)
++    # A restart cannot tell how long an interrupted request ran. Charge its
++    # reserved timeout, rather than giving that request's budget back.
++    state["elapsed"] += state.pop("pending_seconds", 0.)
++    info = {"tokens": 0, "model": None, "search_calls": state["calls"], "search_budget_exhausted": False}
++    minimum = min(maximum, max(0, minimum))
++    if len(scouting.rank_candidates(pool, maximum, profile)) >= minimum:
++        return pool, info
++    lines = brain.make_lines(words)
++    if len(lines) < 2:
++        info["reason"] = "no_speech"
++        return pool, info
++    # Other providers retain their normal video search. This extra pass depends
++    # on the local causal protocol rather than trusting unverified metadata.
++    if ai.provider() != "ollama":
++        info["search_unavailable"] = True
++        return pool, info
++    deadline = time.monotonic() + max(0, SEARCH_BUDGET - state["elapsed"])
++    failures = 0
++    for weak in (False, True):
++        windows = _windows(pool, start, end, min_len, max_len)
++        for a, b in windows:
++            if len(scouting.rank_candidates(pool, maximum, profile)) >= minimum:
++                return pool, info
++            key = f"{'weak' if weak else 'strong'}:{a:.2f}:{b:.2f}"
++            if key in state["attempted"]:
++                continue
++            chunk = [line for line in lines if a <= line["s"] and line["e"] <= b]
++            if len(chunk) < 2:
++                continue
++            remaining = deadline - time.monotonic()
++            if remaining < 2 or state["calls"] >= MAX_CALLS:
++                info["search_budget_exhausted"] = True
++                return pool, info
++            state["attempted"].append(key)
++            state["calls"] += 1
++            timeout = min(CALL_TIMEOUT, remaining)
++            state["pending_seconds"] = timeout
++            info["search_calls"] = state["calls"]
++            if on_progress:
++                on_progress("Ищем дополнительные законченные моменты" if not weak else "Проверяем дополнительные варианты для ручного отбора")
++            began = time.monotonic()
++            try:
++                found, model, tokens = brain._ask_selection("", chunk, min_len, max_len,
++                    "Video: additional grounded search" if not weak else "Video: additional review proposals",
++                    timeout=timeout, force=weak, limit=1, profile=profile, focus=focus)
++                info["tokens"] += tokens
++                info["model"] = model or info["model"]
++                failures = 0
++                for candidate in found if isinstance(found, list) else []:
++                    if not isinstance(candidate, dict) or not _grounded(candidate, words, a, b, min_len, max_len):
++                        continue
++                    is_weak = candidate["selection"]["quality_tier"] == "weak"
++                    if is_weak and not weak:
++                        continue
++                    candidate = brain._tidy(candidate, float(candidate["start"]), float(candidate["end"]), game)
++                    if is_weak:
++                        candidate.update(score=min(60, candidate["score"]), requires_review=True,
++                                         minimum_supplement=True,
++                                         reason="Дополнительный вариант: законченный, но слабый момент; проверьте содержание и границы вручную.")
++                    if accept is not None and not accept(candidate):
++                        continue
++                    ranked = scouting.rank_candidates(pool + [candidate], maximum, profile)
++                    if len(ranked) > len(scouting.rank_candidates(pool, maximum, profile)):
++                        pool.append(candidate)
++            except Exception:
++                failures += 1
++                if failures >= 2:
++                    info["reason"] = "model_unavailable"
++            finally:
++                state.pop("pending_seconds", None)
++                state["elapsed"] += max(0, time.monotonic() - began)
++                if checkpoint:
++                    checkpoint(pool, info)
++            if failures >= 2:
++                return pool, info
++    info["search_budget_exhausted"] = state["calls"] >= MAX_CALLS or time.monotonic() >= deadline
++    return pool, info
++
++
++def count_report(requested, clips, words, span, min_len, search=None):
++    """Count finished, usable renders; a queued or failed render is not achieved."""
++    search = search or {}
++    ready = [c for c in clips if c.get("status") == "done"]
++    achieved = len(ready)
++    drafts = sum(c.get("selection_source") == "editor_draft" for c in ready)
++    shortfall = max(0, requested - achieved)
++    reason = ("target_met" if not shortfall else "render_failed" if any(c.get("status") == "error" for c in clips) else "no_speech" if not words else
++              "source_too_short" if span < requested * min_len else
++              "search_budget_exhausted" if search.get("search_budget_exhausted") else
++              search.get("reason") or "not_enough_finished_moments")
++    note = (f"Готово {achieved} клипов; цель — не меньше {requested}." if not shortfall else
++            f"Готово {achieved} из {requested} клипов, не хватает {shortfall}. " + {
++                "no_speech": "Недостаточно речи для дополнительных законченных моментов.",
++                "render_failed": "Часть найденных клипов не удалось сохранить; повторите обработку клипов с ошибкой.",
++                "source_too_short": "Видео слишком короткое для такого числа отдельных клипов заданной длины.",
++                "model_unavailable": "Дополнительная проверка содержания недоступна; повторите обработку после настройки ИИ.",
++                "search_budget_exhausted": "Исчерпан лимит дополнительного поиска; пустые и повторяющиеся отрезки не добавлялись.",
++                "not_enough_finished_moments": "Больше отдельных законченных моментов не подтверждено. Проверьте найденные варианты в редакторе.",
++            }.get(reason, "Больше отдельных законченных моментов не подтверждено."))
++    if drafts:
++        note += f" Из них {drafts} — черновики для ручного отбора, не подтверждённые яркие моменты."
++    unavailable = search.get("reason") == "model_unavailable" or bool(search.get("search_unavailable"))
++    if unavailable and not shortfall:
++        note += " Дополнительная проверка ИИ была недоступна; черновики требуют ручной проверки."
++    return {"requested": requested, "achieved": achieved, "shortfall": shortfall, "drafts": drafts,
++            "supplements": sum(bool(c.get("minimum_supplement")) for c in ready),
++            "search_calls": search.get("search_calls", 0),
++            "search_budget_exhausted": bool(search.get("search_budget_exhausted")),
++            "additional_search_unavailable": unavailable,
++            "reason": reason, "note": note}
++
++
++def editor_drafts(candidates, words, start, end, minimum, maximum, min_len, max_len, *, profile="auto", excluded=()):
++    """Fill only missing review slots with actual nonoverlapping speech excerpts."""
++    pool = list(candidates)
++    missing = max(0, min(minimum, maximum) - len(scouting.rank_candidates(pool, maximum, profile)))
++    if not missing:
++        return pool
++    spoken = []
++    for word in words:
++        try:
++            a, b = float(word["s"]), float(word["e"])
++        except (KeyError, TypeError, ValueError, OverflowError):
++            continue
++        text = str(word.get("w") or "").strip()
++        if text and math.isfinite(a) and math.isfinite(b) and start <= a < b <= end:
++            spoken.append({"w": text, "s": a, "e": b})
++    spoken.sort(key=lambda w: w["s"])
++    # Keep the surrounding ad/BRB context out too, rather than cutting around
++    # its one obvious keyword and treating the sales pitch as ordinary speech.
++    blocked = list(excluded) + [(c["start"], c["end"]) for c in scouting.rank_candidates(pool, maximum, profile)]
++    lines = brain.make_lines(spoken)
++    for line in lines:
++        if _BAD_SPEECH.search(line["text"]):
++            blocked.append((max(start, line["s"] - 20), min(end, line["e"] + 20)))
++    merged = []
++    for a, b in sorted(blocked):
++        if b <= a:
++            continue
++        if merged and a <= merged[-1][1]:
++            merged[-1] = (merged[-1][0], max(b, merged[-1][1]))
++        else:
++            merged.append((a, b))
++    starts = [a for a, _ in merged]
++
++    def overlaps_blocked(a, b):
++        index = bisect_left(starts, b) - 1
++        return index >= 0 and merged[index][1] > a
++
++    usable = [w for w in spoken if not overlaps_blocked(w["s"], w["e"])]
++    groups, group = [], []
++    for word in usable:
++        if group and (word["s"] - group[-1]["e"] > 2
++                      or overlaps_blocked(group[-1]["e"], word["s"])):
++            groups.append(group)
++            group = []
++        group.append(word)
++    if group:
++        groups.append(group)
++    after = [0.] * (len(groups) + 1)
++    for i in range(len(groups) - 1, -1, -1):
++        after[i] = after[i + 1] + max(0, groups[i][-1]["e"] - groups[i][0]["s"])
++    fingerprints = []
++    for existing in pool:
++        text = (existing.get("selection") or {}).get("quote") or existing.get("description") or ""
++        parts = _normal(text).split()
++        if len(parts) >= 5:
++            fingerprints.append(set(zip(parts, parts[1:], parts[2:])))
++    for gi, group in enumerate(groups):
++        index = 0
++        while index < len(group) and missing:
++            first = group[index]["s"]
++            available = group[-1]["e"] - first + after[gi + 1]
++            target = min(max_len, max(min_len, min(30, available / missing)))
++            longest = min(max_len, max(min_len, available - (missing - 1) * min_len))
++            stop = index
++            while stop + 1 < len(group) and group[stop + 1]["e"] - first <= longest:
++                stop += 1
++            valid = [i for i in range(index, stop + 1) if group[i]["e"] - first >= min_len]
++            boundaries = [i for i in valid if group[i]["w"][-1:] in '.?!…'
++                          or i + 1 == len(group) or group[i + 1]["s"] - group[i]["e"] >= .5]
++            if valid:
++                stop = min(boundaries or valid, key=lambda i: abs(group[i]["e"] - first - target))
++            part = group[index:stop + 1]
++            index = stop + 1
++            duration = part[-1]["e"] - first
++            speech = sum(w["e"] - w["s"] for w in part)
++            # This deliberately cannot turn a few isolated words in silence
++            # into a minute-long filler clip.
++            if (not min_len <= duration <= max_len or len(part) < max(8, duration * .5) or speech < duration * .2
++                    or overlaps_blocked(first, part[-1]["e"])):
++                continue
++            quote = brain._text(' '.join(w['w'] for w in part), 180)
++            terms = _normal(quote).split()
++            fingerprint = set(zip(terms, terms[1:], terms[2:]))
++            if len(set(terms)) < 4 or any(len(fingerprint & old) >= .9 * min(len(fingerprint), len(old)) for old in fingerprints):
++                continue
++            candidate = {"start": round(first, 2), "end": round(part[-1]["e"], 2), "score": 0,
++                         "category": "other", "title": f"Черновик для отбора {round(first)} с",
++                         "hook": "", "description": "", "hashtags": [], "highlight_words": [],
++                         "reason": "Реальный отрезок речи для ручного отбора. Яркость и законченный смысл не подтверждены; проверьте границы.",
++                         "requires_review": True, "selection_source": "editor_draft", "boundary_quality": "needs_review",
++                         "selection": {"profile": scouting.normalize_profile(profile), "source": "transcript", "lane": "talk",
++                                       "quote": quote, "complete": False, "verified": False, "dimensions": {}}}
++            pool.append(candidate)
++            fingerprints.append(fingerprint)
++            missing -= 1
++        if not missing:
++            break
++    return pool
+diff --git a/studio/server.py b/studio/server.py
+index 8b8a436..52ab364 100644
+--- a/studio/server.py
++++ b/studio/server.py
+@@ -1264,7 +1264,8 @@ def rerender(jid: str, cid: str, body: dict = Body(...)):
+         raise HTTPException(404, "No such clip")
+     if job["status"] in ("queued", "running") or clip.get("status") in ("queued", "rendering"):
+         raise HTTPException(409, "This clip is still being made. Try again when it has finished.")
+-    _throttle("render:" + ctx.uid(), 20, 600, "That's a lot of re-makes in a short time. Wait a few minutes.")
++    if config.ACCOUNTS:
++        _throttle("render:" + ctx.uid(), 20, 600, "That's a lot of re-makes in a short time. Wait a few minutes.")
+     try:
+         jobs.request_render(jid, cid, body)
+     except (ValueError, TypeError) as e:
+@@ -1280,6 +1281,45 @@ def _clip_or_404(jid: str, cid: str):
+     return job, clip
+ 
+ 
++@app.get("/api/jobs/{jid}/clips/{cid}/editor")
++def clip_editor_info(jid: str, cid: str):
++    from . import clip_editor
++    job, clip = _clip_or_404(jid, cid)
++    try:
++        return clip_editor.metadata(job, clip)
++    except ValueError as e:
++        raise HTTPException(400, str(e))
++    except OSError:
++        raise HTTPException(400, "Сохранённое видео недоступно.")
++
++
++@app.post("/api/jobs/{jid}/clips/{cid}/editor/preview")
++def clip_editor_preview(jid: str, cid: str, body: dict = Body(...)):
++    from . import clip_editor
++    job, clip = _clip_or_404(jid, cid)
++    try:
++        return clip_editor.preview(job, clip, body.get("start"), body.get("end"))
++    except ValueError as e:
++        raise HTTPException(400, str(e))
++    except RuntimeError as e:
++        raise HTTPException(503, str(e))
++    except OSError:
++        raise HTTPException(503, "Не удалось подготовить предпросмотр. Проверьте ffmpeg и сохранённое видео.")
++
++
++@app.get("/api/jobs/{jid}/clips/{cid}/editor/media/{token}.mp4")
++def clip_editor_media(jid: str, cid: str, token: str):
++    from . import clip_editor
++    job, clip = _clip_or_404(jid, cid)
++    try:
++        path = clip_editor.media_path(job, clip, token)
++    except (ValueError, OSError):
++        path = None
++    if not path:
++        raise HTTPException(404, "Предпросмотр не найден")
++    return FileResponse(path, media_type="video/mp4", headers={"Cache-Control": "private, no-store"})
++
++
+ @app.put("/api/jobs/{jid}/clips/{cid}/text")
+ def clip_text(jid: str, cid: str, body: dict = Body(...)):
+     """Save a clip's title, description and hashtags. The video is not made again."""
+@@ -1324,7 +1364,8 @@ def copy_clip(jid: str, cid: str, body: dict = Body(...)):
+         raise HTTPException(404, "No such clip")
+     if job["status"] in ("queued", "running") or clip.get("status") in ("queued", "rendering"):
+         raise HTTPException(409, "This clip is still being made. Try again when it has finished.")
+-    _throttle("render:" + ctx.uid(), 20, 600, "That's a lot of re-makes in a short time. Wait a few minutes.")
++    if config.ACCOUNTS:
++        _throttle("render:" + ctx.uid(), 20, 600, "That's a lot of re-makes in a short time. Wait a few minutes.")
+     try:
+         new = jobs.copy_clip(jid, cid, body)
+     except (ValueError, TypeError) as e:
 diff --git a/studio/transcribe.py b/studio/transcribe.py
 index 52b620a..e6f524a 100644
 --- a/studio/transcribe.py
@@ -157,17 +1343,505 @@ index 52b620a..e6f524a 100644
          if len(seg) < 4800 or float(np.sqrt((seg ** 2).mean())) < 0.003:
              continue  # silence: skip, saves time and avoids made-up words
 diff --git a/tests/run.py b/tests/run.py
-index 0d4ca30..e42f6a9 100644
+index 0d4ca30..edb7d4e 100644
 --- a/tests/run.py
 +++ b/tests/run.py
-@@ -127,6 +127,7 @@ def main() -> int:
+@@ -127,6 +127,10 @@ def main() -> int:
                  ("YouTube keeps working when it refuses this server", ["tests/test_youtube_routes.py"]),
                  ("cancelling a video while it is being made", ["tests/test_cancel.py"]),
                  ("the speech machine starts fresh when its memory fills", ["tests/test_asr_worker.py"]),
 +                ("Russian speech model input limit, full audio and word clocks", ["tests/test_russian_asr_segments.py"]),
++                ("video count targets, bounded extra search and review drafts", ["tests/test_minimum_clips.py"]),
++                ("video minimum inheritance preserves live recording controls", ["tests/test_min_clip_settings.py"]),
++                ("manual clip boundaries, playable source previews and owner checks", ["tests/test_clip_editor.py"]),
                  ("the AI hears each decided clip (Gemini only); chat speed on Kick too", ["tests/test_listen.py"]),
                  ("live recording gets past the opening ad, and says when it is stuck", ["tests/test_live_recovery.py"]),
                  ("updating from an older PeakCut: everything is still there", ["tests/test_upgrade.py"]),
+diff --git a/tests/test_clip_editor.py b/tests/test_clip_editor.py
+new file mode 100644
+index 0000000..747821a
+--- /dev/null
++++ b/tests/test_clip_editor.py
+@@ -0,0 +1,178 @@
++"""Manual timeline uses the retained source clock, owner checks and bounded local previews."""
++import json
++import math
++import os
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++from copy import deepcopy
++from types import SimpleNamespace
++from unittest.mock import patch
++
++sys.path.insert(0, '.')
++
++
++def check(name, ok):
++    assert ok, name
++    print('PASS ' + name)
++
++
++def rejected(call):
++    try:
++        call()
++    except ValueError:
++        return True
++    return False
++
++
++def main(folder):
++    os.environ.update(PEAKCUT_DATA=str(folder / 'data'), DATABASE_URL='', PEAKCUT_ACCOUNTS='0', PEAKCUT_VERIFY_EMAIL='0',
++                      PEAKCUT_FETCH_MODEL='0', PEAKCUT_UPDATE_CHECK='0')
++    from fastapi.testclient import TestClient
++    from studio import auth, clip_editor as editor, config, ctx, db, jobs, render, server
++    db.init()
++    client = TestClient(server.app, base_url=config.PUBLIC_URL, headers={'Origin': config.PUBLIC_URL})
++    owner = auth.local_user().id
++    with ctx.as_user(owner):
++        job = jobs.create({'type': 'file', 'name': 'Локальное видео'}, {}, enqueue=False)
++        source = Path(job['dir']) / 'source.mp4'
++        subprocess.run(['ffmpeg', '-nostdin', '-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=15',
++                        '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=16000', '-t', '40', '-c:v', 'libx264',
++                        '-preset', 'ultrafast', '-threads', '1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(source)], check=True)
++        piece = Path(job['dir']) / 'retained.ts'
++        subprocess.run(['ffmpeg', '-nostdin', '-y', '-v', 'error', '-i', str(source), '-c', 'copy', '-f', 'mpegts', str(piece)], check=True)
++        clip = {'id': 'manual1', 'status': 'done', 'start': 10., 'end': 20., 'score': 93, 'version': 0,
++                'selection': {'quote': 'Старая цитата'}, 'vision': {'checked': True}, 'reason': 'Старые границы',
++                'requires_review': True, 'style': 'bounce', 'layout': 'blur', 'captions': False,
++                'hook': 'Момент', 'title': 'Клип', 'description': '', 'hashtags': []}
++        job.update(status='done', source_path=str(source), clips=[clip], width=320, height=180, creator='')
++        job.pop('duration', None)
++        (Path(job['dir']) / 'words.json').write_text(json.dumps([{'w': 'Начало', 's': 9, 'e': 10}, {'w': 'Момент', 's': 12, 'e': 13}]))
++        jobs.save(job)
++    base = f"/api/jobs/{job['id']}/clips/{clip['id']}/editor"
++    try:
++        before = deepcopy(job)
++        with patch.object(editor.subprocess, 'Popen', wraps=editor.subprocess.Popen) as launch:
++            info = client.get(base)
++        check('opening the timeline reads metadata without launching ffmpeg', info.status_code == 200 and all(call.args[0][0] != 'ffmpeg' for call in launch.call_args_list))
++        data = info.json()
++        check('missing whole-video duration is probed instead of becoming a zero bound', 39.9 <= data['available_end'] <= 40.2 and data['available_start'] == 0)
++        job['duration'] = 4000
++        check('a stale longer job duration cannot advertise footage beyond the actual file', client.get(base).json()['available_end'] == data['available_end'])
++        job.pop('duration')
++        check('metadata contains transcript and no private source or cache paths', data['words'][1]['w'] == 'Момент' and str(folder) not in info.text and 'source_path' not in info.text)
++        check('opening the editor leaves job and clip metadata unchanged', job == before and data['status'] == 'needs_preview')
++        made = client.post(base + '/preview', json={'start': 10, 'end': 20})
++        check('a local preview returns a ready URL with mapped source times', made.status_code == 200 and made.json()['status'] == 'ready' and made.json()['preview_start'] == 0)
++        url = made.json()['preview_url']
++        content = client.get(url, headers={'Range': 'bytes=0-99'})
++        check('owned preview URLs support browser byte ranges', content.status_code == 206 and len(content.content) == 100 and content.headers['content-range'].startswith('bytes 0-99/'))
++        check('preview has private cache headers and browser-compatible MP4 bytes', 'private' in content.headers['cache-control'] and 'no-store' in content.headers['cache-control'] and b'ftyp' in content.content)
++        check('preview creation never changes the selected clip or its original source', job == before and source.is_file())
++        token = url.rsplit('/', 1)[-1][:-4]
++        cached = editor.media_path(job, clip, token)
++        tracks = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_streams', '-of', 'json', str(cached)], capture_output=True, check=True).stdout)['streams']
++        video = next(s for s in tracks if s['codec_type'] == 'video')
++        check('browser preview has bounded dimensions, H264 video and AAC audio', video['width'] <= 640 and video['height'] <= 360 and video['codec_name'] == 'h264' and any(s.get('codec_name') == 'aac' for s in tracks))
++        for invalid in ('not-a-token', '0' * 64, '..%2fsource'):
++            check('unlisted media token cannot expose a file ' + invalid[:12], client.get(base + '/media/' + invalid + '.mp4').status_code == 404)
++        # FileResponse may only read exact owned cache files, including after a symlink is inserted.
++        target = editor.media_path(job, clip, token)
++        link = target.with_name(editor._prefix(clip) + '-' + 'f' * 64 + '.mp4')
++        link.symlink_to(source)
++        check('a symlink is never served as editor media', client.get(base + '/media/' + 'f' * 64 + '.mp4').status_code == 404)
++        with patch.object(auth, '_local', SimpleNamespace(id='another-owner', is_admin=False)):
++            check('another account cannot open editor metadata', client.get(base).status_code == 404)
++            check('another account cannot generate a preview', client.post(base + '/preview', json={'start': 10, 'end': 20}).status_code == 404)
++            check('another account cannot read a preview token', client.get(url).status_code == 404)
++        check('decimal time fields accept an exact three-second range without rounding it',
++              editor.checked_bounds(1.004, 4.004) == (1.004, 4.004))
++        for start, end in [(0, 2.9), (0, 181), (-.001, 10), (30, 41), (True, 10), ('NaN', 10), (0, 'Infinity')]:
++            before = deepcopy(job)
++            with ctx.as_user(owner), patch.object(jobs._q, 'put') as put:
++                check('invalid manual timing is rejected ' + repr((start, end)), rejected(lambda: jobs.request_render(job['id'], clip['id'], {'start': start, 'end': end})))
++                check('invalid timing changes neither original metadata nor queue', job == before and not put.called)
++        with ctx.as_user(owner), patch.object(jobs._q, 'put'):
++            jobs.request_render(job['id'], clip['id'], {'start': 8.123, 'end': 23.456})
++        check('manual boundaries keep exact precision and invalidate old evidence', clip['start'] == 8.123 and clip['end'] == 23.456 and clip['score'] == 0 and not any(k in clip for k in ('selection', 'vision', 'reason')))
++        check('manual edit preserves the publishing review guard', clip['requires_review'] and clip['selection_source'] == 'manual' and clip['boundary_quality'] == 'manual')
++        captured = []
++        (Path(job['dir']) / 'clips').mkdir(exist_ok=True)
++        def rendered(src, out, cid, local, *args, **kwargs):
++            captured.append((src, local['start'], local['end']))
++            return {'file': cid + '.mp4'}
++        with ctx.as_user(owner), patch.object(jobs, 'can_listen', return_value=True), patch.object(jobs, '_listen') as listen, \
++                patch.object(jobs, 'save'), patch.object(jobs, '_notify_live_clip'), patch.object(jobs.creators, 'log'), \
++                patch.object(render, 'render_clip', side_effect=rendered):
++            jobs.render_one(job, clip, [])
++        check('the first manual render skips AI retiming and renders exact user bounds', not listen.called and captured == [(source, 8.123, 23.456)] and clip['status'] == 'done')
++        # A 40-second retained TS starts at second 100 on the live clock.
++        clip.update(src=str(piece), src_offset=100., src_end=140., start=108., end=125., status='done')
++        job.update(kind='live', duration=9999)
++        live = client.get(base).json()
++        check('live availability uses the saved segment clock rather than job duration', live['available_start'] == 100 and 139.9 <= live['available_end'] <= 140 and live['source_start'] == 100)
++        made = client.post(base + '/preview', json={'start': 108, 'end': 125})
++        check('retained TS footage becomes seekable MP4 at the correct offset', made.status_code == 200 and made.json()['preview_start'] == 100 and client.get(made.json()['preview_url'], headers={'Range': 'bytes=0-9'}).status_code == 206)
++        with ctx.as_user(owner), patch.object(jobs._q, 'put'):
++            before = deepcopy(job)
++            check('live cannot extend into a full VOD with an unrelated clock', rejected(lambda: jobs.request_render(job['id'], clip['id'], {'start': 90, 'end': 120})) and job == before)
++        # Full VOD can be selected explicitly when a saved piece is too narrow.
++        job.update(kind='video', duration=40)
++        clip.update(src_offset=10., src_end=30., start=12., end=24.)
++        before = deepcopy(job)
++        with ctx.as_user(owner), patch.object(jobs._q, 'put'):
++            check('invalid template prevents source promotion and all mutations', rejected(lambda: jobs.request_render(job['id'], clip['id'], {'start': 2, 'end': 35, 'template': 'missing'})) and job == before)
++            jobs.request_render(job['id'], clip['id'], {'start': 2, 'end': 35})
++        check('extending VOD explicitly promotes full source and removes stale offsets', clip['start'] == 2 and clip['end'] == 35 and not any(k in clip for k in ('src', 'src_offset', 'src_end')) and job['source_path'] == str(source) and piece.exists())
++        # Cache size/count and cleanup apply only to exact owned names.
++        cache = editor._folder(job, create=True)
++        protected = cache / 'user-notes.txt'
++        protected.write_text('keep')
++        stale = cache / (editor._prefix(clip) + '-' + 'a' * 64 + '-' + 'b' * 32 + '.part.mp4')
++        stale.write_bytes(b'partial')
++        for i in range(4):
++            (cache / (editor._prefix(clip) + '-' + f'{i:064x}' + '.mp4')).write_bytes(b'x' * 100)
++        with patch.object(editor, 'MAX_BYTES', 150):
++            editor._clean(job, clip)
++        check('cache cleanup bounds file count and total bytes without touching user files', len(editor._entries(job)) <= 1 and sum(p.stat().st_size for p in editor._entries(job)) <= 150 and protected.read_text() == 'keep' and not stale.exists() and source.exists() and piece.exists())
++        for i in (6, 7):
++            (cache / (editor._prefix(clip) + '-' + f'{i:064x}' + '.mp4')).write_bytes(b'x' * 100)
++        with patch.object(Path, 'unlink', side_effect=PermissionError('browser holds cache open')), \
++                patch.object(editor, 'MAX_BYTES', 200), patch.object(editor, 'MAX_FILE_BYTES', 100), \
++                patch.object(editor.subprocess, 'Popen') as launch:
++            locked = client.post(base + '/preview', json={'start': 5, 'end': 12})
++        check('locked Windows cache files are skipped and a full budget prevents encoding', locked.status_code == 503 and not launch.called and protected.exists() and source.exists())
++        editor._clean(job, clip)
++        # A lock is returned immediately, and failed encodes leave no partial files.
++        editor._encoder.acquire()
++        try:
++            busy = client.post(base + '/preview', json={'start': 3, 'end': 9})
++        finally:
++            editor._encoder.release()
++        check('a busy preview encoder returns promptly with 503', busy.status_code == 503)
++        real_launch = editor.subprocess.Popen
++        owned = []
++        def failed(command, **kwargs):
++            Path(command[-1]).write_bytes(b'partial')
++            process = real_launch([sys.executable, '-c', 'import time; time.sleep(30)'], **kwargs)
++            owned.append(process)
++            return process
++        real_wait = subprocess.Popen.wait
++        def wait_deadline(process, timeout=None):
++            if timeout == 75:
++                raise subprocess.TimeoutExpired('owned-encoder', timeout)
++            return real_wait(process, timeout=timeout)
++        with patch.object(editor.subprocess, 'Popen', side_effect=failed), patch.object(real_launch, 'wait', wait_deadline):
++            failed_response = client.post(base + '/preview', json={'start': 4, 'end': 10})
++        check('a timed-out encoder is stopped and removes only its own partial file', failed_response.status_code == 503 and owned[0].poll() is not None and not list(cache.glob('*.part.mp4')) and protected.exists() and source.exists())
++        check('encoder semaphore is released after failure', editor._encoder.acquire(blocking=False))
++        editor._encoder.release()
++    finally:
++        client.close()
++        db.engine.dispose()
++
++
++if __name__ == '__main__':
++    with tempfile.TemporaryDirectory(prefix='pc-clip-editor-') as folder:
++        main(Path(folder))
+diff --git a/tests/test_min_clip_settings.py b/tests/test_min_clip_settings.py
+new file mode 100644
+index 0000000..1c6f3db
+--- /dev/null
++++ b/tests/test_min_clip_settings.py
+@@ -0,0 +1,66 @@
++"""Russian video minimums inherit safely without changing live recording controls."""
++import copy
++import json
++import os
++from pathlib import Path
++import sys
++import tempfile
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
++
++
++def main(data):
++    os.environ.update(PEAKCUT_PROFILE='ru', PEAKCUT_DATA=data, DATABASE_URL='',
++                      PEAKCUT_ACCOUNTS='0', PEAKCUT_FETCH_MODEL='0')
++    from studio import auth, creators, ctx, db, jobs
++    db.init()
++    try:
++        with ctx.as_user(auth.local_user().id):
++            c = creators.create({'name': 'Минимум для видео'})
++            assert (c['min_clips'], c['max_clips']) == (10, 20)
++            live_controls = {k: c[k] for k in ('buffer_min', 'live_per_hour', 'ai_every_min', 'auto_watch', 'must_clip_min')}
++            job = jobs.create({'type': 'file', 'name': 'Видео'}, {}, creator=c['id'], enqueue=False)
++            assert (job['options']['min_clips'], job['options']['max_clips']) == (10, 20)
++            c = creators.update(c['id'], {'min_clips': 15})
++            assert c['max_clips'] >= 15
++            c = creators.update(c['id'], {'max_clips': 4})
++            assert (c['min_clips'], c['max_clips']) == (4, 4)
++            assert all(c[k] == v for k, v in live_controls.items())
++            saved = (creators.root(c['id']) / 'creator.json').read_bytes()
++            previous = copy.deepcopy(c)
++            for invalid in (True, float('nan'), float('inf')):
++                try:
++                    creators.update(c['id'], {'min_clips': invalid})
++                    raise AssertionError('invalid count was accepted')
++                except ValueError:
++                    pass
++            try:
++                creators.update(c['id'], {'min_clips': 12, 'max_clips': 8})
++                raise AssertionError('contradictory video limits were accepted')
++            except ValueError:
++                pass
++            assert c == previous
++            assert creators.get(c['id']) == previous
++            assert (creators.root(c['id']) / 'creator.json').read_bytes() == saved
++            old = json.loads(saved)
++            old.pop('min_clips')
++            old['max_clips'] = 6
++            (creators.root(c['id']) / 'creator.json').write_text(json.dumps(old), encoding='utf-8')
++            creators.forget(ctx.uid())
++            restored = creators.get(c['id'])
++            assert (restored['min_clips'], restored['max_clips']) == (10, 10)
++            assert all(restored[k] == v for k, v in live_controls.items())
++            inherited = jobs.create({'type': 'file', 'name': 'Старый стример'}, {}, creator=c['id'], enqueue=False)
++            assert inherited['options']['min_clips'] == 10
++            explicit = jobs.create({'type': 'file', 'name': 'Свой лимит'}, {'max_clips': 3}, creator=c['id'], enqueue=False)
++            assert (explicit['options']['min_clips'], explicit['options']['max_clips']) == (3, 3)
++            rules = creators._rules({'min_clips': 10, 'max_clips': 6}, restored)
++            assert (rules['min_clips'], rules['max_clips']) == (10, 10)
++            print('PASS Russian video minimum, creator inheritance, old ceilings, atomic validation and unchanged live controls')
++    finally:
++        db.engine.dispose()
++
++
++if __name__ == '__main__':
++    with tempfile.TemporaryDirectory(prefix='pc-min-settings-') as temporary:
++        main(temporary)
+diff --git a/tests/test_minimum_clips.py b/tests/test_minimum_clips.py
+new file mode 100644
+index 0000000..94bd84c
+--- /dev/null
++++ b/tests/test_minimum_clips.py
+@@ -0,0 +1,223 @@
++"""Count targets keep grounded selection, review gates, budgets and honest shortfalls."""
++import copy
++import json
++import os
++import subprocess
++import sys
++import tempfile
++from pathlib import Path
++from unittest.mock import patch
++
++import numpy as np
++
++sys.path.insert(0, '.')
++
++
++def check(name, ok):
++    if not ok:
++        raise AssertionError(name)
++    print('PASS ' + name)
++
++
++def rejected(call):
++    try:
++        call()
++    except ValueError:
++        return True
++    return False
++
++
++def main(folder):
++    os.environ.update(PEAKCUT_DATA=folder, DATABASE_URL='', PEAKCUT_PROFILE='ru', PEAKCUT_AI_PROVIDER='ollama')
++    from studio import auth, brain, ctx, db, jobs, media, minimum_selection as minimum, transcribe
++
++    check('Russian video defaults search for at least ten within twenty', jobs.DEFAULTS['min_clips'] == 10 and jobs.DEFAULTS['max_clips'] == 20)
++    check('count settings are bounded', jobs.clean_options({'min_clips': -9, 'max_clips': 900}) == {'min_clips': 0, 'max_clips': 20})
++    check('an explicit contradictory count range is rejected', rejected(lambda: jobs.clean_options({'min_clips': 10, 'max_clips': 5})))
++    check('counts reject non-finite, boolean and malformed values', all(rejected(lambda value=v: jobs.clean_options({'min_clips': value})) for v in (float('nan'), float('inf'), True, [], {})))
++    outside = subprocess.run([sys.executable, '-c', 'import json; from studio.jobs import DEFAULTS; print(json.dumps([DEFAULTS["min_clips"], DEFAULTS["max_clips"]]))'],
++                             env={**os.environ, 'PEAKCUT_PROFILE': ''}, capture_output=True, text=True, check=True)
++    check('other profiles retain no minimum and their six-clip maximum', json.loads(outside.stdout) == [0, 6])
++
++    words = [{'w': f'разбор{i}', 's': float(i), 'e': i + .8} for i in range(900)]
++
++    def choose(chunk, tier='good'):
++        first, last = chunk[0], chunk[1]
++        return {'start': first['s'], 'end': last['e'], 'score': 80 if tier == 'good' else 60,
++                'title': 'Разбор эпизода', 'hook': 'Законченная мысль', 'description': 'Итог обсуждения.',
++                'reason': 'Подтверждённый вывод', 'category': 'take', 'hashtags': [],
++                'selection': {'profile': 'talk', 'lane': 'talk', 'complete': True, 'verified': True,
++                              'semantic_state': 'finished_idea', 'quality_tier': tier,
++                              'quote': last['text'], 'setup_quote': first['text'], 'ending_quote': last['text']}}
++
++    strong_calls = []
++
++    def strong(intro, chunk, *args, **kwargs):
++        strong_calls.append(kwargs['force'])
++        return [choose(chunk)], 'stand-in', 2
++
++    with patch.object(brain, '_ask_selection', side_effect=strong):
++        pool, info = minimum.supplement([], words, 0, 900, 10, 20, 15, 60, profile='talk')
++    check('a long recording gets ten separate grounded proposals', len(pool) == 10 and all(a['end'] <= b['start'] for a, b in zip(pool, pool[1:])))
++    check('additional strong search runs before and can avoid weak fallback', strong_calls == [False] * 10 and info['tokens'] == 20)
++
++    phases = []
++
++    def weaker(intro, chunk, *args, **kwargs):
++        phases.append(kwargs['force'])
++        return ([choose(chunk, 'weak')] if kwargs['force'] else []), 'stand-in', 1
++
++    with patch.object(brain, '_ask_selection', side_effect=weaker):
++        pool, info = minimum.supplement([], words, 0, 900, 10, 20, 15, 60, profile='talk')
++    check('zero-result strong windows do not prevent later bounded fallback', len(pool) == 10 and phases[:10] == [False] * 10 and any(phases))
++    check('weak supplements keep truthful scores and mandatory review', all(c['score'] <= 60 and c['requires_review'] and c['minimum_supplement'] for c in pool))
++
++    def advert(intro, chunk, *args, **kwargs):
++        candidate = choose(chunk, 'weak')
++        candidate['selection']['semantic_state'] = 'advert'
++        return [candidate], 'stand-in', 1
++
++    with patch.object(brain, '_ask_selection', side_effect=advert):
++        rejected_pool, _ = minimum.supplement([], words, 0, 900, 10, 20, 15, 60)
++    check('advertising never fills a count target even in fallback', rejected_pool == [])
++    forged = choose(brain.make_lines(words))
++    forged['selection']['quote'] = 'Выдуманная победа которой не было'
++    check('supplement proof must occur in its actual transcript span', not minimum._grounded(forged, words, 0, 900, 15, 60))
++    with patch.object(brain, '_ask_selection', side_effect=strong):
++        vetoed, _ = minimum.supplement([], words, 0, 900, 10, 20, 15, 60, accept=lambda _: False)
++    check('static and ad-screen exclusions still apply to supplements', vetoed == [])
++
++    clock = [0.]
++    state = {}
++
++    def slow(intro, chunk, *args, **kwargs):
++        clock[0] += kwargs['timeout']
++        return [], 'stand-in', 0
++
++    with patch.object(minimum.time, 'monotonic', side_effect=lambda: clock[0]), patch.object(brain, '_ask_selection', side_effect=slow) as ask:
++        _, timed = minimum.supplement([], words, 0, 900, 10, 20, 15, 60, state=state)
++        before = ask.call_count
++        _, resumed = minimum.supplement([], words, 0, 900, 10, 20, 15, 60, state=state)
++        check('all supplemental calls share one 240-second budget, including resume', before == 2 and ask.call_count == before and state['elapsed'] == 240 and timed['search_budget_exhausted'] and resumed['search_budget_exhausted'])
++    with patch.object(brain, '_ask_selection') as ask:
++        interrupted = {'elapsed': 180., 'pending_seconds': 60., 'calls': 3, 'attempted': []}
++        _, stopped = minimum.supplement([], words, 0, 900, 10, 20, 15, 60, state=interrupted)
++        check('a restart charges interrupted calls against the shared budget', not ask.called and stopped['search_budget_exhausted'] and interrupted['elapsed'] == 240)
++    with patch.object(brain, '_ask_selection') as ask:
++        silent, report = minimum.supplement([], [], 0, 900, 10, 20, 15, 60)
++        check('silence makes no fabricated clips and consumes no AI calls', not silent and not ask.called and report['reason'] == 'no_speech')
++    with patch.object(brain, '_ask_selection', side_effect=RuntimeError('offline')) as ask:
++        _, offline = minimum.supplement([], words, 0, 900, 10, 20, 15, 60)
++        check('unavailable models stop after two errors instead of consuming every slot', ask.call_count == 2 and offline['reason'] == 'model_unavailable')
++    with patch.object(brain, '_ask_selection') as ask:
++        try:
++            minimum.supplement([], words, 0, 900, 10, 20, 15, 60, on_progress=lambda _: (_ for _ in ()).throw(jobs.Cancelled()))
++        except jobs.Cancelled:
++            pass
++        else:
++            raise AssertionError('cancel did not propagate')
++        check('cancellation propagates before the next model request', not ask.called)
++
++    failed = minimum.count_report(10, [{'status': 'done'}] * 9 + [{'status': 'error'}], words, 900, 15)
++    check('failed renders are reported as a real shortfall', failed['achieved'] == 9 and failed['shortfall'] == 1 and failed['reason'] == 'render_failed')
++    short = minimum.count_report(10, [], words[:30], 30, 15)
++    check('short sources explain why ten separate clips were not achievable', short['shortfall'] == 10 and short['reason'] == 'source_too_short')
++
++    drafts = minimum.editor_drafts([], words, 0, 180, 10, 20, 15, 60, profile='talk')
++    check('three minutes of continuous speech can supply ten distinct fifteen-to-eighteen-second drafts',
++          len(drafts) == 10 and all(15 <= c['end'] - c['start'] <= 19 for c in drafts)
++          and all(a['end'] <= b['start'] for a, b in zip(drafts, drafts[1:])))
++    check('drafts disclose their unverified status and contain actual transcript words', all(
++        c['score'] == 0 and c['requires_review'] and c['selection_source'] == 'editor_draft'
++        and c['boundary_quality'] == 'needs_review' and not c['selection']['complete']
++        and not c['selection']['verified'] and 'semantic_state' not in c['selection']
++        and c['selection']['quote'].split()[0] == f"разбор{int(c['start'])}" for c in drafts))
++    from studio import posting
++    with patch.object(posting.creators, 'get', return_value={'autopost': True, 'accounts': ['stand-in'], 'post_min_score': 0}), \
++            patch.object(posting, 'enqueue') as enqueue:
++        for candidate in drafts + pool:
++            posting.on_clip_ready({'creator': None, 'campaign': ''}, dict(candidate, status='done'))
++        check('drafts and verified weak supplements cannot auto-post even at a zero score threshold', not enqueue.called)
++    existing = [{'start': float(i * 20), 'end': float(i * 20 + 16), 'score': 90, 'title': 'Подтверждённый момент'} for i in range(4)]
++    filled = minimum.editor_drafts(existing, words, 0, 240, 10, 20, 15, 60)
++    check('four good moments keep their evidence and only six draft slots are filled',
++          filled[:4] == existing and len(filled) == 10 and sum(c.get('selection_source') == 'editor_draft' for c in filled) == 6
++          and all(not (d['start'] < good['end'] and d['end'] > good['start']) for d in filled[4:] for good in existing))
++    advert_words = [dict(w, w='Промокод') for w in words]
++    check('ad speech and its surrounding context cannot become editor drafts', not minimum.editor_drafts([], advert_words, 0, 900, 10, 20, 15, 60))
++    sparse = [dict(w, s=i * 20., e=i * 20. + .5) for i, w in enumerate(words[:20])]
++    check('isolated words amid silence cannot become filler drafts', not minimum.editor_drafts([], sparse, 0, 900, 10, 20, 15, 60))
++    repeating = [dict(w, w=('одна и та же обычная фраза '.split())[i % 6]) for i, w in enumerate(words)]
++    repeated = minimum.editor_drafts([], repeating, 0, 900, 10, 20, 15, 60)
++    check('repeated speech does not manufacture ten duplicate review drafts', len(repeated) <= 1)
++    excluded = minimum.editor_drafts([], words, 0, 900, 10, 20, 15, 60, excluded=[(0, 600), (650, 700)])
++    check('known static or blackout spans stay out of every draft', excluded and all(c['start'] >= 600 and not (c['start'] < 700 and c['end'] > 650) for c in excluded))
++    reported = minimum.count_report(10, [dict(c, status='done') for c in drafts], words, 180, 15)
++    check('the result reports drafts separately without inventing ten proven highlights', reported['achieved'] == 10 and reported['drafts'] == 10 and reported['supplements'] == 0 and 'черновики' in reported['note'])
++
++    db.init()
++    try:
++        source = Path(folder) / 'source.mp4'
++        source.write_bytes(b'fixture')
++        rendered = []
++
++        def render(job, clip, transcript):
++            rendered.append(copy.deepcopy(clip))
++            clip['status'] = 'done'
++
++        with ctx.as_user(auth.local_user().id):
++            initial = jobs.create({'type': 'file', 'path': str(source), 'name': 'Запись'}, {}, enqueue=False)
++            limited = jobs.create({'type': 'file', 'name': 'Маленькая подборка'}, {'max_clips': 2}, enqueue=False)
++            check('an explicit old maximum keeps the requested limit', limited['options']['max_clips'] == 2 and limited['options']['min_clips'] == 2)
++            with patch.object(transcribe, 'model_ready', return_value=True), patch.object(transcribe, 'transcribe', return_value=words), \
++                    patch.object(media, 'probe', return_value={'duration': 900., 'width': 1280, 'height': 720}), \
++                    patch.object(media, 'save_thumb', return_value=False), patch.object(media, 'extract_audio'), \
++                    patch.object(media, 'load_audio', return_value=np.zeros(900 * 16000, dtype=np.int16)), \
++                    patch.object(media, 'loudness_per_second', return_value=np.zeros(900)), \
++                    patch.object(brain, 'find_clips', return_value=([], {'model': 'stand-in', 'tokens': 1})), \
++                    patch.object(brain, '_ask_selection', side_effect=strong), patch.object(jobs, 'render_one', side_effect=render), \
++                    patch.object(jobs, 'slim', return_value=0):
++                initial['options']['vision_mode'] = 'off'
++                jobs._run_job(initial)
++            check('the full VOD pipeline delivers ten editable renders when grounded moments exist', len(rendered) == 10 and initial['clip_count']['achieved'] == 10 and initial['clip_count']['shortfall'] == 0)
++            check('search resume state is private and candidate cache is cleaned', 'minimum_search' not in jobs.public(initial) and 'selection_candidates' not in initial)
++            rendered.clear()
++            draft_job = jobs.create({'type': 'file', 'path': str(source), 'name': 'Три минуты для отбора'}, {'vision_mode': 'off'}, enqueue=False)
++            with patch.object(transcribe, 'model_ready', return_value=True), patch.object(transcribe, 'transcribe', return_value=words[:180]), \
++                    patch.object(media, 'probe', return_value={'duration': 180., 'width': 1280, 'height': 720}), \
++                    patch.object(media, 'save_thumb', return_value=False), patch.object(media, 'extract_audio'), \
++                    patch.object(media, 'load_audio', return_value=np.zeros(180 * 16000, dtype=np.int16)), \
++                    patch.object(media, 'loudness_per_second', return_value=np.zeros(180)), \
++                    patch.object(brain, 'find_clips', return_value=([], {'model': 'stand-in', 'tokens': 1})), \
++                    patch.object(brain, '_ask_selection', return_value=([], 'stand-in', 1)), patch.object(jobs, 'render_one', side_effect=render), \
++                    patch.object(jobs, 'slim', return_value=0):
++                jobs._run_job(draft_job)
++                check('a video with fewer highlights still renders ten clearly labeled editable drafts',
++                      len(rendered) == 10 and draft_job['clip_count']['achieved'] == 10 and draft_job['clip_count']['drafts'] == 10
++                      and all(c.get('selection_source') == 'editor_draft' and c['requires_review'] for c in rendered))
++                rendered.clear()
++                busy_job = jobs.create({'type': 'file', 'path': str(source), 'name': 'Дополнительная модель занята'}, {'vision_mode': 'off'}, enqueue=False)
++                with patch.object(brain, 'find_clips', return_value=(existing, {'model': 'stand-in', 'tokens': 1})), \
++                        patch.object(brain, '_ask_selection', side_effect=RuntimeError('busy')):
++                    jobs._run_job(busy_job)
++                check('a busy extra pass keeps four good moments and supplies six disclosed editor drafts',
++                      len(rendered) == 10 and busy_job['clip_count']['drafts'] == 6 and busy_job['clip_count']['shortfall'] == 0
++                      and busy_job['clip_count']['additional_search_unavailable'] and 'недоступна' in busy_job['clip_count']['note'])
++                unavailable = jobs.create({'type': 'file', 'path': str(source), 'name': 'Модель недоступна'}, {'vision_mode': 'off'}, enqueue=False)
++                with patch.object(brain, 'find_clips', side_effect=brain.NoAI('offline')):
++                    try:
++                        jobs._run_job(unavailable)
++                    except RuntimeError:
++                        pass
++                    else:
++                        raise AssertionError('wholly unavailable AI did not report its failure')
++                check('wholly unavailable models report zero achievable clips without inventing drafts',
++                      not unavailable['clips'] and unavailable['clip_count']['achieved'] == 0 and unavailable['clip_count']['shortfall'] == 10
++                      and unavailable['clip_count']['reason'] == 'model_unavailable')
++    finally:
++        db.engine.dispose()
++
++
++if __name__ == '__main__':
++    with tempfile.TemporaryDirectory(prefix='pc-minimum-') as folder:
++        main(folder)
 diff --git a/tests/test_russian_asr_segments.py b/tests/test_russian_asr_segments.py
 new file mode 100644
 index 0000000..1464713
@@ -303,21 +1977,92 @@ index 0000000..1464713
 +    assert len(response.json()['pieces'][0]['tokens'])>=3
 +    assert sum(len(s) for batch in rec.calls for s in batch)==40*16000
 +    print('ALL PASSED: Russian ASR length limit, complete audio, clocks, batch bounds, pool ownership and worker')
+diff --git a/tests/test_scouting_evidence.py b/tests/test_scouting_evidence.py
+index 768625e..76cbe3c 100644
+--- a/tests/test_scouting_evidence.py
++++ b/tests/test_scouting_evidence.py
+@@ -3,6 +3,7 @@ import os
+ import sys
+ import tempfile
+ from copy import deepcopy
++from pathlib import Path
+ from unittest.mock import patch
+ 
+ sys.path.insert(0, '.')
+@@ -56,14 +57,18 @@ def main(folder):
+                                 'dimensions': {'insight': 99, 'context': 99}}}, 'talk'))
+ 
+     from studio import jobs
++    from studio import clip_editor
++    source = Path(folder) / 'source.mp4'
++    source.write_bytes(b'probe fixture')
+     original = {'id': 'proof', 'start': 10., 'end': 40., 'score': 91, 'status': 'done', 'version': 1,
+                 'selection': {'verified': True, 'quote': 'Подтверждённый исходный момент'},
+                 'vision': {'status': 'checked', 'evidence': [{'at': 35., 'observation': 'Исходный кадр'}]},
+                 'reason': 'Причина выбора исходного момента', 'selection_source': 'vision',
+                 'boundary_quality': 'sampled', 'requires_review': True}
+     clip = deepcopy(original)
+-    job = {'id': 'proof-edit', 'clips': [clip]}
+-    with patch.dict(jobs._jobs, {'proof-edit': job}), patch.object(jobs, 'save'), patch.object(jobs._q, 'put'):
++    job = {'id': 'proof-edit', 'clips': [clip], 'dir': folder, 'source_path': str(source), 'duration': 80}
++    with patch.dict(jobs._jobs, {'proof-edit': job}), patch.object(jobs, 'save'), patch.object(jobs._q, 'put'), \
++            patch.object(clip_editor, 'duration', return_value=80):
+         jobs.request_render(job['id'], clip['id'], {'start': 10., 'end': 40., 'style': jobs.DEFAULTS['style']})
+         check('same bounds and style-only edits retain the original proof and rating',
+               all(clip[k] == original[k] for k in ('selection', 'vision', 'reason', 'score')))
+@@ -83,9 +88,15 @@ def main(folder):
+               edited['selection_source'] == 'manual' and edited['boundary_quality'] == 'manual' and edited['requires_review'])
+         check('editing a copy preserves the original clip evidence',
+               all(clip[k] == original[k] for k in ('selection', 'vision', 'reason', 'score')))
+-        clip.update(src_offset=10., src_end=40.)
+-        jobs.request_render(job['id'], clip['id'], {'start': 0., 'end': 80.})
+-        check('bounds clamped to the same saved live piece retain proof', clip['selection'] == original['selection'])
++        clip.update(src=str(source), src_offset=10., src_end=40.)
++        before = deepcopy(clip)
++        try:
++            jobs.request_render(job['id'], clip['id'], {'start': 0., 'end': 80.})
++        except ValueError:
++            pass
++        else:
++            raise AssertionError('an explicit cut outside the retained piece was silently clamped')
++        check('a rejected cut outside the saved piece retains the exact original proof and bounds', clip == before)
+         jobs.request_render(job['id'], clip['id'], {'start': 20.})
+         check('trimming an original clip also clears its obsolete proof and score',
+               not any(k in clip for k in ('selection', 'vision', 'reason')) and clip['score'] == 0)
+diff --git a/tests/test_video_scouting.py b/tests/test_video_scouting.py
+index 82144f9..4b55eba 100644
+--- a/tests/test_video_scouting.py
++++ b/tests/test_video_scouting.py
+@@ -169,11 +169,11 @@ def main(folder):
+                 rendered.clear()
+                 with patch.object(transcribe, 'transcribe', return_value=spoken), \
+                         patch.object(brain, 'find_clips', return_value=([weak], {'model': 'stand-in', 'tokens': 1})) as select:
+-                    normal = jobs.create({'type': 'file', 'path': str(source_path), 'name': 'Обычная реплика'}, {'content_profile': 'talk', 'vision_mode': 'off'}, enqueue=False)
++                    normal = jobs.create({'type': 'file', 'path': str(source_path), 'name': 'Обычная реплика'}, {'content_profile': 'talk', 'vision_mode': 'off', 'min_clips': 0}, enqueue=False)
+                     jobs._run_job(normal)
+                     check('automatic uploaded-video selection does not force weak structured candidates into its quota', normal['clips'] == [] and rendered == [])
+                     check('the selected content profile reaches transcript scouting', select.call_args.kwargs['profile'] == 'talk')
+-                    forced = jobs.create({'type': 'file', 'path': str(source_path), 'name': 'Явный выбор пользователя'}, {'content_profile': 'talk', 'vision_mode': 'off'}, enqueue=False)
++                    forced = jobs.create({'type': 'file', 'path': str(source_path), 'name': 'Явный выбор пользователя'}, {'content_profile': 'talk', 'vision_mode': 'off', 'min_clips': 0}, enqueue=False)
+                     forced['options']['force'] = True
+                     jobs._run_job(forced)
+                     check('explicit clip-anyway preserves the users requested weaker available moment', len(forced['clips']) == 1 and len(rendered) == 1)
 diff --git a/tests/test_windows_upgrade.ps1 b/tests/test_windows_upgrade.ps1
-index 273dbae..6efa60c 100644
+index 273dbae..ae56b39 100644
 --- a/tests/test_windows_upgrade.ps1
 +++ b/tests/test_windows_upgrade.ps1
-@@ -17,7 +17,8 @@ try {
+@@ -17,7 +17,9 @@ try {
      $previous020=Join-Path $Root 'previous-v020-ru.patch';$delta020=Join-Path $Root 'upgrade-v020-ru.patch'
      $previous021=Join-Path $Root 'previous-v021-ru.patch';$delta021=Join-Path $Root 'upgrade-v021-ru.patch'
      $previous022=Join-Path $Root 'previous-v022-ru.patch';$delta022=Join-Path $Root 'upgrade-v022-ru.patch'
 -    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022)
 +    $previous030=Join-Path $Root 'previous-v030-ru.patch';$delta030=Join-Path $Root 'upgrade-v030-ru.patch'
-+    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030)
++    $previous031=Join-Path $Root 'previous-v031-ru.patch';$delta031=Join-Path $Root 'upgrade-v031-ru.patch'
++    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030,$previous031);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030,$delta031)
      $fresh=Join-Path $testRoot 'fresh'
      Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'applied') 'Fresh installation receives latest full patch'
      Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated latest installation is idempotent'
-@@ -73,6 +74,37 @@ try {
+@@ -73,6 +75,84 @@ try {
      foreach($name in $privateFiles.Keys){Check ([IO.File]::ReadAllText((Join-Path $savedData $name)) -eq $privateFiles[$name]) "Saved data $name survives 0.2.2 upgrade"}
      Check ((Get-FileHash (Join-Path $from022 '.env')).Hash -eq $envHash) 'Existing environment and model settings survive 0.2.2 upgrade'
      Check ((Initialize-PeakCutCheckout $git $from022 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.2.2 upgrade is idempotent'
@@ -352,14 +2097,61 @@ index 273dbae..6efa60c 100644
 +    Check $refused030 'Edited 0.3.0 speech implementation is refused without overwriting it'
 +    $unchanged030=$true;foreach($name in $hashes030.Keys){if((Get-FileHash -LiteralPath $name).Hash -ne $hashes030[$name]){$unchanged030=$false}}
 +    Check $unchanged030 'Refused ASR upgrade does not partially alter checkout files'
++    $from031=Join-Path $testRoot 'from031'
++    Initialize-PeakCutCheckout $git $from031 $source $base $previous031 | Out-Null
++    foreach($folder in @('data/clips','data/sources','data/ollama')){New-Item -ItemType Directory (Join-Path $from031 $folder) -Force | Out-Null}
++    $saved031=@{
++        '.env'="PEAKCUT_DATA=data`nPEAKCUT_LANG=ru`nPEAKCUT_AI_MODELS=gemma3:4b`n";
++        'storage.json'='{"data":"data"}';
++        'data/ai.json'='{"models":["gemma3:4b"],"key":"private-editor-fixture"}';
++        'data/creators.json'='[{"name":"saved-streamer","lang":"ru"}]'
++    }
++    foreach($name in $saved031.Keys){[IO.File]::WriteAllText((Join-Path $from031 $name),$saved031[$name])}
++    $binary031=@{
++        'data/clips/existing.mp4'=[byte[]]@(0,255,1,128,16,32,64,0);
++        'data/sources/original.mp4'=[byte[]]@(255,0,128,127,2,3,5,8,13,21);
++        'data/app.db'=[byte[]]@(83,81,76,105,116,101,0,255,128);
++        'data/ollama/model-cache'=[byte[]]@(1,2,0,255,128,64)
++    }
++    $binaryHashes031=@{};foreach($name in $binary031.Keys){
++        [IO.File]::WriteAllBytes((Join-Path $from031 $name),$binary031[$name])
++        $binaryHashes031[$name]=(Get-FileHash (Join-Path $from031 $name)).Hash
++    }
++    $personal031=Join-Path $from031 'README.md';[IO.File]::AppendAllText($personal031,"`nMy 0.3.1 personal note`n")
++    $personalHash031=(Get-FileHash $personal031).Hash
++    Check ((Initialize-PeakCutCheckout $git $from031 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.3.1 receives VOD clips and manual timeline editing'
++    foreach($name in @('studio/jobs.py','studio/server.py','web/index.html','tools/install_ru.ps1')) {
++        Check ((Get-FileHash (Join-Path $from031 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "Timeline upgrade installs current $name"
++    }
++    foreach($name in $saved031.Keys){Check ([IO.File]::ReadAllText((Join-Path $from031 $name)) -eq $saved031[$name]) "Saved $name survives 0.3.1 upgrade"}
++    foreach($name in $binaryHashes031.Keys){Check ((Get-FileHash (Join-Path $from031 $name)).Hash -eq $binaryHashes031[$name]) "Existing binary $name survives 0.3.1 upgrade byte for byte"}
++    Check ((Get-FileHash $personal031).Hash -eq $personalHash031) 'Unrelated personal edit survives 0.3.1 upgrade'
++    Check ((Initialize-PeakCutCheckout $git $from031 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.3.1 upgrade is idempotent'
++    $edited031=Join-Path $testRoot 'edited031'
++    Initialize-PeakCutCheckout $git $edited031 $source $base $previous031 | Out-Null
++    foreach($folder in @('data/clips','data/sources','data/ollama')){New-Item -ItemType Directory (Join-Path $edited031 $folder) -Force | Out-Null}
++    foreach($name in $saved031.Keys){[IO.File]::WriteAllText((Join-Path $edited031 $name),$saved031[$name])}
++    foreach($name in $binary031.Keys){[IO.File]::WriteAllBytes((Join-Path $edited031 $name),$binary031[$name])}
++    [IO.File]::AppendAllText((Join-Path $edited031 'studio/jobs.py'),"`n# Personal clip-selection customization`n")
++    $hashes031=@{};foreach($file in Get-ChildItem -LiteralPath $edited031 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]'){
++        $hashes031[$file.FullName]=(Get-FileHash -LiteralPath $file.FullName).Hash
++    }
++    $indexEntries031=Assert-PeakCutGit $git @('-C',$edited031,'ls-files','--stage')
++    $refused031=$false;try{Initialize-PeakCutCheckout $git $edited031 $source $base $patch $previousPatches $deltas|Out-Null}catch{$refused031=$true}
++    Check $refused031 'Edited 0.3.1 clip implementation is refused without overwriting it'
++    $afterFiles031=@(Get-ChildItem -LiteralPath $edited031 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]')
++    $unchanged031=$afterFiles031.Count -eq $hashes031.Count
++    foreach($file in $afterFiles031){if(-not $hashes031.ContainsKey($file.FullName) -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne $hashes031[$file.FullName]){$unchanged031=$false}}
++    Check $unchanged031 'Refused timeline upgrade retains every checkout file byte for byte'
++    Check ((Assert-PeakCutGit $git @('-C',$edited031,'ls-files','--stage')) -eq $indexEntries031) 'Refused timeline upgrade retains all original staged file contents'
      $edited=Join-Path $testRoot 'edited';Initialize-PeakCutCheckout $git $edited $source $base $previous | Out-Null
      $target=Join-Path $edited 'tools/start_ru.ps1';[IO.File]::AppendAllText($target,"`n# Personal launcher edit`n")
      $hashes=@{};foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')){$hashes[$name]=(Get-FileHash (Join-Path $edited "tools/$name")).Hash}
 diff --git a/tools/install_ru.ps1 b/tools/install_ru.ps1
-index 21a81be..82eeb0b 100644
+index 21a81be..e63fd51 100644
 --- a/tools/install_ru.ps1
 +++ b/tools/install_ru.ps1
-@@ -23,14 +23,17 @@ $previousV021 = Join-Path $PackagePath 'previous-v021-ru.patch'
+@@ -23,14 +23,20 @@ $previousV021 = Join-Path $PackagePath 'previous-v021-ru.patch'
  $upgradeV021 = Join-Path $PackagePath 'upgrade-v021-ru.patch'
  $previousV022 = Join-Path $PackagePath 'previous-v022-ru.patch'
  $upgradeV022 = Join-Path $PackagePath 'upgrade-v022-ru.patch'
@@ -367,8 +2159,10 @@ index 21a81be..82eeb0b 100644
 -$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021,$upgradeV022)
 +$previousV030 = Join-Path $PackagePath 'previous-v030-ru.patch'
 +$upgradeV030 = Join-Path $PackagePath 'upgrade-v030-ru.patch'
-+$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021,$previousV022,$previousV030)
-+$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021,$upgradeV022,$upgradeV030)
++$previousV031 = Join-Path $PackagePath 'previous-v031-ru.patch'
++$upgradeV031 = Join-Path $PackagePath 'upgrade-v031-ru.patch'
++$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021,$previousV022,$previousV030,$previousV031)
++$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021,$upgradeV022,$upgradeV030,$upgradeV031)
  foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256),
      @($previousV012,$manifest.previous_v012_sha256),@($upgradeV012,$manifest.upgrade_v012_sha256),
      @($previousV013,$manifest.previous_v013_sha256),@($upgradeV013,$manifest.upgrade_v013_sha256),
@@ -376,7 +2170,8 @@ index 21a81be..82eeb0b 100644
      @($previousV021,$manifest.previous_v021_sha256),@($upgradeV021,$manifest.upgrade_v021_sha256),
 -    @($previousV022,$manifest.previous_v022_sha256),@($upgradeV022,$manifest.upgrade_v022_sha256))) {
 +    @($previousV022,$manifest.previous_v022_sha256),@($upgradeV022,$manifest.upgrade_v022_sha256),
-+    @($previousV030,$manifest.previous_v030_sha256),@($upgradeV030,$manifest.upgrade_v030_sha256))) {
++    @($previousV030,$manifest.previous_v030_sha256),@($upgradeV030,$manifest.upgrade_v030_sha256),
++    @($previousV031,$manifest.previous_v031_sha256),@($upgradeV031,$manifest.upgrade_v031_sha256))) {
      if (-not (Test-Path -LiteralPath $entry[0] -PathType Leaf) -or
          (Get-FileHash -Algorithm SHA256 -LiteralPath $entry[0]).Hash.ToLowerInvariant() -ne $entry[1]) {
          throw 'Upgrade package checksum mismatch. Existing projects were retained.'
@@ -1031,3 +2826,973 @@ index 0000000..0efdf23
 +    "No new highlight-quality benchmark"
 +  ]
 +}
+diff --git a/verification/clip-editor-v040.json b/verification/clip-editor-v040.json
+new file mode 100644
+index 0000000..160cbea
+--- /dev/null
++++ b/verification/clip-editor-v040.json
+@@ -0,0 +1,507 @@
++{
++  "version": "0.4.0-ru",
++  "browser_interactions": {
++    "defaults": {
++      "min": 10,
++      "max": 20
++    },
++    "realPlayableSource": true,
++    "drag": true,
++    "keyboard": true,
++    "preciseTimes": true,
++    "clampedSourceBounds": true,
++    "rangeValidation": true,
++    "scrubMapping": true,
++    "selectedRangeAutoStop": true,
++    "pollPreservesMediaAndDraft": true,
++    "renderBody": {
++      "start": 115,
++      "end": 120.45,
++      "captions": false
++    },
++    "renderFailurePreservesDraft": true,
++    "mobileNoOverflow": true,
++    "closeGuardsAsync": true,
++    "errors": []
++  },
++  "real_api_ffmpeg_roundtrip": {
++    "fixture": "synthetic40s H264/AAC testsrc2+sine; no ASR/LLM quality claim",
++    "job_id": "20261206-151529-2094925cc3",
++    "preview_elapsed_seconds": 0.805,
++    "range_status": 206,
++    "render_elapsed_seconds": 4.778,
++    "status": "passed",
++    "metadata": {
++      "start": 10.0,
++      "end": 20.0,
++      "available_start": 0.0,
++      "available_end": 40.0,
++      "source_start": 0.0,
++      "source_end": 40.0,
++      "preview_start": 0.0,
++      "preview_end": 35.0,
++      "suggested_start": 10.0,
++      "suggested_end": 20.0,
++      "preview_url": null,
++      "words": [
++        {
++          "w": "пример",
++          "s": 0.0,
++          "e": 0.5
++        },
++        {
++          "w": "пример",
++          "s": 1.0,
++          "e": 1.5
++        },
++        {
++          "w": "пример",
++          "s": 2.0,
++          "e": 2.5
++        },
++        {
++          "w": "пример",
++          "s": 3.0,
++          "e": 3.5
++        },
++        {
++          "w": "пример",
++          "s": 4.0,
++          "e": 4.5
++        },
++        {
++          "w": "пример",
++          "s": 5.0,
++          "e": 5.5
++        },
++        {
++          "w": "пример",
++          "s": 6.0,
++          "e": 6.5
++        },
++        {
++          "w": "пример",
++          "s": 7.0,
++          "e": 7.5
++        },
++        {
++          "w": "пример",
++          "s": 8.0,
++          "e": 8.5
++        },
++        {
++          "w": "пример",
++          "s": 9.0,
++          "e": 9.5
++        },
++        {
++          "w": "пример",
++          "s": 10.0,
++          "e": 10.5
++        },
++        {
++          "w": "пример",
++          "s": 11.0,
++          "e": 11.5
++        },
++        {
++          "w": "пример",
++          "s": 12.0,
++          "e": 12.5
++        },
++        {
++          "w": "пример",
++          "s": 13.0,
++          "e": 13.5
++        },
++        {
++          "w": "пример",
++          "s": 14.0,
++          "e": 14.5
++        },
++        {
++          "w": "пример",
++          "s": 15.0,
++          "e": 15.5
++        },
++        {
++          "w": "пример",
++          "s": 16.0,
++          "e": 16.5
++        },
++        {
++          "w": "пример",
++          "s": 17.0,
++          "e": 17.5
++        },
++        {
++          "w": "пример",
++          "s": 18.0,
++          "e": 18.5
++        },
++        {
++          "w": "пример",
++          "s": 19.0,
++          "e": 19.5
++        },
++        {
++          "w": "пример",
++          "s": 20.0,
++          "e": 20.5
++        },
++        {
++          "w": "пример",
++          "s": 21.0,
++          "e": 21.5
++        },
++        {
++          "w": "пример",
++          "s": 22.0,
++          "e": 22.5
++        },
++        {
++          "w": "пример",
++          "s": 23.0,
++          "e": 23.5
++        },
++        {
++          "w": "пример",
++          "s": 24.0,
++          "e": 24.5
++        },
++        {
++          "w": "пример",
++          "s": 25.0,
++          "e": 25.5
++        },
++        {
++          "w": "пример",
++          "s": 26.0,
++          "e": 26.5
++        },
++        {
++          "w": "пример",
++          "s": 27.0,
++          "e": 27.5
++        },
++        {
++          "w": "пример",
++          "s": 28.0,
++          "e": 28.5
++        },
++        {
++          "w": "пример",
++          "s": 29.0,
++          "e": 29.5
++        },
++        {
++          "w": "пример",
++          "s": 30.0,
++          "e": 30.5
++        },
++        {
++          "w": "пример",
++          "s": 31.0,
++          "e": 31.5
++        },
++        {
++          "w": "пример",
++          "s": 32.0,
++          "e": 32.5
++        },
++        {
++          "w": "пример",
++          "s": 33.0,
++          "e": 33.5
++        },
++        {
++          "w": "пример",
++          "s": 34.0,
++          "e": 34.5
++        },
++        {
++          "w": "пример",
++          "s": 35.0,
++          "e": 35.5
++        }
++      ],
++      "can_extend": true,
++      "note": "Доступно сохранённое исходное видео.",
++      "status": "needs_preview"
++    },
++    "preview": {
++      "start": 12.25,
++      "end": 20.75,
++      "available_start": 0.0,
++      "available_end": 40.0,
++      "source_start": 0.0,
++      "source_end": 40.0,
++      "preview_start": 0.0,
++      "preview_end": 35.75,
++      "suggested_start": 10.0,
++      "suggested_end": 20.0,
++      "preview_url": "/api/jobs/20261206-151529-2094925cc3/clips/clip001/editor/media/3436c1ed0d1848889e57c0c24e0195e95f767aa3187ecfff21289bcf8bd7144e.mp4",
++      "words": [
++        {
++          "w": "пример",
++          "s": 0.0,
++          "e": 0.5
++        },
++        {
++          "w": "пример",
++          "s": 1.0,
++          "e": 1.5
++        },
++        {
++          "w": "пример",
++          "s": 2.0,
++          "e": 2.5
++        },
++        {
++          "w": "пример",
++          "s": 3.0,
++          "e": 3.5
++        },
++        {
++          "w": "пример",
++          "s": 4.0,
++          "e": 4.5
++        },
++        {
++          "w": "пример",
++          "s": 5.0,
++          "e": 5.5
++        },
++        {
++          "w": "пример",
++          "s": 6.0,
++          "e": 6.5
++        },
++        {
++          "w": "пример",
++          "s": 7.0,
++          "e": 7.5
++        },
++        {
++          "w": "пример",
++          "s": 8.0,
++          "e": 8.5
++        },
++        {
++          "w": "пример",
++          "s": 9.0,
++          "e": 9.5
++        },
++        {
++          "w": "пример",
++          "s": 10.0,
++          "e": 10.5
++        },
++        {
++          "w": "пример",
++          "s": 11.0,
++          "e": 11.5
++        },
++        {
++          "w": "пример",
++          "s": 12.0,
++          "e": 12.5
++        },
++        {
++          "w": "пример",
++          "s": 13.0,
++          "e": 13.5
++        },
++        {
++          "w": "пример",
++          "s": 14.0,
++          "e": 14.5
++        },
++        {
++          "w": "пример",
++          "s": 15.0,
++          "e": 15.5
++        },
++        {
++          "w": "пример",
++          "s": 16.0,
++          "e": 16.5
++        },
++        {
++          "w": "пример",
++          "s": 17.0,
++          "e": 17.5
++        },
++        {
++          "w": "пример",
++          "s": 18.0,
++          "e": 18.5
++        },
++        {
++          "w": "пример",
++          "s": 19.0,
++          "e": 19.5
++        },
++        {
++          "w": "пример",
++          "s": 20.0,
++          "e": 20.5
++        },
++        {
++          "w": "пример",
++          "s": 21.0,
++          "e": 21.5
++        },
++        {
++          "w": "пример",
++          "s": 22.0,
++          "e": 22.5
++        },
++        {
++          "w": "пример",
++          "s": 23.0,
++          "e": 23.5
++        },
++        {
++          "w": "пример",
++          "s": 24.0,
++          "e": 24.5
++        },
++        {
++          "w": "пример",
++          "s": 25.0,
++          "e": 25.5
++        },
++        {
++          "w": "пример",
++          "s": 26.0,
++          "e": 26.5
++        },
++        {
++          "w": "пример",
++          "s": 27.0,
++          "e": 27.5
++        },
++        {
++          "w": "пример",
++          "s": 28.0,
++          "e": 28.5
++        },
++        {
++          "w": "пример",
++          "s": 29.0,
++          "e": 29.5
++        },
++        {
++          "w": "пример",
++          "s": 30.0,
++          "e": 30.5
++        },
++        {
++          "w": "пример",
++          "s": 31.0,
++          "e": 31.5
++        },
++        {
++          "w": "пример",
++          "s": 32.0,
++          "e": 32.5
++        },
++        {
++          "w": "пример",
++          "s": 33.0,
++          "e": 33.5
++        },
++        {
++          "w": "пример",
++          "s": 34.0,
++          "e": 34.5
++        },
++        {
++          "w": "пример",
++          "s": 35.0,
++          "e": 35.5
++        }
++      ],
++      "can_extend": true,
++      "note": "Доступно сохранённое исходное видео.",
++      "status": "ready"
++    },
++    "saved_start": 12.25,
++    "saved_end": 20.75,
++    "captions": false,
++    "version": 2,
++    "manual_bounds": true,
++    "review_guard_preserved": true,
++    "original_sha256_unchanged": "cf5cc5c341d3d78d36608eafe1614d445e791b880ce23f64e4e9398794c6d834",
++    "download_sha256": "f70f3a53636fd93a141cbf4a5ef553846b5a87ef5cac42b7356edd48a3d388ac",
++    "download_bytes": 1258016,
++    "probe": {
++      "programs": [],
++      "stream_groups": [],
++      "streams": [
++        {
++          "codec_name": "h264",
++          "width": 1080,
++          "height": 1920
++        },
++        {
++          "codec_name": "aac"
++        }
++      ],
++      "format": {
++        "duration": "8.566341"
++      }
++    }
++  },
++  "limitations": [
++    "Linux only; native Windows execution not tested",
++    "Initial browser interaction grid used API stand-ins; additional real browser→API→FFmpeg→download also passed without API mocks",
++    "Synthetic picture and audio tone; not a user-video quality benchmark"
++  ],
++  "real_browser_api_render_download": {
++    "status": "passed",
++    "decimalThreeSecondRangeAccepted": true,
++    "contextSinglePadding": true,
++    "realBrowser": true,
++    "apiMocked": false,
++    "actualFFmpegRender": true,
++    "body": {
++      "start": 14,
++      "end": 24.125,
++      "captions": false
++    },
++    "saved": {
++      "start": 14,
++      "end": 24.125,
++      "captions": false,
++      "version": 6,
++      "manual_bounds": true
++    },
++    "downloadBytes": 1495162,
++    "errors": [],
++    "probe": {
++      "programs": [],
++      "stream_groups": [],
++      "streams": [
++        {
++          "codec_name": "h264",
++          "width": 1080,
++          "height": 1920
++        },
++        {
++          "codec_name": "aac"
++        }
++      ],
++      "format": {
++        "duration": "10.200000"
++      }
++    }
++  },
++  "backend_regressions": {
++    "passed": 45,
++    "inherited_verify_email": true,
++    "test_isolates_verify_email": true,
++    "log_sha256": "c4ce68790d37e1d6f51e213adac28a908a10cccbb09dc501944df53c5e2f75df"
++  }
++}
+diff --git a/verification/minimum-clips-v040.json b/verification/minimum-clips-v040.json
+new file mode 100644
+index 0000000..3d362cc
+--- /dev/null
++++ b/verification/minimum-clips-v040.json
+@@ -0,0 +1,45 @@
++{
++  "version": "0.4.0-ru",
++  "test": "tests/test_minimum_clips.py",
++  "checks": [
++    "Russian video defaults search for at least ten within twenty",
++    "count settings are bounded",
++    "an explicit contradictory count range is rejected",
++    "counts reject non-finite, boolean and malformed values",
++    "other profiles retain no minimum and their six-clip maximum",
++    "a long recording gets ten separate grounded proposals",
++    "additional strong search runs before and can avoid weak fallback",
++    "zero-result strong windows do not prevent later bounded fallback",
++    "weak supplements keep truthful scores and mandatory review",
++    "advertising never fills a count target even in fallback",
++    "supplement proof must occur in its actual transcript span",
++    "static and ad-screen exclusions still apply to supplements",
++    "all supplemental calls share one 240-second budget, including resume",
++    "a restart charges interrupted calls against the shared budget",
++    "silence makes no fabricated clips and consumes no AI calls",
++    "unavailable models stop after two errors instead of consuming every slot",
++    "cancellation propagates before the next model request",
++    "failed renders are reported as a real shortfall",
++    "short sources explain why ten separate clips were not achievable",
++    "three minutes of continuous speech can supply ten distinct fifteen-to-eighteen-second drafts",
++    "drafts disclose their unverified status and contain actual transcript words",
++    "drafts and verified weak supplements cannot auto-post even at a zero score threshold",
++    "four good moments keep their evidence and only six draft slots are filled",
++    "ad speech and its surrounding context cannot become editor drafts",
++    "isolated words amid silence cannot become filler drafts",
++    "repeated speech does not manufacture ten duplicate review drafts",
++    "known static or blackout spans stay out of every draft",
++    "the result reports drafts separately without inventing ten proven highlights",
++    "an explicit old maximum keeps the requested limit",
++    "the full VOD pipeline delivers ten editable renders when grounded moments exist",
++    "search resume state is private and candidate cache is cleaned",
++    "a video with fewer highlights still renders ten clearly labeled editable drafts",
++    "a busy extra pass keeps four good moments and supplies six disclosed editor drafts",
++    "wholly unavailable models report zero achievable clips without inventing drafts"
++  ],
++  "passed": 34,
++  "log_sha256": "5fc3cfae9211186425b078b6bcb19106d7ff74b40e840b144e10f4652cb3b2e1",
++  "model_calls": "controlled stand-ins",
++  "ten_clip_pipeline": "ASR, LLM and render stand-ins; validates distinct candidate selection and queue/count behavior",
++  "limitation": "No new quality benchmark on user YouTube video; retained previous strong-selection protocol"
++}
+diff --git a/web/index.html b/web/index.html
+index e77b413..ccc71c7 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -2092,6 +2092,19 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
+ .tpe-per button{min-width:34px}
+ .tpe-place{display:flex;align-items:center;gap:8px}.tpe-place b{font-size:13px}
+ .campbar .cb-w{margin:0 -2px}
++
++/* Source preview uses source times; the exported MP4 stays in its own player. */
++.ce3-head{position:sticky;top:0;background:#fff;z-index:4;padding:6px 0}
++.ce3 .ce2-l{flex-direction:column;min-width:0}.ce3 .ce2-box{flex:1;width:100%;min-height:0;aspect-ratio:auto}
++.cd-source-tabs{display:flex;gap:4px;padding:8px;background:var(--panel,#fff)}.cd-source-tabs button{flex:1;font-size:11px;white-space:normal}.cd-source-tabs button[aria-pressed=true]{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-ink)}#cdduration{white-space:nowrap}
++#cdsource{position:absolute;inset:0;background:#17110e}#cdsource[hidden]{display:none}#cdsource video{width:100%;height:100%;object-fit:contain}#cdsource .making{padding:20px;color:#fff;text-align:center}
++.cd-editor{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:9px;min-width:0}.cd-editor h3{font-size:13px;margin:0}.cd-editor p{font-size:11px;line-height:1.45;color:var(--dim);margin:0}.cd-editor .row{gap:5px;flex-wrap:wrap}.cd-editor .btn{font-size:11px}
++.cd-track{height:54px;position:relative;margin:4px 12px 0;touch-action:none;cursor:crosshair;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 1px),var(--line) calc(10% - 1px),var(--line) 10%);border-block:1px solid var(--line)}
++.cd-selection{position:absolute;top:8px;bottom:8px;background:var(--brand-soft);border-block:2px solid var(--brand);pointer-events:none}.cd-head{position:absolute;top:0;bottom:0;width:2px;background:var(--text);pointer-events:none}
++.cd-handle{position:absolute;top:5px;bottom:5px;width:24px;transform:translateX(-50%);background:var(--brand);border:1px solid var(--brand-deep);border-radius:5px;cursor:ew-resize;touch-action:none;color:var(--brand-ink);font-weight:800}.cd-handle:focus-visible{outline:2px solid var(--text);outline-offset:2px}
++.cd-axis{display:flex;justify-content:space-between;color:var(--faint);font-size:10px;font-variant-numeric:tabular-nums}.cd-bounds{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cd-bound{display:flex;flex-direction:column;gap:5px;min-width:0}.cd-bound label{font-size:11px;font-weight:600}.cd-bound input{width:100%;min-width:0;padding:7px;border:1px solid var(--line-2);border-radius:7px;font:inherit;font-size:12px;font-variant-numeric:tabular-nums}.cd-bound input[aria-invalid=true]{border-color:var(--bad)}.cd-bound .row{display:grid;grid-template-columns:1fr 1fr}.cd-bound .btn{padding:5px 3px;min-width:0}.cd-scrub{width:100%;accent-color:var(--brand)}.cd-editor .cd-error{color:var(--bad)}.cd-words{max-height:80px;overflow:auto;line-height:1.65}.cd-words button{background:none;border:0;padding:1px 3px;color:var(--dim);font:inherit;font-size:11px;cursor:pointer}.cd-words button.on{background:var(--brand-soft);color:var(--text);border-radius:3px}.cd-words button:hover{color:var(--brand-deep)}
++@media(max-width:820px){.ce3 .ce2-box{height:43vh;flex:none}.ce3 .ce2-l{align-items:stretch}.ce3 .cd-source-tabs{width:100%}.ce3 .ce2-r{min-width:0}.ce3{width:min(100%,540px)}}
++
+ .ce3-tpl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ @media (max-width:760px){.tpe-body{grid-template-columns:1fr}.tpe-l{position:static;max-width:240px;margin:0 auto}.tpe-anims{grid-template-columns:repeat(2,1fr)}}
+ /* ---- the style picker */
+@@ -2604,7 +2617,9 @@ function helpPage() { return `<div class="card"><h2>Как пользовать
+ <h3>3. Автоматический отбор</h3><p>Распознавание речи создаёт русский текст со словными тайм-кодами. Выбранная локальная модель читает расшифровку и ищет завершённые эпизоды. Время и цитаты берутся из исходного текста; отдельно проверяется, понятны ли завязка и результат. Чат и громкость помогают оценивать реакцию. Для длинных загруженных видео сначала сравниваются кандидаты из всех частей, затем собираются самые сильные по оценке модели. Это не гарантирует художественное качество; в эфирах клипы по-прежнему создаются во время записи. Интервал ИИ — частота проверки, а не длина клипа. Порог, длительность и правило учёта реакции находятся в настройках стримера.</p>
+ <p>Выберите тип моментов: игровые события, разговор, юмор и реакции, смешанный или автоматический выбор критериев. Для видео по ссылке настройки находятся под полем ввода; для эфиров — в настройках стримера. Анализ изображения использует выбранные кадры и локальную модель с поддержкой картинок. Расширенная проверка требует больше времени; выключенный анализ оставляет отбор по речи и доступным сигналам. В карточке клипа можно посмотреть основание выбора. Визуальные предложения требуют просмотра перед использованием. Смена профиля не обучает веса модели.</p>
+ <p>Несколько кадров не показывают всё происходящее: быстрый клатч, мимика или действие между кадрами могут быть пропущены. В карточке клипа можно посмотреть причину выбора и результат проверки изображения. Автоматический отбор может ошибаться или ничего не выбрать. Проверьте границы, имена, сленг и субтитры; нужный момент можно сохранить вручную.</p>
+-<h3>4. Экспорт в CapCut</h3><p>Откройте готовый клип, проверьте границы, название и стиль. Переключатель «Добавлять субтитры» действует при следующем рендере. Для версии без субтитров выключите его и пересоберите клип. Затем нажмите «Скачать MP4» и импортируйте файл в CapCut. Вшитые субтитры в готовом MP4 отдельно не выключаются.</p>
++<h3>4. Подборка из видео</h3><p>Перед обработкой видео выберите «Не меньше клипов» и «Не больше клипов»: по умолчанию 10 и 20. Сначала программа ищет подтверждённые моменты, затем дополнительные варианты. «Черновик для отбора» — реальный участок речи для ручного просмотра, его яркость и законченный смысл не подтверждены. Под видео показано, сколько клипов готово и почему минимум мог не набраться. Запись эфиров использует прежние настройки.</p>
++<h3>5. Ручной выбор границ</h3><p>Откройте клип и вкладку «Исходник и границы». Двигайте начало и конец на шкале, вводите точное время или ставьте границу в позицию курсора. Просмотрите выбранное и нажмите «Сохранить границы и пересобрать MP4». Длина — 3–180 секунд; редактор показывает доступные пределы сохранённого исходника. Готовый MP4 изменится после пересборки.</p>
++<h3>6. Экспорт в CapCut</h3><p>Откройте готовый клип, проверьте границы, название и стиль. Переключатель «Добавлять субтитры» действует при следующем рендере. Для версии без субтитров выключите его и пересоберите клип. Затем нажмите «Скачать MP4» и импортируйте файл в CapCut. Вшитые субтитры в готовом MP4 отдельно не выключаются.</p>
+ <h3>ИИ и статистика</h3><p>Ollama запускает Gemma на вашем ПК. Для этого режима API-ключ и оплата запросов не нужны. Токены — единицы текста, которые обрабатывает модель; это счётчик нагрузки, а не сумма к оплате. Скорость зависит от CPU, GPU и памяти. Модель меняется на странице «ИИ».</p>
+ <h3>Telegram</h3><p>В настройках укажите токен бота и Chat ID, сохраните и отправьте тест. После первого успешного рендера клипа из эфира приходит название и время от начала локальной записи. Повторный рендер не повторяет уведомление. Токен вводится только локально.</p>
+ <h3>Что находится в «Дополнительно»</h3><p>Кампании — сторонние предложения брендов с условиями оплаты за публикации и просмотры. PeakCut сам не выплачивает деньги. Расписание — очередь публикаций в соцсети. Подключение аккаунтов нужно только для публикации из PeakCut; для записи, MP4 и CapCut оно не требуется. Эти функции доступны отдельно и сами по себе не включают автопубликацию.</p>
+@@ -3440,7 +3455,7 @@ function campPage(e, u) {
+         ${step(4, "Мелкий текст", "Необязательно. Ник или строка под заголовком.", `<input class="cpg-in" data-mcf="overlay_text" data-key="${k}" maxlength="60" value="${esc(e.overlay_text)}" placeholder="@brand · link in bio">`, !!e.overlay_text)}
+         ${step(5, "Автопубликация", "Необязательно. Клипы этой кампании публикуются автоматически.", cpgAuto(e), !!e.autopost?.on)}
+         <details class="cpg-adv"><summary>${ic("sliders")}Настройки клипов<span>${r.min_len}–${r.max_len} сек. · до ${r.max_clips} на видео</span></summary>
+-          <div class="cpg-nums">${num("min_len", "Минимум", "s", 5, 120)}${num("max_len", "Максимум", "s", 10, 180)}${num("max_clips", "На видео", "clips", 1, 20)}${num("live_per_hour", "За час эфира", "clips", 1, 60)}${num("min_score", "Минимальная оценка", "", 0, 100)}</div>
++          <div class="cpg-nums">${num("min_len", "Минимум", "s", 5, 120)}${num("max_len", "Максимум", "s", 10, 180)}${num("min_clips", "Не меньше клипов", "clips", 0, 20)}${num("max_clips", "Не больше клипов", "clips", 1, 20)}${num("live_per_hour", "За час эфира", "clips", 1, 60)}${num("min_score", "Минимальная оценка", "", 0, 100)}</div>
+           <label class="cpg-row cpg-focus"><span>Какие моменты искать</span><textarea class="cpg-in" data-mcr="focus" data-key="${k}" rows="2" maxlength="300" placeholder="Например: решающие игровые моменты и яркие реакции">${esc(r.focus)}</textarea></label>
+         </details>
+         <div class="cpg-bar" id="cpgbar"${S.cpg[e.key] ? "" : " hidden"}><span>Есть несохранённые изменения</span><button class="btn sm ghost" data-act="cpgundo" data-key="${k}">Отменить</button><button class="btn primary" data-act="cpgsave" data-key="${k}">${ic("check")}Сохранить изменения</button></div>
+@@ -3676,7 +3691,7 @@ function drawAdd(variant) {
+     ${c ? "" : `<div class="composer-opts" inert><div class="og">
+       ${langSeg(c?.lang || defaultSpeech())}
+       <div class="ob wide"><div class="ot">Клипы</div><div class="nsteps">
+-        ${stepper("o_max", "Количество", cr?.max_clips ?? 6, 1, 20, 1, "")}
++        ${stepper("o_minclips", "Не меньше клипов", cr?.min_clips ?? (ruLocal() ? 10 : 0), 0, 20, 1, "")}${stepper("o_max", "Не больше клипов", cr?.max_clips ?? (ruLocal() ? 20 : 6), 1, 20, 1, "")}
+         ${stepper("o_min", "Минимум", cr?.min_len ?? 15, 5, 120, 5, "s")}
+         ${stepper("o_maxlen", "Максимум", cr?.max_len ?? 60, 10, 180, 5, "s")}
+       </div></div>
+@@ -3784,7 +3799,7 @@ function hqNote() {
+ const langItems = () => [{v: "", label: "Как в оригинале", icon: "chat"}, ...Object.entries(S.status.cap_langs || {}).map(([k, l]) => ({v: k, label: l, icon: "chat"}))];
+ function jobOptions() {
+   const n = id => { const v = $(id)?.value ?? ""; return v === "" ? null : Number(v); };     // a streamer's page has no options here
+-  const o = {max_clips:n("#o_max"), min_len:n("#o_min"), max_len:n("#o_maxlen")};      // the quality follows the style
++  const o = {min_clips:n("#o_minclips"), max_clips:n("#o_max"), min_len:n("#o_min"), max_len:n("#o_maxlen")};      // the quality follows the style
+   if ($("#o_tpl")?.value) o.template = $("#o_tpl").value;
+   if ($("#o_camp")?.value) o.campaign = $("#o_camp").value;
+   if ($("#o_hook")) { o.hook_text = $("#o_hook").value.trim(); o.description_text = $("#o_desc").value.trim(); }
+@@ -3796,6 +3811,7 @@ function jobOptions() {
+   if ($("#o_caplang")?.value) o.cap_lang = $("#o_caplang").value;   // the captions' language
+   if (n("#o_from") !== null) o.range_start = n("#o_from") * 60;
+   if (n("#o_to") !== null) o.range_end = n("#o_to") * 60;
++  if (o.min_clips != null && o.max_clips != null && o.min_clips > o.max_clips) throw new Error("Минимальное количество клипов не может быть больше максимального.");
+   return o;
+ }
+ /* ---------- attachments: nothing starts until Make clips is pressed.
+@@ -4131,8 +4147,9 @@ function clipEvidence(c) {
+   const reason = typeof c.reason === "string" ? c.reason : "";
+   const evidence = typeof pick.quote === "string" ? pick.quote : typeof pick.evidence === "string" ? pick.evidence : Array.isArray(pick.evidence) ? pick.evidence.filter(x => typeof x === "string").join(" · ") : "";
+   const frames = Array.isArray(v.evidence) ? v.evidence.filter(x => x && typeof x.observation === "string").slice(0, 6) : [];
+-  if (!reason && !evidence && !v.status && !pick.profile) return "";
+-  return `<details class="clip-evidence"><summary>Почему выбран этот момент</summary>
++  if (!reason && !evidence && !v.status && !pick.profile && !c.requires_review && c.selection_source !== "editor_draft") return "";
++  return `<details class="clip-evidence"><summary>${c.selection_source === "editor_draft" ? "Черновик для отбора: проверьте момент" : "Почему выбран этот момент"}</summary>
++    ${c.selection_source === "editor_draft" ? "<p>Фрагмент исходной речи для ручного отбора. ИИ не подтвердил его как законченный сильный момент. Просмотрите исходник и уточните границы.</p>" : ""}
+     ${pick.profile ? `<p><b>Тип:</b> ${esc(CONTENT_PROFILES[pick.profile] || "Смешанный")}</p>` : ""}
+     ${pick.setup_quote ? `<p><b>Завязка:</b> ${esc(pick.setup_quote)}</p>` : ""}
+     ${pick.verified && pick.semantic_state ? `<p><b>Проверка содержания:</b> ${esc(({finished_event:"Завершённое событие",finished_idea:"Законченная мысль или история",finished_joke:"Завершённая шутка"})[pick.semantic_state] || "Проверено по тексту")}</p>` : ""}
+@@ -4143,6 +4160,10 @@ function clipEvidence(c) {
+     ${frames.length ? `<p><b>Наблюдения по кадрам:</b> ${frames.map(x => `${Number.isFinite(x.at) ? esc(fmt(x.at)) + ": " : ""}${esc(x.observation)}`).join(" · ")}</p>` : ""}
+     <p class="sub">Оценка ИИ — ориентир для просмотра. Проверьте содержание и границы перед монтажом.</p></details>`;
+ }
++function clipCountReport(j) {
++  const r = j.clip_count; if (j.kind === "live" || !r || typeof r !== "object" || !Number(r.requested)) return "";
++  return `<div class="clip-reason" data-clip-count role="status"><b>Цель: не меньше ${Number(r.requested)} клипов · готово ${Number(r.achieved) || 0}</b>${Number(r.shortfall) > 0 ? `<p>До цели не хватает ${Number(r.shortfall)}. ${esc(r.note || "Недостаточно законченных моментов; проверьте доступные клипы.")}</p>` : r.note ? `<p>${esc(r.note)}</p>` : ""}${Number(r.drafts) > 0 ? `<p>Черновики для отбора: ${Number(r.drafts)}. Проверьте содержание и границы; их качество не подтверждено ИИ.</p>` : ""}${Number(r.supplements) > 0 ? '<p>Дополнительные кандидаты требуют просмотра. Проверьте содержание и границы перед использованием.</p>' : ""}</div>`;
++}
+ function selectionReport(j) {
+   const r = j.selection_report; if (!r || typeof r !== "object") return "";
+   const fields = [r.profile && CONTENT_PROFILES[r.profile] ? "Тип моментов: " + CONTENT_PROFILES[r.profile] : "", r.vision_status ? "Изображение: " + visionStatusLabel(r.vision_status) : ""];
+@@ -4159,7 +4180,7 @@ function clipHtml(j, c) {
+   const key = `c:${j.id}:${c.id}`, busyClip = c.status === "queued" || c.status === "rendering";
+   return `<article class="clip ${sel().has(key) ? "picked" : ""}">
+     <button class="shot" data-act="openclip" ${a} aria-label="Открыть клип: ${esc(c.title || c.hook)}">${body}
+-      <span class="badge l ${scoreCls(c.score)}" title="${c.score ? "Оценка ИИ" : "Создан вручную"}">${c.score ? `Оценка ${c.score}` : "Вручную"}</span><span class="badge r">${fmt(c.end - c.start)}</span>${clipDots(c)}</button>
++      <span class="badge l ${scoreCls(c.score)}" title="${c.selection_source === "editor_draft" ? "Черновик для ручного отбора" : c.score ? "Оценка ИИ" : "Создан вручную"}">${c.selection_source === "editor_draft" ? "Черновик для отбора" : c.score ? `Оценка ${c.score}` : "Вручную"}</span><span class="badge r">${fmt(c.end - c.start)}</span>${clipDots(c)}</button>
+     <div class="clip-body">
+       <div class="ttl2" title="${esc(c.title || c.hook || "")}">${esc(c.title || c.hook || "Клип без названия")}</div>
+       ${c.reason ? `<p class="clip-reason">${esc(c.reason)}</p>` : ""}
+@@ -4314,7 +4335,7 @@ function jobHtml(j) {
+       ? `<div class="noclips"><span class="nc-ic">${ic("scissors")}</span><div><b>Подходящие моменты не найдены</b><span>ИИ не нашёл моментов с достаточной оценкой. Нажмите «Создать всё равно», чтобы повторно выбрать лучшие из доступных моментов.</span></div>
+           <button class="btn primary" data-act="clipanyway" data-j="${esc(j.id)}">${ic("scissors")}Создать всё равно</button></div>`
+       : j.status === "done" && !j.clips.length ? `<p class="sub">${esc(ruStage(j.stage))}</p>` : ""}
+-    ${selectionReport(j)}
++    ${clipCountReport(j)}${selectionReport(j)}
+     ${j.error && isYtRefused(j) ? getVid(j) : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Сообщить об ошибке</button></div>` : ""}${j.ai?.note ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}`;
+ }
+ /* ---- selecting several videos and clips: delete or download them together */
+@@ -4440,7 +4461,7 @@ function drawCreatorForm() {
+         <label class="f">Игра<input data-k="game" value="${esc(c.game || "")}" placeholder="Определять по названию эфира"><small class="sub" style="font-weight:400">Если поле пустое, игра определяется по названию эфира. Укажите её вручную, если в названии её нет.</small></label>
+         <label class="f">Минимальная длина клипа, секунд<input data-k="min_len" type="number" value="${c.min_len}"></label>
+         <label class="f">Максимальная длина клипа, секунд<input data-k="max_len" type="number" value="${c.max_len}"></label>
+-        <label class="f">Клипов из одного видео<input data-k="max_clips" type="number" value="${c.max_clips}"></label>
++        <label class="f">Не меньше клипов из видео<input data-k="min_clips" type="number" min="0" max="20" value="${c.min_clips ?? (ruLocal() ? 10 : 0)}"></label><label class="f">Не больше клипов из видео<input data-k="max_clips" type="number" min="1" max="20" value="${c.max_clips ?? (ruLocal() ? 20 : 6)}"></label>
+         <label class="f span">Заголовок на каждом клипе<input data-k="hook_text" maxlength="60" value="${esc(c.hook_text || "")}" placeholder="Если пусто, ИИ напишет свой вариант для каждого клипа"><small class="sub" style="font-weight:400">Текст поверх видео. Если заполнить поле, он будет одинаковым на всех клипах этого стримера.</small></label>
+         <label class="f span">Описание для всех клипов<textarea data-k="description_text" rows="3" maxlength="2000" placeholder="Если пусто, ИИ напишет свой вариант для каждого клипа">${esc(c.description_text || "")}</textarea><small class="sub" style="font-weight:400">Если заполнить поле, это описание будет использоваться для всех клипов стримера. ИИ не добавит к нему хештеги.</small></label>
+         <label class="f">Хранить последние минуты эфира<input data-k="buffer_min" type="number" value="${c.buffer_min}"></label></div></div>
+@@ -4487,7 +4508,7 @@ function drawCampBar() {
+     <button type="button" class="chip chip-ic cb-opt" data-act="cbopts" aria-expanded="${!!S.cbOpen}" title="Настройки клипов" aria-label="Настройки клипов">${ic("sliders")}</button></div>
+     <div class="cb-panel"${S.cbOpen ? "" : " hidden"}><div class="og">
+       <div class="ob wide"><div class="ot">Клипы${cur ? ` · для ${esc(cur.name)}` : ""}</div><div class="nsteps">
+-        ${stepper("cb_max", "Количество", r.max_clips, 1, 20, 1, "")}${stepper("cb_min", "Минимум", r.min_len, 5, 120, 5, "s")}${stepper("cb_maxlen", "Максимум", r.max_len, 10, 180, 5, "s")}</div></div>
++        ${stepper("cb_minclips", "Не меньше клипов", r.min_clips ?? (ruLocal() ? 10 : 0), 0, 20, 1, "")}${stepper("cb_max", "Не больше клипов", r.max_clips, 1, 20, 1, "")}${stepper("cb_min", "Минимум", r.min_len, 5, 120, 5, "s")}${stepper("cb_maxlen", "Максимум", r.max_len, 10, 180, 5, "s")}</div></div>
+       <div class="ob cb-save"><p class="help">${cur ? `Настройки клипов сохраняются в кампании ${esc(cur.name)} и действуют везде, где она используется.` : `Для всех новых клипов ${esc(c.name)}: из записей, ссылок и локальных файлов.`}</p>
+         <button type="button" class="btn primary" data-act="cbsave">${ic("check")}Сохранить</button></div>
+     </div></div>`);
+@@ -4512,7 +4533,7 @@ const CAMP_POS = {tl:"Слева сверху", tc:"Сверху по центр
+ const LOGO_BOX = {s:[220, 70], m:[320, 100], l:[420, 130]};     // the most room a logo gets on a 1080x1920 clip, as the renderer
+ const campLogoUrl = (c, e) => `/api/my-campaigns/${e.key}/logo?v=${S.logoV || 0}`;
+ const isMovie = f => /\.(mp4|mov|webm)$/i.test(f || "");
+-const campRules = (c, e) => ({min_len: c.min_len, max_len: c.max_len, max_clips: c.max_clips, live_per_hour: c.live_per_hour, min_score: c.min_score, style: c.style, layout: c.layout, focus: "", ...(e?.rules || {})});
++const campRules = (c, e) => ({min_len: c.min_len, max_len: c.max_len, min_clips: c.min_clips ?? (ruLocal() ? 10 : 0), max_clips: c.max_clips ?? (ruLocal() ? 20 : 6), live_per_hour: c.live_per_hour, min_score: c.min_score, style: c.style, layout: c.layout, focus: "", ...(e?.rules || {})});
+ // Where the renderer puts things on a 1080x1920 clip, for a 16:9 stream: the video, the heading and the captions.
+ function campGeo(layout) {
+   if (layout === "zoom") return {top: 460, h: 1000, hook: 270, cap: 1640};
+@@ -4590,7 +4611,7 @@ function campRow(c, e, open) {
+           <div class="cmp-two" style="margin-top:12px"><label class="f">Хештеги публикаций<input data-ck="${k}" data-f="hashtags" value="${esc(e.hashtags.map(t => "#" + t).join(" "))}" placeholder="#TheWeeknd #ad"></label>
+             <div><span class="cmp-k">Цвет на странице клипов</span><span class="cmp-colors" role="group" aria-label="Цвет">${[0, 1, 2, 3, 4, 5].map(n => `<button class="cc${n}${n === e.color ? " on" : ""}" data-act="campcolor" data-key="${k}" data-n="${n}" title="Цвет ${n + 1}" aria-label="Цвет ${n + 1}"></button>`).join("")}</span></div></div></section>
+         <details class="cmp-sec cmp-fold" id="rules-${k}"><summary><h4>${ic("sliders")}Правила клипов</h4><span>Длительность и количество</span></summary>
+-          <div class="cmp-rules">${num("min_len", "Минимум", "s", 5, 120)}${num("max_len", "Максимум", "s", 10, 180)}${num("max_clips", "На видео", "clips", 1, 20)}${num("live_per_hour", "За час эфира", "clips", 1, 60)}${num("min_score", "Минимальная оценка", "/100", 0, 100)}</div>
++          <div class="cmp-rules">${num("min_len", "Минимум", "s", 5, 120)}${num("max_len", "Максимум", "s", 10, 180)}${num("min_clips", "Не меньше клипов", "clips", 0, 20)}${num("max_clips", "Не больше клипов", "clips", 1, 20)}${num("live_per_hour", "За час эфира", "clips", 1, 60)}${num("min_score", "Минимальная оценка", "/100", 0, 100)}</div>
+           <label class="f" style="margin-top:14px">Какие моменты искать<textarea class="cmp-focus" data-ck="${k}" data-r="focus" maxlength="300" rows="2" placeholder="Например: решающие игровые моменты, яркие реакции и смешные диалоги.">${esc(r.focus)}</textarea></label></details>
+       </div></div>
+       <div class="cmp-foot">${e.url ? `<a class="btn sm ghost" href="${esc(e.url)}" target="_blank" rel="noopener">Open ${ic("upright")}</a>` : ""}
+@@ -4615,7 +4636,7 @@ function campRedraw(c, key) {      // after one campaign changed: its row, witho
+ }
+ function syncAddOpts(c) {          // the composer's options follow the campaign in use
+   const e = camps(c).find(x => x.key === c.campaign_use), r = campRules(c, e);
+-  [["#o_max", r.max_clips], ["#o_min", r.min_len], ["#o_maxlen", r.max_len]].forEach(([s, v]) => { const i = $(s); if (i) i.value = v; });
++  [["#o_minclips", r.min_clips ?? (ruLocal() ? 10 : 0)], ["#o_max", r.max_clips], ["#o_min", r.min_len], ["#o_maxlen", r.max_len]].forEach(([s, v]) => { const i = $(s); if (i) i.value = v; });
+ }
+ async function campSave(c, key, body) {
+   const out = await send(`/api/my-campaigns/${key}`, body, "PUT");
+@@ -5970,7 +5991,8 @@ async function tplAct(a, d) {
+   if (a === "cbopts") { S.cbOpen = !S.cbOpen; b.setAttribute("aria-expanded", String(S.cbOpen)); return slide($("#campbar .cb-panel"), S.cbOpen); }
+   if (a === "cbsave") {            // the streamer's clip settings: on its campaign when one is in use, else on the streamer
+     const c = creator(), cur = (S.mc.list || []).find(e => e.key === c?.campaign_use); if (!c) return;
+-    const num = id => Number($("#" + id).value), rules = {max_clips: num("cb_max"), min_len: num("cb_min"), max_len: num("cb_maxlen")};
++    const num = id => Number($("#" + id).value), rules = {min_clips: num("cb_minclips"), max_clips: num("cb_max"), min_len: num("cb_min"), max_len: num("cb_maxlen")};
++    if (rules.min_clips > rules.max_clips) return toast("Минимальное количество клипов не может быть больше максимального.", "bad");
+     if (rules.min_len >= rules.max_len) return toast("Минимальная длительность должна быть меньше максимальной.", "bad");
+     if (cur) { const out = await send(`/api/my-campaigns/${cur.key}`, {rules}, "PUT"); if (out.campaigns) S.mc.list = out.campaigns; }
+     if (!cur) Object.assign(c, await send(`/api/creators/${encodeURIComponent(c.id)}`, rules, "PUT"));
+@@ -6165,7 +6187,7 @@ async function drawSettings() {
+ async function saveSettings() { const d = {}; $$("#sform [data-s]").forEach(i => d[i.dataset.s] = i.value); await send("/api/settings", d, "PUT"); }
+ 
+ /* ============================================================ clip editor */
+-function openClip(jid, cid) { D.jid = jid; D.cid = cid; D.sig = ""; drawClipDlg(true); $("#clipdlg").showModal(); }
++function openClip(jid, cid) { cdEditorClose(); D.draft = null; D.jid = jid; D.cid = cid; D.sig = ""; drawClipDlg(true); $("#clipdlg").showModal(); }
+ function drawClipDlg(full) {
+   const j = jobOf(D.jid), c = j?.clips.find(x => x.id === D.cid), dlg = $("#clipdlg");
+   if (!c) { if (dlg.open) dlg.close(); return; }
+@@ -6181,7 +6203,7 @@ function drawClipDlg(full) {
+     // The clip editor. Left: the clip, and a live preview drawn in the browser while you change the big text, captions,
+     // layout or trim (nothing is made on the server until you press Update video). Right: posting and the post text,
+     // which save by themselves as you type.
+-    D.draft = {...(c.draft || {})}; D.when = "now"; D.view = Object.keys(D.draft).length ? "preview" : "video";
++    if (!D.draft || D.draftKey !== `${j.id}/${c.id}`) D.draft = {...(c.draft || {})}; D.draftKey = `${j.id}/${c.id}`; D.when = "now"; D.view = Object.keys(D.draft).length ? "preview" : "video";
+     const cr = S.creators.find(x => x.id === j.creator), cp = campOf(j), accs = S.accounts || [];
+     const done = Object.values(c.posts || {}).filter(p => ["posted", "scheduled", "posting"].includes(p.status));
+     const gone = a => done.some(p => p.account ? p.account === a.id : p.account_name === a.name && p.platform === a.platform);
+@@ -6190,12 +6212,13 @@ function drawClipDlg(full) {
+     S.schAdd = {t: day0.getTime(), h: soon.getHours(), m: soon.getMinutes(), j: j.id, c: c.id, f: {}};
+     D.cal = schMonth();
+     dlg.innerHTML = `<div class="ce2 ce3">
+-      <div class="ce2-l"><div class="ce2-box"><div id="stage" class="ce2-vid">${stage}</div></div></div>
++      <div class="ce2-l"><div class="cd-source-tabs"><button type="button" class="btn sm" data-act="cdsource" data-k="export" aria-pressed="true">Готовый MP4</button><button type="button" class="btn sm" data-act="cdsource" data-k="source" aria-pressed="false">Исходник и границы</button></div><div class="ce2-box"><div id="stage" class="ce2-vid">${stage}</div><div id="cdsource" hidden></div></div></div>
+       <div class="ce2-r">
+         <div class="ce3-head"><div><b title="${esc(c.title || c.hook || "")}">${esc(c.title || c.hook || "Клип без названия")}</b>
+           <span>${fmt(c.end - c.start)}${cr ? ` · ${esc(cr.name)}` : ""}${c.score ? ` · Оценка ${c.score}` : ""}</span>
+           ${cp && !personalMode() ? `<span class="ce3-camp cc${cp.color}"><i></i>${esc(cp.name)}</span>` : ""}</div>
+           <button class="btn icon ghost sm" data-act="closedlg" aria-label="Закрыть">${ic("x")}</button></div>
++        ${c.selection_source === "editor_draft" ? '<p class="clip-reason"><b>Черновик для отбора</b> · Содержание и границы требуют проверки.</p>' : ""}<div id="cdeditor"></div>
+         ${clipEvidence(c)}
+         <div class="ce3-f"><label>Название <small id="cdsaved"></small><button type="button" class="btn sm ghost ce3-ai" data-act="writetext">${ic("bolt")}Переписать с помощью ИИ</button></label><input data-tx="title" maxlength="100" value="${esc(c.title)}" placeholder="Название клипа"></div>
+         <div class="ce3-f"><label>Описание</label><textarea data-tx="description" rows="3" maxlength="2000" placeholder="Описание клипа">${esc(c.description)}</textarea></div>
+@@ -6215,11 +6238,173 @@ function drawClipDlg(full) {
+         </div><div class="ce-foot">${c.status === "done" ? `<a class="btn sm ${personalMode()?"primary":"ghost"}" href="${m}${esc(c.file)}?download=1&v=${encodeURIComponent(c.version || 0)}">${ic("down")}Скачать MP4</a>` : ""}<span class="grow"></span>
+           <button class="btn sm ghost" data-act="delclip" data-j="${j.id}" data-c="${esc(c.id)}">${ic("trash")}Удалить</button></div>
+       </div></div>`;
+-    cdCal(); schTp(); cdLabel(); vpWire();
+-  } else if (D.sig !== sig) { $("#stage").innerHTML = stage; vpWire(); }
++    cdCal(); schTp(); cdLabel(); vpWire(); cdEditorInit(j, c);
++  } else if (D.sig !== sig) { $("#stage").innerHTML = stage; vpWire(); if (D.editor?.mode === "source") $("#stage video")?.pause(); }
+   D.sig = sig;
+   put($("#dposts"), c.status === "done" && !personalMode() ? clipWhere(c, true) : "");
+ }
++// Boundary edits are source timestamps, independent of the exported clip player.
++function cdTime(n) { const ms = Math.max(0, Math.round(Number(n || 0) * 1000)), m = Math.floor(ms / 60000); return `${m}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}.${String(ms % 1000).padStart(3, "0")}`; }
++function cdParse(v) { const a = String(v).trim().replace(",", ".").split(":"); if (!a.length || a.length > 3 || a.some(x => !/^\d+(?:\.\d+)?$/.test(x))) return NaN; return a.reduce((n, x) => n * 60 + Number(x), 0); }
++function cdEditorClose() {
++  for (const kind of ["text", "draft"]) { const save = D.pendingSave?.[kind]; if (save) { clearTimeout(D["t" + kind]); send(`/api/jobs/${save.jid}/clips/${save.cid}`, save.body, "PATCH").catch(() => {}); delete D.pendingSave[kind]; } }
++  const x = D.editor; if (!x) return;
++  x.closed = true; clearTimeout(x.timer); cancelAnimationFrame(x.frame); x.abort?.abort();
++  $("#cdsource video")?.pause(); $("#stage video")?.pause();
++  if (x.persist) { clearTimeout(x.persist); send(`/api/jobs/${x.jid}/clips/${x.cid}`, {draft: {...D.draft}}, "PATCH").catch(() => {}); }
++  D.editor = null;
++}
++function cdEditorInit(j, c) {
++  const key = `${j.id}/${c.id}`;
++  if (D.editor?.key === key) { cdEditorDraw(); cdEditorMedia(); return; }
++  cdEditorClose();
++  const x = D.editor = {key, jid:j.id, cid:c.id, mode:"export", loading:true, playhead:Number(c.start), seq:0, abort:new AbortController()};
++  cdEditorDraw();
++  api(`/api/jobs/${j.id}/clips/${c.id}/editor`, {signal:x.abort.signal}).then(info => {
++    if (D.editor !== x || x.closed) return;
++    x.loading = false;
++    const lo = Number(info.available_start), hi = Number(info.available_end);
++    if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) throw new Error("Исходник недоступен для изменения границ.");
++    x.info = info;
++    x.start = Math.max(lo, Math.min(hi - .001, Number(D.draft.start ?? info.start ?? c.start)));
++    x.end = Math.min(hi, Math.max(x.start + .001, Number(D.draft.end ?? info.end ?? c.end)));
++    x.playhead = x.start;
++    if (x.start !== Number(D.draft.start ?? c.start)) D.draft.start = x.start;
++    if (x.end !== Number(D.draft.end ?? c.end)) D.draft.end = x.end;
++    cdEditorDraw();
++    if (info.preview_url) { x.media = info; cdEditorMedia(); cdEditorPaint(); }
++    else cdEditorLoad(Number(info.suggested_start ?? info.preview_start ?? x.start), Number(info.suggested_end ?? info.preview_end ?? x.end));
++  }).catch(e => { if (D.editor !== x || x.closed || e.name === "AbortError") return; x.loading = false; x.error = e.message; cdEditorDraw(); });
++}
++function cdEditorDraw() {
++  const x = D.editor, box = $("#cdeditor"); if (!x || !box) return;
++  if (!x.info) { box.innerHTML = `<section class="cd-editor"><h3>Границы клипа</h3><p role="status">${esc(x.error || "Проверяем доступный исходник…")}</p>${x.error ? '<button class="btn sm" type="button" data-act="cdeditorretry">Повторить</button>' : ""}</section>`; return; }
++  const field = (k, label) => `<div class="cd-bound"><label for="cd_${k}">${label}</label><input id="cd_${k}" data-cd-bound="${k}" inputmode="decimal" value="${cdTime(x[k])}" aria-describedby="cdformat"><div class="row"><button type="button" class="btn sm" data-act="cdbound" data-k="${k}" data-d="-.1" aria-label="${label}: раньше на 0,1 секунды">−0,1 с</button><button type="button" class="btn sm" data-act="cdbound" data-k="${k}" data-d=".1" aria-label="${label}: позже на 0,1 секунды">+0,1 с</button></div><button type="button" class="btn sm ghost" data-act="cdathead" data-k="${k}">${label} в позиции курсора</button></div>`;
++  box.innerHTML = `<section class="cd-editor" aria-label="Редактор границ клипа"><h3>Границы клипа</h3><p id="cdavailable">Доступный исходник: ${cdTime(x.info.available_start)} — ${cdTime(x.info.available_end)}. ${esc(x.info.note || (x.info.can_extend ? "Можно добавить начало и окончание из исходника." : "Расширение ограничено сохранённым фрагментом; более ранних и поздних кадров нет."))}</p>
++    <div id="cdtrack" class="cd-track" aria-label="Шкала исходника: нажмите для перемотки"><div class="cd-selection"></div><div class="cd-head"></div><button type="button" class="cd-handle" data-cd-handle="start" role="slider" aria-label="Начало клипа" aria-orientation="horizontal">Ⅰ</button><button type="button" class="cd-handle" data-cd-handle="end" role="slider" aria-label="Конец клипа" aria-orientation="horizontal">Ⅱ</button></div><div class="cd-axis"><span id="cdaxisstart"></span><span id="cdaxisend"></span></div>
++    <label class="sub" for="cdscrub">Курсор: <b id="cdheadtime"></b></label><input id="cdscrub" class="cd-scrub" type="range" step="0.01" aria-label="Позиция в исходнике">
++    <div class="cd-bounds">${field("start", "Начало")}${field("end", "Конец")}</div><p id="cdformat">Время в исходнике: мин:сек.мс или секунды. Длина: <b id="cdduration"></b></p>
++    <div class="row"><button type="button" class="btn sm" data-act="cdplayrange">Просмотреть выбранное</button><button type="button" class="btn sm ghost" data-act="cdresetbounds">Вернуть сохранённые границы</button></div><div class="row"><button type="button" class="btn sm ghost" data-act="cdcontext">Загрузить контекст ±15 с</button><button type="button" class="btn sm ghost" data-act="cdselectioncontext">Загрузить выбранный диапазон</button></div>
++    <p id="cdloadstatus" role="status"></p><p id="cdbounderror" class="cd-error" role="alert"></p><div class="cd-words" aria-label="Речь в исходнике">${(x.info.words || []).slice(0,1000).map(w => `<button type="button" data-act="cdword" data-s="${Number(w.s)}" data-e="${Number(w.e)}">${esc(w.w)}</button>`).join(" ")}</div><p id="cddirtystate"></p><button type="button" class="btn sm primary" data-act="cdsavebounds">Сохранить границы и пересобрать MP4</button></section>`;
++  x.wordRange = null;
++  const track = $("#cdtrack");
++  track.addEventListener("pointerdown", e => {
++    if (!x.media || x.loading) return;
++    const handle = e.target.closest("[data-cd-handle]"), k = handle?.dataset.cdHandle;
++    if (!k) { cdEditorSeek(cdEditorTrackTime(e.clientX)); return; }
++    e.preventDefault(); handle.setPointerCapture(e.pointerId); cdEditorMode("source");
++    const move = ev => cdEditorSet(k, cdEditorTrackTime(ev.clientX), false);
++    const up = () => { handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); handle.removeEventListener("pointercancel", up); cdEditorPersist(); };
++    handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", up); handle.addEventListener("pointercancel", up);
++  });
++  box.querySelectorAll("[data-cd-handle]").forEach(el => el.addEventListener("keydown", e => {
++    if (!["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp", "Home", "End"].includes(e.key) || !x.media) return;
++    e.preventDefault(); const k = el.dataset.cdHandle, d = e.shiftKey ? 1 : .1;
++    cdEditorSet(k, e.key === "Home" ? x.info.available_start : e.key === "End" ? x.info.available_end : x[k] + (["ArrowLeft", "ArrowDown"].includes(e.key) ? -d : d));
++  }));
++  box.querySelectorAll("[data-cd-bound]").forEach(el => el.addEventListener("change", () => {
++    const value = cdParse(el.value); if (!Number.isFinite(value)) { el.setAttribute("aria-invalid", "true"); $("#cdbounderror").textContent = "Введите время как 1:23.450 или 83.450."; return; }
++    el.removeAttribute("aria-invalid"); cdEditorSet(el.dataset.cdBound, value);
++  }));
++  $("#cdscrub").addEventListener("input", e => cdEditorSeek(Number(e.target.value)));
++  cdEditorPaint(); cdEditorMode(x.mode);
++}
++function cdEditorTrackTime(clientX) { const x = D.editor, r = $("#cdtrack").getBoundingClientRect(); return x.media.preview_start + Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * (x.media.preview_end - x.media.preview_start); }
++function cdEditorPaint() {
++  const x = D.editor; if (!x?.info || !$("#cdtrack")) return;
++  const m = x.media, lo = Number(m?.preview_start ?? x.info.preview_start ?? x.start), hi = Number(m?.preview_end ?? x.info.preview_end ?? x.end), span = Math.max(.001, hi - lo), pos = t => Math.max(0, Math.min(100, (t - lo) / span * 100));
++  const selection = $(".cd-selection", $("#cdtrack")); selection.style.left = `${pos(x.start)}%`; selection.style.width = `${pos(x.end) - pos(x.start)}%`;
++  $(".cd-head", $("#cdtrack")).style.left = `${pos(x.playhead)}%`;
++  for (const k of ["start", "end"]) { const el = $(`[data-cd-handle=${k}]`); el.style.left = `${pos(x[k])}%`; el.disabled = !m || x.loading || x.saving; el.setAttribute("aria-valuemin", x.info.available_start); el.setAttribute("aria-valuemax", x.info.available_end); el.setAttribute("aria-valuenow", x[k]); el.setAttribute("aria-valuetext", cdTime(x[k])); const field = $("#cd_" + k); field.disabled = !!x.saving; if (document.activeElement !== field) field.value = cdTime(x[k]); }
++  $("#cdaxisstart").textContent = cdTime(lo); $("#cdaxisend").textContent = cdTime(hi); $("#cdheadtime").textContent = cdTime(x.playhead); $("#cdduration").textContent = `${(x.end - x.start).toFixed(3)} с`;
++  const scrub = $("#cdscrub"); scrub.min = lo; scrub.max = hi; scrub.value = x.playhead; scrub.disabled = !m || x.loading;
++  const outside = m && (x.start < lo - .01 || x.end > hi + .01);
++  const loadText = x.loading ? "Готовим исходник для просмотра…" : x.error || (outside ? "Часть выбранного диапазона вне предпросмотра. Загрузите выбранный диапазон, чтобы проверить его целиком." : "Шкала показывает загруженный фрагмент исходника. Стрелки на границах: 0,1 с; Shift: 1 с.");
++  if ($("#cdloadstatus").textContent !== loadText) $("#cdloadstatus").textContent = loadText;
++  const dirty = Math.abs(x.start - Number(x.info.start)) > .0005 || Math.abs(x.end - Number(x.info.end)) > .0005;
++  $("#cddirtystate").textContent = dirty ? "Границы изменены. Готовый MP4 обновится после пересборки." : "Границы совпадают с сохранённым MP4.";
++  const invalid = x.end - x.start < 3 - 1e-6 || x.end - x.start > 180 + 1e-6;
++  $("[data-act=cdsavebounds]").disabled = x.saving || invalid; $("[data-act=cdplayrange]").disabled = !m || x.loading;
++  const errorText = x.boundError || (invalid ? "Длина клипа должна быть от 3 до 180 секунд." : "");
++  if ($("#cdbounderror").textContent !== errorText) $("#cdbounderror").textContent = errorText;
++  $$("[data-act=cdbound],[data-act=cdathead],[data-act=cdresetbounds]").forEach(b => b.disabled = !!x.saving);
++  $$("[data-act=cdcontext],[data-act=cdselectioncontext]").forEach(b => b.disabled = !!x.loading);
++  const wordRange = `${x.start}/${x.end}`; if (x.wordRange !== wordRange) { x.wordRange = wordRange; $$(".cd-words button").forEach(b => b.classList.toggle("on", Number(b.dataset.e) > x.start && Number(b.dataset.s) < x.end)); }
++}
++function cdEditorSet(k, value, persist = true) {
++  const x = D.editor; if (!x?.info || x.saving || !Number.isFinite(Number(value))) return;
++  const lo = Number(x.info.available_start), hi = Number(x.info.available_end), v = Number(value), rounded = Math.round(v * 1000) / 1000;
++  const bounded = Math.max(lo, Math.min(hi, k === "start" ? Math.min(x.end - .001, rounded) : Math.max(x.start + .001, rounded)));
++  x.boundError = bounded !== rounded ? "Граница ограничена доступным исходником и второй границей." : ""; x[k] = bounded;
++  D.draft[k] = bounded; x.playRange = false; cdEditorMode("source"); cdEditorPaint(); if (persist) cdEditorPersist();
++}
++function cdEditorPersist() {
++  const x = D.editor; if (!x) return; clearTimeout(x.persist);
++  x.persist = setTimeout(() => { x.persist = null; if (x.closed) return; send(`/api/jobs/${x.jid}/clips/${x.cid}`, {draft: {...D.draft}}, "PATCH").catch(e => { if (D.editor === x) { x.error = "Черновик не сохранён: " + e.message; cdEditorPaint(); } }); }, 450);
++}
++function cdEditorMode(mode) {
++  const x = D.editor; if (!x) return; x.mode = mode;
++  $("#stage").hidden = mode === "source"; $("#cdsource").hidden = mode !== "source";
++  $$("[data-act=cdsource]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === mode)));
++  $(mode === "source" ? "#stage video" : "#cdsource video")?.pause();
++}
++function cdEditorMedia() {
++  const x = D.editor, box = $("#cdsource"); if (!x || !box) return;
++  if (!x.media?.preview_url) { box.innerHTML = '<span class="making">Исходник готовится для просмотра…</span>'; return; }
++  let video = $("video", box);
++  if (video?.getAttribute("src") === x.media.preview_url) return;
++  video?.pause(); box.innerHTML = `<video src="${esc(x.media.preview_url)}" controls playsinline preload="metadata" aria-label="Исходник для проверки границ"></video>`; video = $("video", box);
++  video.addEventListener("loadedmetadata", () => { if (D.editor !== x) return; video.currentTime = Math.max(0, Math.min(video.duration || Infinity, x.playhead - x.media.preview_start)); cdEditorPaint(); });
++  const time = () => { if (D.editor !== x || x.closed) return; x.playhead = Math.min(x.media.preview_end, x.media.preview_start + video.currentTime); if (x.playRange && x.playhead >= x.end - .025) { video.pause(); x.playRange = false; video.currentTime = Math.max(0, x.end - x.media.preview_start); x.playhead = x.end; } cdEditorPaint(); };
++  video.addEventListener("timeupdate", time); video.addEventListener("seeked", time);
++  video.addEventListener("play", () => { const frame = () => { if (D.editor !== x || x.closed || video.paused) return; time(); x.frame = requestAnimationFrame(frame); }; cancelAnimationFrame(x.frame); x.frame = requestAnimationFrame(frame); });
++  video.addEventListener("error", () => { if (D.editor === x) { x.error = "Не удалось воспроизвести исходник. Повторите загрузку контекста."; cdEditorPaint(); } });
++}
++async function cdEditorLoad(start, end) {
++  const x = D.editor; if (!x?.info) return;
++  const lo = Number(x.info.available_start), hi = Number(x.info.available_end); start = Math.max(lo, Number(start)); end = Math.min(hi, Number(end));
++  if (end - start < 3 - 1e-6 || end - start > 180 + 1e-6) { x.error = "Для предпросмотра укажите длину клипа от 3 до 180 секунд."; cdEditorPaint(); return; }
++  const seq = ++x.seq; x.loading = true; x.error = ""; $("#cdsource video")?.pause(); cdEditorPaint();
++  try {
++    const media = await api(`/api/jobs/${x.jid}/clips/${x.cid}/editor/preview`, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({start,end}), signal:x.abort.signal});
++    if (D.editor !== x || x.closed || seq !== x.seq) return;
++    if (!media.preview_url) throw new Error("Сервер не вернул видео исходника. Повторите загрузку.");
++    x.media = {...media, preview_start:Number(media.preview_start), preview_end:Number(media.preview_end)}; x.playhead = Math.max(x.media.preview_start, Math.min(x.media.preview_end, x.playhead));
++    if (Array.isArray(media.words)) { x.info.words = media.words; const words = $(".cd-words"); if (words) words.innerHTML = media.words.slice(0,1000).map(w => `<button type="button" data-act="cdword" data-s="${Number(w.s)}" data-e="${Number(w.e)}">${esc(w.w)}</button>`).join(" "); x.wordRange = null; }
++    x.loading = false; cdEditorMedia(); cdEditorPaint();
++  } catch (e) { if (D.editor !== x || x.closed || seq !== x.seq || e.name === "AbortError") return; x.loading = false; x.error = e.message; cdEditorPaint(); }
++}
++function cdEditorSeek(t) { const x = D.editor; if (!x?.media || x.loading) return; x.playRange = false; x.playhead = Math.max(x.media.preview_start, Math.min(x.media.preview_end, Number(t))); cdEditorMode("source"); const v = $("#cdsource video"); if (v) v.currentTime = Math.max(0, x.playhead - x.media.preview_start); cdEditorPaint(); }
++async function cdEditorSave() {
++  const x = D.editor; if (!x?.info || x.saving) return;
++  for (const k of ["start", "end"]) { const el = $("#cd_" + k), t = cdParse(el.value); if (!Number.isFinite(t)) { el.setAttribute("aria-invalid", "true"); x.boundError = "Исправьте время начала и конца."; cdEditorPaint(); return; } cdEditorSet(k, t, false); }
++  if (x.end - x.start < 3 - 1e-6 || x.end - x.start > 180 + 1e-6) return;
++  x.saving = true; clearTimeout(x.persist); x.persist = null; cdEditorPaint();
++  const savedStart = x.start, savedEnd = x.end, savedDraft = {...D.draft};
++  const template = $("#cd_tpl")?.value, caps = $("#cd_captions")?.checked;
++  try { await send(`/api/jobs/${x.jid}/clips/${x.cid}/render`, {...savedDraft, start:savedStart, end:savedEnd, ...(template ? {template} : {}), ...(caps !== undefined ? {captions:caps} : {})});
++    if (D.editor !== x || x.closed) return; x.info.start = savedStart; x.info.end = savedEnd; for (const [k,v] of Object.entries(savedDraft)) if (D.draft[k] === v) delete D.draft[k]; const c = jobOf(x.jid)?.clips.find(c => c.id === x.cid); if (c) { c.start = savedStart; c.end = savedEnd; c.draft = {...D.draft}; } x.error = ""; toast("Границы сохранены. MP4 пересобирается.", "ok"); await tick();
++  } catch (e) { if (D.editor === x) { x.boundError = e.message; cdEditorPersist(); } }
++  finally { if (D.editor === x) { x.saving = false; cdEditorPaint(); } }
++}
++document.addEventListener("click", async e => {
++  const b = e.target.closest("[data-act]"), x = D.editor; if (!b || !x) return; const a = b.dataset.act;
++  if (a === "cdsource") return cdEditorMode(b.dataset.k);
++  if (a === "cdeditorretry") { const j = jobOf(x.jid), c = j?.clips.find(c => c.id === x.cid); cdEditorClose(); if (c) cdEditorInit(j,c); return; }
++  if (!x.info) return;
++  if (a === "cdbound") cdEditorSet(b.dataset.k, x[b.dataset.k] + Number(b.dataset.d));
++  if (a === "cdathead") cdEditorSet(b.dataset.k, x.playhead);
++  if (a === "cdword") cdEditorSeek(Number(b.dataset.s));
++  if (a === "cdcontext" && !x.loading) { cdEditorMode("source"); await cdEditorLoad(x.start, x.end); }
++  if (a === "cdselectioncontext" && !x.loading) { cdEditorMode("source"); await cdEditorLoad(x.start, x.end); }
++  if (a === "cdresetbounds" && !x.saving) { x.start = Math.max(Number(x.info.available_start), Number(x.info.start)); x.end = Math.min(Number(x.info.available_end), Number(x.info.end)); delete D.draft.start; delete D.draft.end; x.boundError = ""; x.playRange = false; cdEditorPersist(); cdEditorPaint(); }
++  if (a === "cdsavebounds") await cdEditorSave();
++  if (a === "cdplayrange") {
++    if (!x.media || x.start < x.media.preview_start - .01 || x.end > x.media.preview_end + .01) { x.error = "Сначала загрузите выбранный диапазон целиком."; cdEditorPaint(); return; }
++    cdEditorSeek(x.start); x.playRange = true; const v = $("#cdsource video"); if (v) v.play().catch(() => { if (D.editor === x) { x.error = "Нажмите воспроизведение на видео."; cdEditorPaint(); } });
++  }
++});
++
+ // The clip as it will look with the changes, drawn over its own cover frame: the video band where the layout puts it,
+ // the big text, the captions in their style, and the campaign's logo. Same geometry the server draws with.
+ function cdVal(c, k) { return D.draft[k] ?? c[k]; }
+@@ -6258,9 +6443,11 @@ function cdSync() {        // the controls and the draft bar follow the draft
+ }
+ function cdSave(kind) {    // saved a moment after the last change: the post text, or the draft of the look
+   clearTimeout(D["t" + kind]);
++  const jid = D.jid, cid = D.cid, body = kind === "text" ? Object.fromEntries($$("#clipdlg [data-tx]").map(i => [i.dataset.tx, i.value])) : {draft: {...D.draft}};
++  D.pendingSave ||= {}; D.pendingSave[kind] = {jid, cid, body};
+   D["t" + kind] = setTimeout(async () => {
+-    const body = kind === "text" ? Object.fromEntries($$("#clipdlg [data-tx]").map(i => [i.dataset.tx, i.value])) : {draft: D.draft};
+-    try { await send(`/api/jobs/${D.jid}/clips/${D.cid}`, body, "PATCH"); const sv = $("#cdsaved"); if (sv && kind === "text") { sv.textContent = "Сохранено"; setTimeout(() => sv.textContent = "", 1500); } }
++    delete D.pendingSave[kind];
++    try { await send(`/api/jobs/${jid}/clips/${cid}`, body, "PATCH"); if (D.jid !== jid || D.cid !== cid) return; const sv = $("#cdsaved"); if (sv && kind === "text") { sv.textContent = "Сохранено"; setTimeout(() => sv.textContent = "", 1500); } }
+     catch (e) { toast(e.message, "bad"); }
+   }, 600);
+ }
+@@ -6314,7 +6501,7 @@ function postText() {   // the post text as it is in the clip editor right now
+   const v = k => $(`#clipdlg [data-tx="${k}"]`)?.value || "";
+   return {title: v("title"), description: v("description"), hashtags: v("hashtags").split(/\s+/).map(h => h.replace(/^#+/, "")).filter(Boolean)};
+ }
+-$("#clipdlg").addEventListener("close", () => { $("#clipdlg").innerHTML = ""; D.jid = null; });
++$("#clipdlg").addEventListener("close", () => { cdEditorClose(); clearTimeout(D.ttext); clearTimeout(D.tdraft); $("#clipdlg").innerHTML = ""; D.jid = null; D.draft = null; });
+ $("#clipdlg").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+ 
+ /* ============================================================ render + polling */
+@@ -6789,6 +6976,7 @@ document.addEventListener("click", async e => {
+     if (a === "tour") return startTour();
+     if (a === "whatsnew") return go("updates");
+     if (a.startsWith("tpl") || a === "gotpls" || a === "cbopts" || a === "cbsave") return tplAct(a, d);
++    if (a === "cdremake" && D.editor?.info) return cdEditorSave();
+     if (a === "cdremake") {
+       const v = $("#cd_tpl")?.value, caps = $("#cd_captions")?.checked;
+       const body = {...(v ? {template: v} : {}), ...(caps !== undefined ? {captions: caps} : {})};

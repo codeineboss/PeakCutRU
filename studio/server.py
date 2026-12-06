@@ -1264,7 +1264,8 @@ def rerender(jid: str, cid: str, body: dict = Body(...)):
         raise HTTPException(404, "No such clip")
     if job["status"] in ("queued", "running") or clip.get("status") in ("queued", "rendering"):
         raise HTTPException(409, "This clip is still being made. Try again when it has finished.")
-    _throttle("render:" + ctx.uid(), 20, 600, "That's a lot of re-makes in a short time. Wait a few minutes.")
+    if config.ACCOUNTS:
+        _throttle("render:" + ctx.uid(), 20, 600, "That's a lot of re-makes in a short time. Wait a few minutes.")
     try:
         jobs.request_render(jid, cid, body)
     except (ValueError, TypeError) as e:
@@ -1278,6 +1279,45 @@ def _clip_or_404(jid: str, cid: str):
     if not clip:
         raise HTTPException(404, "No such clip")
     return job, clip
+
+
+@app.get("/api/jobs/{jid}/clips/{cid}/editor")
+def clip_editor_info(jid: str, cid: str):
+    from . import clip_editor
+    job, clip = _clip_or_404(jid, cid)
+    try:
+        return clip_editor.metadata(job, clip)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except OSError:
+        raise HTTPException(400, "Сохранённое видео недоступно.")
+
+
+@app.post("/api/jobs/{jid}/clips/{cid}/editor/preview")
+def clip_editor_preview(jid: str, cid: str, body: dict = Body(...)):
+    from . import clip_editor
+    job, clip = _clip_or_404(jid, cid)
+    try:
+        return clip_editor.preview(job, clip, body.get("start"), body.get("end"))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except RuntimeError as e:
+        raise HTTPException(503, str(e))
+    except OSError:
+        raise HTTPException(503, "Не удалось подготовить предпросмотр. Проверьте ffmpeg и сохранённое видео.")
+
+
+@app.get("/api/jobs/{jid}/clips/{cid}/editor/media/{token}.mp4")
+def clip_editor_media(jid: str, cid: str, token: str):
+    from . import clip_editor
+    job, clip = _clip_or_404(jid, cid)
+    try:
+        path = clip_editor.media_path(job, clip, token)
+    except (ValueError, OSError):
+        path = None
+    if not path:
+        raise HTTPException(404, "Предпросмотр не найден")
+    return FileResponse(path, media_type="video/mp4", headers={"Cache-Control": "private, no-store"})
 
 
 @app.put("/api/jobs/{jid}/clips/{cid}/text")
@@ -1324,7 +1364,8 @@ def copy_clip(jid: str, cid: str, body: dict = Body(...)):
         raise HTTPException(404, "No such clip")
     if job["status"] in ("queued", "running") or clip.get("status") in ("queued", "rendering"):
         raise HTTPException(409, "This clip is still being made. Try again when it has finished.")
-    _throttle("render:" + ctx.uid(), 20, 600, "That's a lot of re-makes in a short time. Wait a few minutes.")
+    if config.ACCOUNTS:
+        _throttle("render:" + ctx.uid(), 20, 600, "That's a lot of re-makes in a short time. Wait a few minutes.")
     try:
         new = jobs.copy_clip(jid, cid, body)
     except (ValueError, TypeError) as e:
