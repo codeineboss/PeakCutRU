@@ -26,8 +26,11 @@ from PIL import Image, ImageDraw
 from . import ai, config, ctx, usage
 
 FRAME_COUNT = 3
+SEQUENCE_FRAME_COUNT = 8
 LEGACY_FRAME_COUNT = 6
 _PROTOCOL = "separate-frames-v2"
+_SEQUENCE_PROTOCOL = "paired-captions-v2"
+_SEQUENCE_BYTES = 4 * 1024 * 1024
 _CACHE_LIMIT = 48
 _cache = OrderedDict()
 _lock = threading.Lock()
@@ -53,7 +56,6 @@ SCHEMA = {
             "required": ["frame", "observation", "screen_text"]}}},
     "required": ["scene", "event", "complete", "uncertain", "all_irrelevant",
                  "start_frame", "end_frame", "before", "after", "reason", "evidence"]}
-
 
 def _number(value, default=0.0):
     try:
@@ -139,6 +141,17 @@ def frames(path, start, end, *, source_offset=0, timeout=30):
     Separate images avoid counting copies of a facecam as multiple people. The
     samples remain sparse; events between them can still be missed.
     """
+    return _sample_frames(path, start, end, source_offset=source_offset, timeout=timeout,
+                          count=FRAME_COUNT, long_edge=896)
+
+
+def sequence_frames(path, start, end, *, source_offset=0, timeout=30):
+    """Eight chronological 512px JPEGs labelled with the recording's clock."""
+    return _sample_frames(path, start, end, source_offset=source_offset, timeout=timeout,
+                          count=SEQUENCE_FRAME_COUNT, long_edge=512)
+
+
+def _sample_frames(path, start, end, *, source_offset, timeout, count, long_edge):
     began = time.monotonic()
     if not all(not isinstance(v, bool) and math.isfinite(float(v)) for v in (start, end, source_offset)):
         raise ValueError("frame range")
@@ -146,17 +159,36 @@ def frames(path, start, end, *, source_offset=0, timeout=30):
     if source_offset < 0 or start < source_offset or end - start < .5 or end - start > 600 or not Path(path).is_file():
         raise ValueError("frame range")
     last = max(start, end - min(.1, (end - start) / 20))
-    times = [round(start + (last - start) * i / (FRAME_COUNT - 1), 3) for i in range(FRAME_COUNT)]
+    times = [round(start + (last - start) * i / (count - 1), 3) for i in range(count)]
     images = []
     for at in times:
         remaining = timeout - (time.monotonic() - began)
         if remaining <= 0:
             raise TimeoutError("frames")
-        image = _frame(path, max(0, at - source_offset), min(8, remaining), long_edge=896)
+        image = _frame(path, max(0, at - source_offset), min(8, remaining), long_edge=long_edge)
         out = io.BytesIO()
         image.save(out, format="JPEG", quality=85)
         images.append((out.getvalue(), "image/jpeg"))
     return images, times
+
+
+def _sequence_pixels(images):
+    """Only an abstention signal: changed pixels are never evidence of an event."""
+    if len(images) != SEQUENCE_FRAME_COUNT or sum(len(raw) for raw, _ in images) > _SEQUENCE_BYTES:
+        raise ValueError("sequence size")
+    samples = []
+    for raw, kind in images:
+        if kind != "image/jpeg":
+            raise ValueError("sequence format")
+        with Image.open(io.BytesIO(raw)) as image:
+            if max(image.size) > 512:
+                raise ValueError("sequence dimensions")
+            samples.append(image.convert("RGB").resize((64, 36)).tobytes())
+    return samples
+
+
+def _pixel_difference(a, b):
+    return sum(abs(x - y) for x, y in zip(a, b)) / max(1, len(a))
 
 
 def _prompt(times, profile, words=()):
@@ -276,7 +308,12 @@ def analyse(path, start, end, *, profile="mixed", words=(), timeout=180, source_
     if timeout < 2:
         return _result("timeout", "Время проверки кадров исчерпано.", began)
     model, address = ai.vision_model(), ai.base_url()
-    identity = (address, model)
+    sequence = bool(getattr(ai, "vision_sequence", lambda: False)())
+    protocol = _SEQUENCE_PROTOCOL if sequence else _PROTOCOL
+    selected_judges = getattr(ai, "vision_judge_models", ai.models)() if sequence else ()
+    judge_models = tuple(dict.fromkeys(m for m in selected_judges
+                                      if isinstance(m, str) and m and not ai._cloud_model(m)))[:2]
+    identity = (address, model, judge_models) if sequence else (address, model)
     with _lock:
         if _cooldown.get(identity, 0) > time.monotonic():
             return _result("unavailable", "Модель кадров временно недоступна; продолжаем по другим сигналам.", began, model=model)
@@ -284,13 +321,14 @@ def analyse(path, start, end, *, profile="mixed", words=(), timeout=180, source_
         stat = Path(path).stat()
         words = list(words)
         stamp = hashlib.sha256(json.dumps(words, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()
-        cache_key = (_PROTOCOL, ctx.uid_or_none(), str(Path(path).resolve()), stat.st_mtime_ns, stat.st_size,
+        cache_key = (protocol, ctx.uid_or_none(), str(Path(path).resolve()), stat.st_mtime_ns, stat.st_size,
                      _number(start), _number(end), _number(source_offset), profile, identity, stamp)
         with _lock:
             cached = _cache.get(cache_key)
             if cached:
                 _cache.move_to_end(cache_key)
-                return {**copy.deepcopy(cached), "cached": True, "elapsed": 0, "tokens": 0}
+                return {**copy.deepcopy(cached), "cached": True, "elapsed": 0, "tokens": 0,
+                        **({"calls": 0, "stage_elapsed": {"captions": 0, "judge": 0}} if sequence else {})}
     except (OSError, TypeError, ValueError):
         return _result("error", "Не удалось прочитать видео для проверки кадров.", began, model=model)
     if not _gate.acquire(timeout=min(1, timeout)):
@@ -298,16 +336,34 @@ def analyse(path, start, end, *, profile="mixed", words=(), timeout=180, source_
     tokens = 0
     try:
         remaining = timeout - (time.monotonic() - began)
-        images, times = frames(path, start, end, source_offset=source_offset, timeout=min(30, remaining / 2))
+        extract = sequence_frames if sequence else frames
+        images, times = extract(path, start, end, source_offset=source_offset, timeout=min(30, remaining / 2))
+        pixels = _sequence_pixels(images) if sequence else None
         remaining = timeout - (time.monotonic() - began)
         if remaining < 1:
             raise TimeoutError("budget")
-        out, sent, wrote = ai.call(model, _prompt(times, profile, words), SCHEMA,
-                                   timeout=max(0.1, remaining), temperature=0,
-                                   images=images, local_only=True)
-        tokens = sent + wrote
-        usage.record(sent, wrote, "Кадры: проверка момента")
-        result = _validate(out, times, float(start), float(end), began, model, tokens)
+        static = sequence and all(_pixel_difference(pixels[0], sample) <= 1.5 for sample in pixels[1:])
+        if static:
+            result = _result("checked", "Выбранные кадры почти одинаковы; видимое событие не подтверждено.",
+                             began, model=model, sampled_at=times, window_start=float(start), window_end=float(end),
+                             analysis_mode="sequence", frame_count=len(times), requires_review=True,
+                             boundary_quality="sampled", evidence_kind="temporal_frame_sequence", static=True)
+        elif sequence:
+            from . import vision_sequence
+            result = vision_sequence.analyse(images, times, float(start), float(end), began=began,
+                                               deadline=began + timeout, image_model=model,
+                                               judge_models=judge_models, profile=profile, pixels=pixels, address=address)
+            tokens = result.get("tokens", 0)
+            if result["status"] in ("error", "timeout"):
+                with _lock:
+                    _cooldown[identity] = time.monotonic() + 30
+        else:
+            out, sent, wrote = ai.call(model, _prompt(times, profile, words), SCHEMA,
+                                       timeout=max(0.1, remaining), temperature=0,
+                                       images=images, local_only=True)
+            tokens = sent + wrote
+            usage.record(sent, wrote, "Кадры: проверка момента")
+            result = _validate(out, times, float(start), float(end), began, model, tokens)
         if result.get("reject") and result.get("scene") == "menu" and len(words) >= 8:
             result.update(reject=False, reject_basis="", reason="Меню на экране не отменяет содержательную речь.")
         with _lock:
@@ -332,7 +388,7 @@ def analyse(path, start, end, *, profile="mixed", words=(), timeout=180, source_
         _gate.release()
 
 
-def candidate(result, min_len=20, max_len=60):
+def candidate(result, min_len=20, max_len=60, *, for_live=False):
     """Turn a sufficiently grounded visual event into a candidate, never a final pick."""
     if (result.get("status") != "checked" or result.get("event") is not True
             or result.get("complete") is not True or result.get("reject")
@@ -355,8 +411,13 @@ def candidate(result, min_len=20, max_len=60):
         return None
     # Specific gameplay claims are not used as titles before a person reviews
     # sparse, fallible image evidence. Speech-grounded titles remain separate.
-    title = "Игровой эпизод" if result.get("scene") == "gameplay" else "Момент по изображению"
-    return {"start": round(a, 2), "end": round(b, 2), "score": min(85, int(result["salience"])),
+    title = ("Игровой эпизод" if result.get("scene") == "gameplay"
+             and result.get("analysis_mode") != "sequence" else "Момент по изображению")
+    # Video proposals stay below strong speech picks. Live keeps its existing
+    # 0–100 threshold scale; its merge gives spoken picks the available slots first.
+    cap = 65 if result.get("analysis_mode") == "sequence" and not for_live else 85
+    salience = 80 if for_live and result.get("analysis_mode") == "sequence" else int(result["salience"])
+    return {"start": round(a, 2), "end": round(b, 2), "score": min(cap, salience),
             "category": "other", "title": title, "hook": title,
             "description": "Кандидат по выбранным кадрам. Проверьте содержание и границы перед монтажом.",
             "reason": "Кандидат по кадрам: " + reason, "hashtags": [], "highlight_words": [],

@@ -12,6 +12,10 @@ from . import config
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
+
+class NoAudio(RuntimeError):
+    """A real video without a sound track, available for visual-only search."""
+
 # ---------------------------------------------------------------- when YouTube refuses this server
 # YouTube sometimes refuses a server's downloads altogether ("sign in to confirm you're not a bot"). It is a
 # refusal of one way of asking from one address, not of the video. So YouTube is asked in several ways, in order:
@@ -371,21 +375,33 @@ def find_offset(full: np.ndarray, part: np.ndarray, expected: float, search=20.0
     return (a0 + int(np.argmax(corr))) / 16000
 
 
-def probe(path: Path) -> dict:
+def audio_present(path: Path) -> bool:
+    """Inspect the stream list without loading any speech model."""
+    p = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+                        "stream=codec_type", "-of", "csv=p=0", str(path)],
+                       capture_output=True, text=True, timeout=15, creationflags=NO_WINDOW)
+    if p.returncode:
+        raise RuntimeError("Не удалось прочитать дорожки видео.")
+    return bool(p.stdout.strip())
+
+
+def probe(path: Path, *, allow_silent: bool = False) -> dict:
     out = run(["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(path)])
     data = json.loads(out)
     v = next((s for s in data["streams"] if s["codec_type"] == "video"), None)
     if not v:
         raise RuntimeError("This file has no video track.")
-    if not any(s["codec_type"] == "audio" for s in data["streams"]):
-        raise RuntimeError("This file has no audio track, so there is nothing to transcribe.")
+    has_audio = any(s["codec_type"] == "audio" for s in data["streams"])
+    if not has_audio and not allow_silent:
+        raise NoAudio("This file has no audio track, so there is nothing to transcribe.")
     w, h = int(v["width"]), int(v["height"])
     if w * h > 3840 * 2160 or w < 16 or h < 16:
         raise RuntimeError("This video's resolution isn't supported (4K is the largest).")
     rot = str((v.get("side_data_list") or [{}])[0].get("rotation", "0"))
     if rot.lstrip("-") in ("90", "270"):
         w, h = h, w
-    return {"width": w, "height": h, "duration": float(data["format"]["duration"])}
+    return {"width": w, "height": h, "duration": float(data["format"]["duration"]),
+            **({"has_audio": False} if not has_audio else {})}
 
 
 def extract_audio(src: Path, wav: Path):

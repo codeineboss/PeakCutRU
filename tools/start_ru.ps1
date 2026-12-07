@@ -15,7 +15,7 @@ if ($env:PEAKCUT_MODELS) { $env:PEAKCUT_MODELS = Get-PeakCutAbsolutePath $env:PE
 Set-PeakCutDefault 'PEAKCUT_AI_MODELS' 'qwen3.5:4b,gemma3:4b'
 Set-PeakCutDefault 'PEAKCUT_PORT' '8765'
 Set-PeakCutDefault 'PEAKCUT_LIVE_AI_TIMEOUT' '180'
-Set-PeakCutDefault 'PEAKCUT_VISION_MODEL' 'qwen3.5:0.8b'
+Set-PeakCutDefault 'PEAKCUT_VISION_MODEL' 'qwen3.5:4b'
 $portNumber = 0
 if (-not [int]::TryParse($env:PEAKCUT_PORT, [ref]$portNumber) -or $portNumber -lt 1024 -or $portNumber -gt 65535 -or $portNumber -eq 11435) {
     throw 'PEAKCUT_PORT must be a free port between 1024 and 65535, other than dedicated Ollama port 11435.'

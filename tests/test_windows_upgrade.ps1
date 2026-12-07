@@ -19,7 +19,8 @@ try {
     $previous022=Join-Path $Root 'previous-v022-ru.patch';$delta022=Join-Path $Root 'upgrade-v022-ru.patch'
     $previous030=Join-Path $Root 'previous-v030-ru.patch';$delta030=Join-Path $Root 'upgrade-v030-ru.patch'
     $previous031=Join-Path $Root 'previous-v031-ru.patch';$delta031=Join-Path $Root 'upgrade-v031-ru.patch'
-    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030,$previous031);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030,$delta031)
+    $previous040=Join-Path $Root 'previous-v040-ru.patch';$delta040=Join-Path $Root 'upgrade-v040-ru.patch'
+    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030,$previous031,$previous040);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030,$delta031,$delta040)
     $fresh=Join-Path $testRoot 'fresh'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'applied') 'Fresh installation receives latest full patch'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated latest installation is idempotent'
@@ -153,6 +154,53 @@ try {
     foreach($file in $afterFiles031){if(-not $hashes031.ContainsKey($file.FullName) -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne $hashes031[$file.FullName]){$unchanged031=$false}}
     Check $unchanged031 'Refused timeline upgrade retains every checkout file byte for byte'
     Check ((Assert-PeakCutGit $git @('-C',$edited031,'ls-files','--stage')) -eq $indexEntries031) 'Refused timeline upgrade retains all original staged file contents'
+    $from040=Join-Path $testRoot 'from040'
+    Initialize-PeakCutCheckout $git $from040 $source $base $previous040 | Out-Null
+    foreach($folder in @('data/clips','data/sources','data/ollama')){New-Item -ItemType Directory (Join-Path $from040 $folder) -Force | Out-Null}
+    $saved040=@{
+        '.env'="PEAKCUT_DATA=data`nPEAKCUT_LANG=ru`nPEAKCUT_AI_MODELS=gemma3:4b`n";
+        'storage.json'='{"data":"data"}';
+        'data/ai.json'='{"models":["gemma3:4b"],"key":"private-visual-fixture"}';
+        'data/creators.json'='[{"name":"saved-streamer","lang":"ru"}]'
+    }
+    foreach($name in $saved040.Keys){[IO.File]::WriteAllText((Join-Path $from040 $name),$saved040[$name])}
+    $binary040=@{
+        'data/clips/existing.mp4'=[byte[]]@(0,255,1,128,16,32,64,0);
+        'data/sources/original.mp4'=[byte[]]@(255,0,128,127,2,3,5,8,13,21);
+        'data/app.db'=[byte[]]@(83,81,76,105,116,101,0,255,128);
+        'data/ollama/model-cache'=[byte[]]@(1,2,0,255,128,64)
+    }
+    $binaryHashes040=@{};foreach($name in $binary040.Keys){
+        [IO.File]::WriteAllBytes((Join-Path $from040 $name),$binary040[$name])
+        $binaryHashes040[$name]=(Get-FileHash (Join-Path $from040 $name)).Hash
+    }
+    $personal040=Join-Path $from040 'README.md';[IO.File]::AppendAllText($personal040,"`nMy 0.4.0 personal note`n")
+    $personalHash040=(Get-FileHash $personal040).Hash
+    Check ((Initialize-PeakCutCheckout $git $from040 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.4.0 receives visual search'
+    foreach($name in @('studio/server.py','web/index.html','tools/install_ru.ps1')) {
+        Check ((Get-FileHash (Join-Path $from040 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "Visual search upgrade installs current $name"
+    }
+    foreach($name in $saved040.Keys){Check ([IO.File]::ReadAllText((Join-Path $from040 $name)) -eq $saved040[$name]) "Saved $name survives 0.4.0 upgrade"}
+    foreach($name in $binaryHashes040.Keys){Check ((Get-FileHash (Join-Path $from040 $name)).Hash -eq $binaryHashes040[$name]) "Existing binary $name survives 0.4.0 upgrade byte for byte"}
+    Check ((Get-FileHash $personal040).Hash -eq $personalHash040) 'Unrelated personal edit survives 0.4.0 upgrade'
+    Check ((Initialize-PeakCutCheckout $git $from040 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.4.0 upgrade is idempotent'
+    $edited040=Join-Path $testRoot 'edited040'
+    Initialize-PeakCutCheckout $git $edited040 $source $base $previous040 | Out-Null
+    foreach($folder in @('data/clips','data/sources','data/ollama')){New-Item -ItemType Directory (Join-Path $edited040 $folder) -Force | Out-Null}
+    foreach($name in $saved040.Keys){[IO.File]::WriteAllText((Join-Path $edited040 $name),$saved040[$name])}
+    foreach($name in $binary040.Keys){[IO.File]::WriteAllBytes((Join-Path $edited040 $name),$binary040[$name])}
+    [IO.File]::AppendAllText((Join-Path $edited040 'tools/install_ru.ps1'),"`n# Personal installer customization`n")
+    $hashes040=@{};foreach($file in Get-ChildItem -LiteralPath $edited040 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]'){
+        $hashes040[$file.FullName]=(Get-FileHash -LiteralPath $file.FullName).Hash
+    }
+    $indexEntries040=Assert-PeakCutGit $git @('-C',$edited040,'ls-files','--stage')
+    $refused040=$false;try{Initialize-PeakCutCheckout $git $edited040 $source $base $patch $previousPatches $deltas|Out-Null}catch{$refused040=$true}
+    Check $refused040 'Edited 0.4.0 installer is refused without overwriting it'
+    $afterFiles040=@(Get-ChildItem -LiteralPath $edited040 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]')
+    $unchanged040=$afterFiles040.Count -eq $hashes040.Count
+    foreach($file in $afterFiles040){if(-not $hashes040.ContainsKey($file.FullName) -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne $hashes040[$file.FullName]){$unchanged040=$false}}
+    Check $unchanged040 'Refused visual search upgrade retains every checkout file byte for byte'
+    Check ((Assert-PeakCutGit $git @('-C',$edited040,'ls-files','--stage')) -eq $indexEntries040) 'Refused visual search upgrade retains all original staged file contents'
     $edited=Join-Path $testRoot 'edited';Initialize-PeakCutCheckout $git $edited $source $base $previous | Out-Null
     $target=Join-Path $edited 'tools/start_ru.ps1';[IO.File]::AppendAllText($target,"`n# Personal launcher edit`n")
     $hashes=@{};foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')){$hashes[$name]=(Get-FileHash (Join-Path $edited "tools/$name")).Hash}

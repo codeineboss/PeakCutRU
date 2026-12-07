@@ -27,8 +27,10 @@ $previousV030 = Join-Path $PackagePath 'previous-v030-ru.patch'
 $upgradeV030 = Join-Path $PackagePath 'upgrade-v030-ru.patch'
 $previousV031 = Join-Path $PackagePath 'previous-v031-ru.patch'
 $upgradeV031 = Join-Path $PackagePath 'upgrade-v031-ru.patch'
-$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021,$previousV022,$previousV030,$previousV031)
-$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021,$upgradeV022,$upgradeV030,$upgradeV031)
+$previousV040 = Join-Path $PackagePath 'previous-v040-ru.patch'
+$upgradeV040 = Join-Path $PackagePath 'upgrade-v040-ru.patch'
+$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021,$previousV022,$previousV030,$previousV031,$previousV040)
+$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021,$upgradeV022,$upgradeV030,$upgradeV031,$upgradeV040)
 foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256),
     @($previousV012,$manifest.previous_v012_sha256),@($upgradeV012,$manifest.upgrade_v012_sha256),
     @($previousV013,$manifest.previous_v013_sha256),@($upgradeV013,$manifest.upgrade_v013_sha256),
@@ -36,7 +38,8 @@ foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgrad
     @($previousV021,$manifest.previous_v021_sha256),@($upgradeV021,$manifest.upgrade_v021_sha256),
     @($previousV022,$manifest.previous_v022_sha256),@($upgradeV022,$manifest.upgrade_v022_sha256),
     @($previousV030,$manifest.previous_v030_sha256),@($upgradeV030,$manifest.upgrade_v030_sha256),
-    @($previousV031,$manifest.previous_v031_sha256),@($upgradeV031,$manifest.upgrade_v031_sha256))) {
+    @($previousV031,$manifest.previous_v031_sha256),@($upgradeV031,$manifest.upgrade_v031_sha256),
+    @($previousV040,$manifest.previous_v040_sha256),@($upgradeV040,$manifest.upgrade_v040_sha256))) {
     if (-not (Test-Path -LiteralPath $entry[0] -PathType Leaf) -or
         (Get-FileHash -Algorithm SHA256 -LiteralPath $entry[0]).Hash.ToLowerInvariant() -ne $entry[1]) {
         throw 'Upgrade package checksum mismatch. Existing projects were retained.'
@@ -136,7 +139,8 @@ try {
     $dotenv = Join-Path $InstallPath '.env'
     if (-not (Test-Path -LiteralPath $dotenv)) {
         $lines = @('PEAKCUT_PROFILE=ru','PEAKCUT_HOST=127.0.0.1','PEAKCUT_UPDATE_CHECK=0',
-            'PEAKCUT_AI_PROVIDER=ollama','PEAKCUT_AI_MODELS=qwen3.5:4b,gemma3:4b','PEAKCUT_VISION_MODEL=qwen3.5:0.8b',
+            'PEAKCUT_AI_PROVIDER=ollama','PEAKCUT_AI_MODELS=qwen3.5:4b,gemma3:4b','PEAKCUT_VISION_MODEL=qwen3.5:4b','PEAKCUT_VISION_JUDGE_MODEL=qwen3.5:4b',
+            'PEAKCUT_VISION_SEQUENCE=1','PEAKCUT_VISION_SEQUENCE_TIMEOUT=240',
             'PEAKCUT_AI_BASE_URL=http://127.0.0.1:11435/v1',
             ('PEAKCUT_DATA=' + $dataPath),('PEAKCUT_TOOLS_DIR=' + $toolsRoot),'PEAKCUT_LIVE_AI_TIMEOUT=180')
         Write-PeakCutUtf8 $dotenv (($lines -join [Environment]::NewLine) + [Environment]::NewLine)

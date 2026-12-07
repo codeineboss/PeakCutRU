@@ -156,7 +156,10 @@ STATIC_MIN_SECONDS = float(env("PEAKCUT_STATIC_MIN_SECONDS", "6"))
 LIVE_AI_TIMEOUT = float(env("PEAKCUT_LIVE_AI_TIMEOUT", "180" if RUSSIAN_PROFILE else "45"))
 # Image review is a bounded extra pass, never a frame-by-frame promise. These
 # budgets can be adjusted for a slower local processor without changing code.
-VISION_MODEL = env("PEAKCUT_VISION_MODEL", "qwen3.5:0.8b" if RUSSIAN_PROFILE else "")
+VISION_MODEL = env("PEAKCUT_VISION_MODEL", "qwen3.5:4b" if RUSSIAN_PROFILE else "")
+VISION_JUDGE_MODEL = env("PEAKCUT_VISION_JUDGE_MODEL", "qwen3.5:4b" if RUSSIAN_PROFILE else "")
+VISION_SEQUENCE = env("PEAKCUT_VISION_SEQUENCE", "1" if RUSSIAN_PROFILE else "0") == "1"
+VISION_SEQUENCE_TIMEOUT = max(30, min(300, float(env("PEAKCUT_VISION_SEQUENCE_TIMEOUT", "240"))))
 SCOUT_VISION_VIDEO_BUDGET = max(0, min(900, float(env("PEAKCUT_VISION_VIDEO_BUDGET", "240"))))
 SCOUT_VISION_LIVE_BUDGET = max(0, min(300, float(env("PEAKCUT_VISION_LIVE_BUDGET", "120"))))
 SCOUT_VISION_CALL_TIMEOUT = max(5, min(300, float(env("PEAKCUT_VISION_CALL_TIMEOUT", "180"))))
@@ -290,7 +293,7 @@ OUT_W, OUT_H, OUT_FPS = 1080, 1920, 30
 
 # The release people are told about: the What's new pop-up (web/index.html WN_VER is the same string), the bell
 # notice every account gets once, and the "new version" note an open page shows when it is older than this.
-RELEASE = "2026-11-26"
+RELEASE = "2026-12-07"
 RELEASE_NOTICE = env("PEAKCUT_RELEASE_NOTICE", "1") == "1"
 
 # https served by PeakCut itself, without a web server in front: both files set, and the site answers on https.

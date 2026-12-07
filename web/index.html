@@ -2615,7 +2615,7 @@ function helpPage() { return `<div class="card"><h2>Как пользовать�
 <h3>2. Начните запись</h3><p>Эфир должен быть онлайн. В карточке стримера нажмите «Начать запись». Кольцевой буфер хранит недавнюю часть эфира. После накопления материала кнопка «Сохранить последние 30 сек.» создаёт ручной клип.</p>
 <p>Автозапись — отдельный переключатель в настройках стримера. Она проверяет начало эфира примерно каждые две минуты, пока приложение работает и ПК включён. Закрытие браузера или окна установщика не останавливает фоновое приложение. Запись останавливается кнопкой в карточке эфира.</p>
 <h3>3. Автоматический отбор</h3><p>Распознавание речи создаёт русский текст со словными тайм-кодами. Выбранная локальная модель читает расшифровку и ищет завершённые эпизоды. Время и цитаты берутся из исходного текста; отдельно проверяется, понятны ли завязка и результат. Чат и громкость помогают оценивать реакцию. Для длинных загруженных видео сначала сравниваются кандидаты из всех частей, затем собираются самые сильные по оценке модели. Это не гарантирует художественное качество; в эфирах клипы по-прежнему создаются во время записи. Интервал ИИ — частота проверки, а не длина клипа. Порог, длительность и правило учёта реакции находятся в настройках стримера.</p>
-<p>Выберите тип моментов: игровые события, разговор, юмор и реакции, смешанный или автоматический выбор критериев. Для видео по ссылке настройки находятся под полем ввода; для эфиров — в настройках стримера. Анализ изображения использует выбранные кадры и локальную модель с поддержкой картинок. Расширенная проверка требует больше времени; выключенный анализ оставляет отбор по речи и доступным сигналам. В карточке клипа можно посмотреть основание выбора. Визуальные предложения требуют просмотра перед использованием. Смена профиля не обучает веса модели.</p>
+<p>Выберите тип моментов: игровые события, разговор, юмор и реакции, смешанный или автоматический выбор критериев. Для видео по ссылке настройки находятся под полем ввода; для эфиров — в настройках стримера. Визуальный поиск дополняет речевой: локальная модель получает восемь кадров по порядку, отдельно описывает видимые состояния и ищет связанное действие с результатом. На странице «ИИ» можно выбрать модель изображения и вернуть редкую проверку трёх кадров. Модель речи и распознавание не заменяются. Расширенная проверка требует больше времени; выключенный анализ оставляет отбор по речи и доступным сигналам. В карточке клипа можно посмотреть основание выбора. Визуальные предложения требуют просмотра перед использованием. Смена профиля не обучает веса модели.</p>
 <p>Несколько кадров не показывают всё происходящее: быстрый клатч, мимика или действие между кадрами могут быть пропущены. В карточке клипа можно посмотреть причину выбора и результат проверки изображения. Автоматический отбор может ошибаться или ничего не выбрать. Проверьте границы, имена, сленг и субтитры; нужный момент можно сохранить вручную.</p>
 <h3>4. Подборка из видео</h3><p>Перед обработкой видео выберите «Не меньше клипов» и «Не больше клипов»: по умолчанию 10 и 20. Сначала программа ищет подтверждённые моменты, затем дополнительные варианты. «Черновик для отбора» — реальный участок речи для ручного просмотра, его яркость и законченный смысл не подтверждены. Под видео показано, сколько клипов готово и почему минимум мог не набраться. Запись эфиров использует прежние настройки.</p>
 <h3>5. Ручной выбор границ</h3><p>Откройте клип и вкладку «Исходник и границы». Двигайте начало и конец на шкале, вводите точное время или ставьте границу в позицию курсора. Просмотрите выбранное и нажмите «Сохранить границы и пересобрать MP4». Длина — 3–180 секунд; редактор показывает доступные пределы сохранённого исходника. Готовый MP4 изменится после пересборки.</p>
@@ -3095,11 +3095,12 @@ document.addEventListener("keydown", e => {      // the suggestion rows are not 
 /* ---------------------------------------------------------------- What's new
    The updates of this release: a card above the Home heading, the Updates page with all of them, and a pop-up shown
    once per release. Plain and formal. */
-const WN_VER = "2026-11-26";                 // the same string as config.RELEASE on the server
+const WN_VER = "2026-12-07";                 // the same string as config.RELEASE on the server
 const WN_TITLE = "PeakCut RU";
 // post: only shown to people who can post from PeakCut yet
 const WN = [
-  {ic: "bolt", t: "Локальный ИИ", tag: "ИИ", d: "Gemma 3 4B работает через Ollama на этом компьютере. Платный API-ключ не нужен. Модель можно сменить на странице ИИ."},
+  {ic: "bolt", t: "Поиск по речи и изображению", tag: "0.5.0", d: "Прежний отбор по речи сохранён. Визуальная модель отдельно проверяет восемь кадров по порядку и предлагает моменты для просмотра. На странице ИИ для нового режима рекомендуются Qwen 3.5 4B для изображения и его отбора. Сохранённая модель речи остаётся вашей."},
+  {ic: "sliders", t: "Границы клипов", tag: "Редактор", d: "Откройте «Исходник и границы», уточните начало и конец на шкале и пересоберите MP4. Визуальные предложения имеют приблизительные границы."},
   {ic: "sliders", t: "Русская речь", tag: "RU", d: "Для новых видео и стримеров выбран русский язык. Субтитры со словными тайм-кодами можно отключить перед рендером."},
   {ic: "user", t: "Клипы из эфира", tag: "Twitch", d: "Запишите эфир и сохраните последние 30 секунд. Автоматический отбор использует расшифровку, чат и громкость; результат зависит от содержания эфира."},
   {ic: "bell", t: "Уведомления в Telegram", tag: "Настройки", d: "Введите токен и Chat ID только в локальных настройках, сохраните и отправьте тест. Автопубликация по умолчанию выключена."},
@@ -3657,7 +3658,7 @@ function setTab(t) {
 const CONTENT_PROFILES = {auto:"Автоматически", gaming:"Игровые события", talk:"Разговорные моменты", humor:"Юмор и реакции", mixed:"Смешанный"};
 const VISION_MODES = {auto:"Автоматически", on:"Расширенная проверка", off:"Выключен"};
 const PROFILE_HELP = {auto:"Критерии подбираются по содержанию фрагмента: игра, разговор или реакция.", gaming:"Игровой эпизод с понятным действием и результатом. Одного громкого крика недостаточно.", talk:"Законченные истории, сильные мысли и споры. Громкость и чат не определяют ценность разговора.", humor:"Подводка, неожиданность и реакция: смешной момент должен быть понятен без всего эфира.", mixed:"Поиск игровых, разговорных и смешных эпизодов в одном видео или эфире."};
-const VISION_HELP = {auto:"Локальная модель проверяет выбранные кадры. Если анализ недоступен, это будет отмечено в результате.", on:"Больше проверок изображения и времени обработки. Быстрые события между кадрами могут быть пропущены.", off:"Моменты выбираются по речи и доступным сигналам звука и чата; изображение не оценивается."};
+const VISION_HELP = {auto:"Два поиска: по речи и по выбранным последовательностям кадров. Визуальная модель и режим задаются на странице «ИИ».", on:"Больше последовательностей кадров и времени обработки. Поиск по речи сохраняется. Быстрые события между кадрами могут быть пропущены.", off:"Моменты выбираются по речи и доступным сигналам звука и чата; изображение не оценивается."};
 function scoutHelp(scope) {
   const root = scope || document;
   const profile = root.querySelector('[data-scout-profile]'), vision = root.querySelector('[data-scout-vision]');
@@ -4146,7 +4147,7 @@ function clipEvidence(c) {
   const pick = c.selection && typeof c.selection === "object" ? c.selection : {}, v = c.vision && typeof c.vision === "object" ? c.vision : {};
   const reason = typeof c.reason === "string" ? c.reason : "";
   const evidence = typeof pick.quote === "string" ? pick.quote : typeof pick.evidence === "string" ? pick.evidence : Array.isArray(pick.evidence) ? pick.evidence.filter(x => typeof x === "string").join(" · ") : "";
-  const frames = Array.isArray(v.evidence) ? v.evidence.filter(x => x && typeof x.observation === "string").slice(0, 6) : [];
+  const frames = Array.isArray(v.evidence) ? v.evidence.filter(x => x && typeof x.observation === "string").slice(0, 8) : [];
   if (!reason && !evidence && !v.status && !pick.profile && !c.requires_review && c.selection_source !== "editor_draft") return "";
   return `<details class="clip-evidence"><summary>${c.selection_source === "editor_draft" ? "Черновик для отбора: проверьте момент" : "Почему выбран этот момент"}</summary>
     ${c.selection_source === "editor_draft" ? "<p>Фрагмент исходной речи для ручного отбора. ИИ не подтвердил его как законченный сильный момент. Просмотрите исходник и уточните границы.</p>" : ""}
@@ -4155,6 +4156,7 @@ function clipEvidence(c) {
     ${pick.verified && pick.semantic_state ? `<p><b>Проверка содержания:</b> ${esc(({finished_event:"Завершённое событие",finished_idea:"Законченная мысль или история",finished_joke:"Завершённая шутка"})[pick.semantic_state] || "Проверено по тексту")}</p>` : ""}
     ${reason ? `<p>${esc(reason)}</p>` : ""}${evidence && evidence !== reason ? `<p><b>Основание:</b> ${esc(evidence)}</p>` : ""}
     ${pick.ending_quote ? `<p><b>Реакция или итог:</b> ${esc(pick.ending_quote)}</p>` : ""}
+    ${v.analysis_mode === "sequence" ? `<p><b>Поиск по последовательности:</b> ${Number(v.frame_count) || 8} кадров. Границы приблизительные.</p>` : ""}
     ${c.requires_review ? `<p>Кандидат требует просмотра. Проверьте событие и границы перед использованием.</p>` : ""}
     ${v.status ? `<p><b>Изображение:</b> ${esc(visionStatusLabel(v.status))}${typeof v.reason === "string" && v.reason ? ` — ${esc(v.reason)}` : ""}</p>` : ""}
     ${frames.length ? `<p><b>Наблюдения по кадрам:</b> ${frames.map(x => `${Number.isFinite(x.at) ? esc(fmt(x.at)) + ": " : ""}${esc(x.observation)}`).join(" · ")}</p>` : ""}
@@ -4169,6 +4171,12 @@ function selectionReport(j) {
   const fields = [r.profile && CONTENT_PROFILES[r.profile] ? "Тип моментов: " + CONTENT_PROFILES[r.profile] : "", r.vision_status ? "Изображение: " + visionStatusLabel(r.vision_status) : ""];
   if (Number.isFinite(r.vision_checked)) fields.push("Проверок изображения: " + r.vision_checked);
   if (Number.isFinite(r.visual_candidates)) fields.push("Кандидатов по изображению: " + r.visual_candidates);
+  if (r.analysis_mode === "sequence") fields.push("Последовательность из 8 кадров");
+  if (Number.isFinite(r.sampled_frames)) fields.push("Выбрано кадров: " + r.sampled_frames);
+  if (r.max_sample_gap > 0) fields.push("Интервал между кадрами до " + r.max_sample_gap + " сек.");
+  if (r.model) fields.push("Модель изображения: " + r.model);
+  if (r.judge_model) fields.push("Оценка моментов: " + r.judge_model);
+  if (Number.isFinite(r.elapsed)) fields.push("Этап изображения: " + r.elapsed + " сек.");
   return `<div class="clip-reason" data-selection-report>${fields.map(esc).join(" · ")}${typeof r.note === "string" && r.note ? `<p>${esc(r.note)}</p>` : ""}</div>`;
 }
 
@@ -4180,7 +4188,7 @@ function clipHtml(j, c) {
   const key = `c:${j.id}:${c.id}`, busyClip = c.status === "queued" || c.status === "rendering";
   return `<article class="clip ${sel().has(key) ? "picked" : ""}">
     <button class="shot" data-act="openclip" ${a} aria-label="Открыть клип: ${esc(c.title || c.hook)}">${body}
-      <span class="badge l ${scoreCls(c.score)}" title="${c.selection_source === "editor_draft" ? "Черновик для ручного отбора" : c.score ? "Оценка ИИ" : "Создан вручную"}">${c.selection_source === "editor_draft" ? "Черновик для отбора" : c.score ? `Оценка ${c.score}` : "Вручную"}</span><span class="badge r">${fmt(c.end - c.start)}</span>${clipDots(c)}</button>
+      <span class="badge l ${scoreCls(c.score)}" title="${c.selection_source === "editor_draft" ? "Черновик для ручного отбора" : c.score ? "Оценка ИИ" : "Создан вручную"}">${c.selection_source === "editor_draft" ? "Черновик для отбора" : c.selection_source === "vision" ? "По кадрам · проверить" : c.score ? `Оценка ${c.score}` : "Вручную"}</span><span class="badge r">${fmt(c.end - c.start)}</span>${clipDots(c)}</button>
     <div class="clip-body">
       <div class="ttl2" title="${esc(c.title || c.hook || "")}">${esc(c.title || c.hook || "Клип без названия")}</div>
       ${c.reason ? `<p class="clip-reason">${esc(c.reason)}</p>` : ""}
@@ -5222,7 +5230,7 @@ async function drawAiKey() {
   if (!S.status.user?.is_admin) { box.innerHTML = ""; return; }
   let k;
   try { k = S.ai = await api("/api/ai"); } catch { return; }
-  S.aiF = {provider: k.provider || k.providers[0].id, main: k.models[0] || "", backup: k.models[1] || "", vision: k.saved_vision_model || k.vision_model || "", liveTimeout: k.live_timeout ?? 180, list: null, err: "",
+  S.aiF = {provider: k.provider || k.providers[0].id, main: k.models[0] || "", backup: k.models[1] || "", vision: k.saved_vision_model || k.vision_model || "", sequence: k.vision_sequence !== false, visualTimeout: k.vision_timeout ?? 240, judge: k.saved_vision_judge_model || k.vision_judge_models?.[0] || "", liveTimeout: k.live_timeout ?? 180, list: null, err: "",
            busy: false, typing: false, gone: "", q: ""};
   aiFormDraw();
   aiFind();
@@ -5234,6 +5242,9 @@ document.addEventListener("input", e => {
   if (t.id === "ai_key" || t.id === "ai_base") return aiFindSoon();          // a pasted key is checked by itself
   if (t.id === "ai_model_type") { S.aiF.main = t.value.trim(); const mv = $("#ai_model"); if (mv) mv.value = [S.aiF.main, S.aiF.backup].filter(Boolean).join(", "); }
   if (t.id === "ai_vision_model") S.aiF.vision = t.value.trim();
+  if (t.id === "ai_vision_sequence") S.aiF.sequence = t.value === "8";
+  if (t.id === "ai_vision_judge_model") S.aiF.judge = t.value.trim();
+  if (t.id === "ai_vision_timeout") S.aiF.visualTimeout = t.value;
   if (t.id === "ai_live_timeout") S.aiF.liveTimeout = t.value;
 });
 // Services that cost nothing to start with, as their own pages described them in November 2026. Trial credits that
@@ -5297,7 +5308,10 @@ function aiFormDraw() {
       <div class="f" id="ai_pick"></div>
       <button class="btn primary" data-act="aisave">Сохранить и проверить текст</button>
     </div>
-    ${pv.id === "ollama" ? `<label class="f" style="margin-top:14px;max-width:560px">Модель поиска моментов по кадрам<input id="ai_vision_model" value="${esc(f.vision)}" list="ai_vision_choices" placeholder="qwen3.5:0.8b" spellcheck="false" maxlength="120"><datalist id="ai_vision_choices"></datalist><small class="sub" style="font-weight:400">Отдельная локальная модель для поиска по кадрам. По умолчанию — Qwen 3.5 0.8B; отбор по расшифровке выполняет модель выше. Результат кадров проверяется при обработке видео, а не этой кнопкой.</small></label>` : ""}
+    ${pv.id === "ollama" ? `<label class="f" style="margin-top:14px;max-width:560px">Модель поиска моментов по кадрам<input id="ai_vision_model" value="${esc(f.vision)}" list="ai_vision_choices" placeholder="qwen3.5:4b" spellcheck="false" maxlength="120"><datalist id="ai_vision_choices"></datalist><small class="sub" style="font-weight:400">Описывает выбранные кадры. По умолчанию — Qwen 3.5 4B. Сохранённая прежняя 0.8B не меняется автоматически; для нового режима рекомендуем выбрать 4B. Данные передаются только локальному Ollama.</small></label>
+    <label class="f" style="margin-top:14px;max-width:560px">Модель отбора по изображению<input id="ai_vision_judge_model" value="${esc(f.judge)}" list="ai_vision_choices" placeholder="qwen3.5:4b" spellcheck="false" maxlength="120"><small class="sub" style="font-weight:400">Сравнивает наблюдения кадров и проверяет действие с результатом. По умолчанию — Qwen 3.5 4B. Модель поиска по речи выше остаётся вашей. Все этапы выполняются локально.</small></label>
+    <label class="f" style="margin-top:14px;max-width:560px">Лимит визуального анализа видео, сек.<input id="ai_vision_timeout" type="number" min="30" max="300" step="1" value="${esc(f.visualTimeout)}"><small class="sub" style="font-weight:400">Время одного фрагмента в новом режиме. На процессоре анализ заметно медленнее. «Расширенная проверка» в параметрах видео увеличивает общий бюджет поиска. Запись и ручное сохранение эфира продолжаются независимо.</small></label>
+    <label class="f" style="margin-top:14px;max-width:560px">Визуальный поиск<select id="ai_vision_sequence"><option value="8" ${f.sequence ? "selected" : ""}>Последовательность — 8 кадров</option><option value="3" ${!f.sequence ? "selected" : ""}>Редкая проверка — 3 кадра</option></select><small class="sub" style="font-weight:400">Поиск по изображению дополняет поиск по речи. Последовательность проверяет начало, действие и результат; предложения помечаются для просмотра. Восемь кадров не показывают каждую секунду. Чтобы выключить изображение для конкретного видео или стримера, выберите «Анализ изображения → Выключен».</small></label>` : ""}
     <label class="f" style="margin-top:14px;max-width:560px">Лимит текстового отбора в эфире, сек.<input id="ai_live_timeout" type="number" min="30" max="300" step="1" value="${esc(f.liveTimeout)}"><small class="sub" style="font-weight:400">На медленном процессоре можно поставить 180 сек. Это время ожидания ИИ, а не длина клипа. Запись и ручное сохранение продолжаются независимо.</small></label>
     <div id="ai_check" class="ai-check" aria-live="polite"></div></div>`;
   aiPickDraw();
@@ -6653,7 +6667,7 @@ document.addEventListener("click", async e => {
     if (a === "aisave" || a === "aitest") {
       b.disabled = true;
       try {
-        if (a === "aisave") await send("/api/ai", {provider: $("#ai_provider").value, models: $("#ai_model").value, base_url: $("#ai_base").value, key: $("#ai_key").value, vision_model: $("#ai_vision_model")?.value, live_timeout: Number($("#ai_live_timeout").value)}, "PUT");
+        if (a === "aisave") await send("/api/ai", {provider: $("#ai_provider").value, models: $("#ai_model").value, base_url: $("#ai_base").value, key: $("#ai_key").value, vision_model: $("#ai_vision_model")?.value, vision_judge_model: $("#ai_vision_judge_model")?.value, vision_timeout: $("#ai_vision_timeout") ? Number($("#ai_vision_timeout").value) : S.ai.vision_timeout, vision_sequence: $("#ai_vision_sequence") ? $("#ai_vision_sequence").value === "8" : S.ai.vision_sequence, live_timeout: Number($("#ai_live_timeout").value)}, "PUT");
         let ok = null, why = "";
         try { ok = await send("/api/ai/test"); } catch (err) { why = err.message; }
         S.status = await api("/api/status"); drawShell(); await drawAiKey(); loadUsage();

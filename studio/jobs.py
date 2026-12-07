@@ -1250,6 +1250,7 @@ def _best_video_candidates(candidates, limit, profile="auto"):
 
 def _run_job(job):
     from concurrent.futures import ThreadPoolExecutor
+    import numpy as np
     d = Path(job["dir"])
     o = job["options"]
     src = job["source"]
@@ -1273,6 +1274,14 @@ def _run_job(job):
     selection_errors = []
     face = False       # where the webcam is in the source, found once; False means not looked for yet
     usage.set_context(job["creator"], job["title"] or src.get("name"))
+    has_audio = True
+    if src["type"] == "file" and o.get("vision_mode", "auto") != "off":
+        from . import vision as source_vision
+        if source_vision.available():
+            try:
+                has_audio = media.audio_present(Path(src["path"]))
+            except (RuntimeError, OSError):
+                pass   # the normal source probe below gives the file error
     resuming = bool(job.pop("resume", False)) and (d / "words.json").is_file()
     if minimum:
         if not resuming:
@@ -1296,7 +1305,7 @@ def _run_job(job):
     else:
         _set(job, status="running", stage="Getting the audio", progress=0.03, error=None, clips=[], ai={}, done_blocks=0)
     speech = o.get("lang") if fetch_model.known(o.get("lang")) else fetch_model.DEFAULT   # the language spoken
-    if not forcing:
+    if not forcing and has_audio:
         if speech == fetch_model.DEFAULT and not transcribe.model_ready() and not transcribe.REMOTE:
             _set(job, stage=f"Getting the speech model (one time, about {fetch_model.MODELS[speech][3]} MB)")
             fetch_model.ensure()
@@ -1335,15 +1344,27 @@ def _run_job(job):
         audio_file = media.download_audio(src["url"], d, got)
     else:
         pieces, audio_file = False, Path(src["path"])
-        info = media.probe(audio_file)
+        try:
+            info = media.probe(audio_file)
+        except media.NoAudio:
+            from . import vision as source_vision
+            if o.get("vision_mode", "auto") == "off" or not source_vision.available():
+                raise
+            info = media.probe(audio_file, allow_silent=True)
+            has_audio = False
         if info["duration"] > config.MAX_VIDEO_HOURS * 3600:
             raise RuntimeError(f"That video is longer than {config.MAX_VIDEO_HOURS:g} hours, which is the limit.")
         _set(job, source_path=str(audio_file), width=info["width"], height=info["height"], duration=info["duration"])
         if not job.get("thumb") and media.save_thumb(d, video=audio_file):
             _set(job, thumb=True)
     wav = d / "audio.wav"
-    media.extract_audio(audio_file, wav)
-    audio = media.load_audio(wav)
+    if has_audio:
+        media.extract_audio(audio_file, wav)
+        audio = media.load_audio(wav)
+    else:
+        # Keep the existing source clock without allocating hours of fake sound
+        # or sending invented audio to the speech recognizer.
+        audio = np.broadcast_to(np.int16(0), (int(math.ceil(job["duration"] * 16000)),))
     wav.unlink(missing_ok=True)
     if src["type"] == "url":
         audio_file.unlink(missing_ok=True)
@@ -1352,7 +1373,7 @@ def _run_job(job):
     lo = int((o["range_start"] or 0) * 16000)
     hi = min(len(audio), int(o["range_end"] * 16000)) if o["range_end"] else len(audio)
     span = (hi - lo) / 16000
-    db = media.loudness_per_second(audio[lo:hi])
+    db = media.loudness_per_second(audio[lo:hi]) if has_audio else np.zeros(int(math.ceil(span)))
 
     vlock, vstate = threading.Lock(), {}
 
@@ -1423,7 +1444,7 @@ def _run_job(job):
     # for the language YouTube says was spoken (English always; others once they are downloaded).
     yt_code = (yt[1].lower().split("-")[0] if yt else "")
     yt_model = yt_code if fetch_model.known(yt_code) and (yt_code == fetch_model.DEFAULT or fetch_model.ready(yt_code)) else ""
-    if not yt and not forcing and speech != fetch_model.DEFAULT and not transcribe.REMOTE and not fetch_model.ready(speech):
+    if has_audio and not yt and not forcing and speech != fetch_model.DEFAULT and not transcribe.REMOTE and not fetch_model.ready(speech):
         if fetch_model.state[speech]["doing"]:
             _set(job, stage=f"Waiting for the {fetch_model.label(speech)} speech model to finish downloading")
         fetch_model.ensure(speech, start=False)      # waits for a download already running, else says what to do
@@ -1461,7 +1482,8 @@ def _run_job(job):
                 if now_on[0] == i and p - last[0] > 0.05:      # only the part being shown moves the bar
                     last[0] = p
                     _set(job, progress=max(job["progress"], 0.14 + 0.78 * ((a_ - lo) + p * (b_ - a_)) / max(1, hi - lo)))
-            heard[i] = ahead.submit(ctx.bind(transcribe.transcribe), audio[a_:b_], tp, speech)
+            heard[i] = (ahead.submit(ctx.bind(transcribe.transcribe), audio[a_:b_], tp, speech)
+                        if has_audio else ahead.submit(lambda: []))
 
     # The ad breaks and static screens of the whole video, found once. It reads the video end to end,
     # so it is done here rather than for each clip, and only when asked for.
@@ -1652,6 +1674,8 @@ def _run_job(job):
                                             preview_source, on_progress=lambda stage: _set(job, stage=stage),
                                             activity_report=activity_report)
         job["selection_report"] = report
+        if not has_audio:
+            report["note"] += " В исходном файле нет звука; использован только поиск по изображению."
         tokens += report.get("tokens", 0)
         if selection_errors and not pool and not report.get("vision_checked"):
             if minimum:

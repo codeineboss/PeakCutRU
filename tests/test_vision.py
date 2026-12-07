@@ -19,7 +19,8 @@ def check(name, ok):
 
 
 def main(folder):
-    os.environ.update(PEAKCUT_DATA=folder, DATABASE_URL="", PEAKCUT_PROFILE="ru", PEAKCUT_AI_PROVIDER="ollama")
+    os.environ.update(PEAKCUT_DATA=folder, DATABASE_URL="", PEAKCUT_PROFILE="ru", PEAKCUT_AI_PROVIDER="ollama",
+                      PEAKCUT_VISION_SEQUENCE="0")  # legacy three-frame compatibility
     from PIL import Image
     from studio import ai, vision
 

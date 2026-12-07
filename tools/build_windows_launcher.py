@@ -11,7 +11,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'tools/windows_launcher'
-FILES = ['Install-PeakCutRU.ps1', 'ru_common.ps1', 'manifest.json', 'peakcut-ru.patch', 'previous-ru.patch', 'upgrade-ru.patch','previous-v012-ru.patch','upgrade-v012-ru.patch','previous-v013-ru.patch','upgrade-v013-ru.patch','previous-v020-ru.patch','upgrade-v020-ru.patch','previous-v021-ru.patch','upgrade-v021-ru.patch','previous-v022-ru.patch','upgrade-v022-ru.patch','previous-v030-ru.patch','upgrade-v030-ru.patch','previous-v031-ru.patch','upgrade-v031-ru.patch']
+FILES = ['Install-PeakCutRU.ps1', 'ru_common.ps1', 'manifest.json', 'peakcut-ru.patch', 'previous-ru.patch', 'upgrade-ru.patch','previous-v012-ru.patch','upgrade-v012-ru.patch','previous-v013-ru.patch','upgrade-v013-ru.patch','previous-v020-ru.patch','upgrade-v020-ru.patch','previous-v021-ru.patch','upgrade-v021-ru.patch','previous-v022-ru.patch','upgrade-v022-ru.patch','previous-v030-ru.patch','upgrade-v030-ru.patch','previous-v031-ru.patch','upgrade-v031-ru.patch','previous-v040-ru.patch','upgrade-v040-ru.patch']
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -41,7 +41,7 @@ def main():
     parser.add_argument('--output', type=Path, default=ROOT / 'downloads/PeakCutRU-Setup.exe')
     args = parser.parse_args()
     manifest = json.loads((ROOT / 'manifest.json').read_text())
-    for name,key in [('peakcut-ru.patch','patch_sha256'),('previous-ru.patch','previous_patch_sha256'),('upgrade-ru.patch','upgrade_patch_sha256'),('previous-v012-ru.patch','previous_v012_sha256'),('upgrade-v012-ru.patch','upgrade_v012_sha256'),('previous-v013-ru.patch','previous_v013_sha256'),('upgrade-v013-ru.patch','upgrade_v013_sha256'),('previous-v020-ru.patch','previous_v020_sha256'),('upgrade-v020-ru.patch','upgrade_v020_sha256'),('previous-v021-ru.patch','previous_v021_sha256'),('upgrade-v021-ru.patch','upgrade_v021_sha256'),('previous-v022-ru.patch','previous_v022_sha256'),('upgrade-v022-ru.patch','upgrade_v022_sha256'),('previous-v030-ru.patch','previous_v030_sha256'),('upgrade-v030-ru.patch','upgrade_v030_sha256'),('previous-v031-ru.patch','previous_v031_sha256'),('upgrade-v031-ru.patch','upgrade_v031_sha256')]:
+    for name,key in [('peakcut-ru.patch','patch_sha256'),('previous-ru.patch','previous_patch_sha256'),('upgrade-ru.patch','upgrade_patch_sha256'),('previous-v012-ru.patch','previous_v012_sha256'),('upgrade-v012-ru.patch','upgrade_v012_sha256'),('previous-v013-ru.patch','previous_v013_sha256'),('upgrade-v013-ru.patch','upgrade_v013_sha256'),('previous-v020-ru.patch','previous_v020_sha256'),('upgrade-v020-ru.patch','upgrade_v020_sha256'),('previous-v021-ru.patch','previous_v021_sha256'),('upgrade-v021-ru.patch','upgrade_v021_sha256'),('previous-v022-ru.patch','previous_v022_sha256'),('upgrade-v022-ru.patch','upgrade_v022_sha256'),('previous-v030-ru.patch','previous_v030_sha256'),('upgrade-v030-ru.patch','upgrade_v030_sha256'),('previous-v031-ru.patch','previous_v031_sha256'),('upgrade-v031-ru.patch','upgrade_v031_sha256'),('previous-v040-ru.patch','previous_v040_sha256'),('upgrade-v040-ru.patch','upgrade_v040_sha256')]:
         assert sha(ROOT / name) == manifest[key], 'Patch checksum mismatch: '+name
     assert (ROOT / FILES[0]).read_bytes() == (ROOT / 'tools/install_ru.ps1').read_bytes()
     assert (ROOT / FILES[1]).read_bytes() == (ROOT / 'tools/ru_common.ps1').read_bytes()

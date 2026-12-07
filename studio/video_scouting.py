@@ -8,7 +8,7 @@ import copy
 import math
 import time
 
-from . import config, scouting, vision
+from . import ai, config, scouting, vision
 
 
 def review(job, candidates, words, loudness, start, end, source_for, on_progress=None, activity_report=None):
@@ -20,7 +20,7 @@ def review(job, candidates, words, loudness, start, end, source_for, on_progress
     report = {"profile": profile, "vision_mode": mode, "vision_status": "off" if mode == "off" else "pending",
               "vision_checked": 0, "visual_candidates": 0, "text_candidates": len(pool),
               "source_seconds": round(max(0, end - start), 2), "covered_seconds": 0,
-              "tokens": 0, "note": ""}
+              "tokens": 0, "sampled_frames": 0, "max_sample_gap": 0, "decisions": [], "note": ""}
     if mode == "off":
         report["note"] = "Изображение не проверялось: анализ выключен в настройках."
         return pool, report
@@ -46,7 +46,12 @@ def review(job, candidates, words, loudness, start, end, source_for, on_progress
             anchors.append(at)
         if len(anchors) >= max_windows // 2:
             break
-    windows = vision.plan_windows(start, end, min_len=options["min_len"], max_len=options["max_len"],
+    # A short discovery window gives the eight pictures a useful time density.
+    # Finalist review below still uses the original spoken clip boundaries.
+    window_len = options["max_len"]
+    if ai.vision_sequence():
+        window_len = min(window_len, max(options["min_len"], 24))
+    windows = vision.plan_windows(start, end, min_len=options["min_len"], max_len=window_len,
                                   max_windows=max_windows, anchors=anchors)
 
     def look(a, b):
@@ -61,15 +66,29 @@ def review(job, candidates, words, loudness, start, end, source_for, on_progress
                 remaining = deadline - time.monotonic()
                 result = vision.analyse(path, a, b, profile=profile,
                                         words=[w for w in words if a <= w.get("s", -1) <= b],
-                                        timeout=min(config.SCOUT_VISION_CALL_TIMEOUT, max(0, remaining)),
+                                        timeout=min(ai.vision_timeout() if ai.vision_sequence() else config.SCOUT_VISION_CALL_TIMEOUT,
+                                                    max(0, remaining)),
                                         source_offset=offset)
         except Exception:  # an unavailable preview is not a failed clipping job
             result = {"status": "error", "reason": "Не удалось получить кадры этого фрагмента.", "tokens": 0}
         statuses.append(result.get("status", "error"))
+        report["decisions"].append({"start": a, "end": b, "status": result.get("status", "error"),
+            "event": result.get("event") is True, "reason": result.get("reason", ""),
+            "validation": result.get("validation", {})})
         report["tokens"] += result.get("tokens", 0)
+        if result.get("model"):
+            report["model"] = result["model"]
+        if result.get("judge_model"):
+            report["judge_model"] = result["judge_model"]
         if result.get("status") == "checked":
             report["vision_checked"] += 1
             checked_ranges.append((a, b))
+            times = result.get("sampled_at") or []
+            report["sampled_frames"] += len(times)
+            if result.get("analysis_mode") == "sequence":
+                report["analysis_mode"] = "sequence"
+            if len(times) > 1:
+                report["max_sample_gap"] = max(report["max_sample_gap"], max(y - x for x, y in zip(times, times[1:])))
         return result
 
     # Alternate discovery with finalist review. A weak transcript shortlist must
@@ -105,7 +124,11 @@ def review(job, candidates, words, loudness, start, end, source_for, on_progress
                 # Preserve metadata but never let a model move a proven
                 # transcript boundary during this review pass.
                 clip["vision"] = result
-                if result.get("status") == "checked" and result.get("reject") is True:
+                if result.get("analysis_mode") == "sequence":
+                    # Fallible sequence evidence is supplemental. It must not
+                    # veto, retime or change the score of a spoken candidate.
+                    pass
+                elif result.get("status") == "checked" and result.get("reject") is True:
                     clip["selection_rejected"] = True
                 elif result.get("status") == "checked" and result.get("event") and result.get("confidence", 0) >= 75:
                     clip["score"] = min(100, clip.get("score", 0) + 3)
@@ -119,10 +142,13 @@ def review(job, candidates, words, loudness, start, end, source_for, on_progress
         covered += max(0, b - max(a, last))
         last = max(last, b)
     report.update(covered_seconds=round(covered, 2), elapsed=round(time.monotonic() - began, 2))
+    report["max_sample_gap"] = round(report["max_sample_gap"], 2)
     report["coverage"] = round(min(1, covered / max(1, end - start)), 3)
     report["vision_status"] = "checked" if report["vision_checked"] else (statuses[-1] if statuses else "skipped")
     report["note"] = (f"Выборочная проверка: {report['vision_checked']} фрагм.; "
                       "кадры не охватывают каждую секунду видео. Границы найденных по изображению моментов приблизительные.")
+    if report.get("analysis_mode") == "sequence":
+        report["note"] += " Последовательности кадров дополняют поиск по речи; найденные по речи моменты сохранены."
     if statuses and statuses[-1] in ("unavailable", "error", "timeout", "busy"):
         report["note"] += " Проверка изображения прервана; доступные моменты по речи сохранены."
     return pool, report

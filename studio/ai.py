@@ -91,6 +91,9 @@ def current() -> dict:
             "base_url": (str(d.get("base_url") or "") if d.get("provider") else config.AI_BASE_URL).rstrip("/"),
             "key": str(d["key"]) if d.get("provider") and "key" in d else config.ai_key(),
             "vision_model": str(d.get("vision_model") or ""),
+            "vision_judge_model": str(d.get("vision_judge_model") or ""),
+            "vision_sequence": d.get("vision_sequence"),
+            "vision_timeout": d.get("vision_timeout"),
             "live_timeout": d.get("live_timeout")}
 
 
@@ -144,6 +147,34 @@ def vision_model() -> str:
         return ""  # a stale or cloud-only setting never becomes an image destination
 
 
+def vision_sequence() -> bool:
+    """Look at eight ordered frames, independently of the speech model choice."""
+    value = current().get("vision_sequence")
+    return value if type(value) is bool else config.VISION_SEQUENCE
+
+
+def vision_timeout() -> float:
+    value = current().get("vision_timeout")
+    if type(value) in (int, float) and 30 <= value <= 300:
+        return float(value)
+    return config.VISION_SEQUENCE_TIMEOUT
+
+
+def vision_judge_models() -> list:
+    """Separate visual reasoning choice, followed by the existing local text choices."""
+    c = current()
+    preferred = c.get("vision_judge_model") or config.VISION_JUDGE_MODEL
+    result = []
+    for value in [preferred, *c["models"]]:
+        try:
+            model = _clean_vision_model(value)
+        except ValueError:
+            continue
+        if model and model not in result:
+            result.append(model)
+    return result[:3]
+
+
 def key() -> str:
     return current()["key"]
 
@@ -168,13 +199,17 @@ def public() -> dict:
     c = current()
     return {"provider": c["provider"], "models": c["models"], "base_url": c["base_url"], "has_key": bool(c["key"]),
             "vision_model": vision_model(), "saved_vision_model": c["vision_model"], "live_timeout": live_timeout(),
+            "vision_sequence": vision_sequence(),
+            "vision_timeout": vision_timeout(),
+            "vision_judge_models": vision_judge_models(), "saved_vision_judge_model": c.get("vision_judge_model", ""),
             "key_hint": c["key"][-4:] if len(c["key"]) >= 12 else "", "ready": ready(), "label": label(),
             "saved_here": bool(_from_dashboard().get("provider")),
             "providers": [{"id": k, "label": v[0], "address": v[1], "needs_key": k not in NO_KEY, "key_url": v[3], "example": v[4]}
                           for k, v in PROVIDERS.items()]}
 
 
-def save(provider_id: str, model_ids, address: str = "", new_key=None, vision_model=None, live_timeout=_UNSET) -> dict:
+def save(provider_id: str, model_ids, address: str = "", new_key=None, vision_model=None, live_timeout=_UNSET,
+         vision_sequence=_UNSET, vision_judge_model=None, vision_timeout=_UNSET) -> dict:
     """Save the choice made in the dashboard. `new_key` None keeps the key that is already there (the page never
     has it to send back); an empty string removes it."""
     p = ALIASES.get(str(provider_id or "").strip().lower(), str(provider_id or "").strip().lower())
@@ -194,7 +229,16 @@ def save(provider_id: str, model_ids, address: str = "", new_key=None, vision_mo
         raise ValueError("A custom service needs its address, for example http://127.0.0.1:1234/v1")
     old = current()
     picture = old.get("vision_model", "") if vision_model is None else _clean_vision_model(vision_model)
+    judge = old.get("vision_judge_model", "") if vision_judge_model is None else _clean_vision_model(vision_judge_model)
     timeout = old.get("live_timeout") if live_timeout is _UNSET else _clean_live_timeout(live_timeout)
+    sequence = old.get("vision_sequence") if vision_sequence is _UNSET else vision_sequence
+    if sequence is not None and type(sequence) is not bool:
+        raise ValueError("Выберите режим анализа кадров.")
+    if vision_sequence is None:
+        raise ValueError("Выберите режим анализа кадров.")
+    picture_timeout = old.get("vision_timeout") if vision_timeout is _UNSET else vision_timeout
+    if vision_timeout is not _UNSET and (type(picture_timeout) not in (int, float) or not 30 <= picture_timeout <= 300):
+        raise ValueError("Время визуального анализа должно быть числом от 30 до 300 секунд.")
     k = old["key"] if new_key is None and old["provider"] == p else str(new_key or "").strip()[:400]
     if not k and p not in NO_KEY:
         raise ValueError("Paste the key for this service.")
@@ -202,7 +246,10 @@ def save(provider_id: str, model_ids, address: str = "", new_key=None, vision_mo
         f = _file()
         tmp = f.with_suffix(".tmp")
         tmp.write_text(json.dumps({"provider": p, "models": ms, "base_url": address, "key": k,
-                                   "vision_model": picture, **({"live_timeout": timeout} if timeout is not None else {})}), encoding="utf-8")
+                                   "vision_model": picture, "vision_judge_model": judge,
+                                   **({"vision_timeout": picture_timeout} if picture_timeout is not None else {}),
+                                   **({"live_timeout": timeout} if timeout is not None else {}),
+                                   **({"vision_sequence": sequence} if sequence is not None else {})}), encoding="utf-8")
         try:
             os.chmod(tmp, 0o600)        # the key is only for whoever runs the server
         except OSError:
@@ -220,6 +267,9 @@ def remove_key() -> dict:
         tmp = f.with_suffix(".tmp")
         tmp.write_text(json.dumps({"provider": c["provider"], "models": c["models"], "base_url": c["base_url"],
                                    "key": "", "vision_model": c.get("vision_model", ""),
+                                   "vision_judge_model": c.get("vision_judge_model", ""),
+                                   **({"vision_timeout": c["vision_timeout"]} if c.get("vision_timeout") is not None else {}),
+                                   **({"vision_sequence": c["vision_sequence"]} if type(c.get("vision_sequence")) is bool else {}),
                                    **({"live_timeout": c["live_timeout"]} if c.get("live_timeout") is not None else {})}), encoding="utf-8")
         tmp.replace(f)
         _saved["at"] = None
@@ -454,6 +504,12 @@ def _wrapped(prompt, schema):
             "\"items\", whose value follows this JSON Schema:\n" + json.dumps(_json_schema(schema)))
 
 
+def _compact_prompt(prompt):
+    # Local visual sub-tasks already send a constrained schema to the runtime.
+    # Repeating that whole schema in words overwhelms a small caption model.
+    return prompt + '\nReturn JSON only: one object with the key "items" containing your answer.'
+
+
 def _json_chunks(text: str):
     """Every balanced {...} or [...] in the text, in the order they appear."""
     out, depth, start, in_str, esc = [], 0, None, False, False
@@ -515,7 +571,8 @@ def _parse(text):
 
 # ---------------------------------------------------------------- one call
 def call(model: str, prompt: str, schema: dict, timeout: float | None = None, temperature: float = 0.4,
-         images=None, thinking: str = "", local_only: bool = False):
+         images=None, thinking: str = "", local_only: bool = False,
+         compact: bool = False, output_tokens: int | None = None):
     """Ask one model. Returns (the parsed JSON answer, tokens sent, tokens written back).
 
     `timeout` is how long one answer may take. A live stream passes a short one, because a slow
@@ -524,6 +581,10 @@ def call(model: str, prompt: str, schema: dict, timeout: float | None = None, te
     budget, a word a thinking level) and is left out for every other service.
     `local_only` freezes a validated loopback Ollama destination for frame evidence."""
     if local_only:
+        if output_tokens is not None and (type(output_tokens) is not int or not 32 <= output_tokens <= 4096):
+            raise AIError("Invalid local visual output budget.")
+        if images and (len(images) > 8 or sum(len(raw) for raw, _ in images) > 8 * 1024 * 1024):
+            raise AIError("Too many image bytes for a local frame check.")
         selected = dict(current())
         selected["base_url"] = selected.get("base_url") or PROVIDERS["ollama"][1]
         try:
@@ -539,8 +600,10 @@ def call(model: str, prompt: str, schema: dict, timeout: float | None = None, te
         if _cloud_model(model):
             raise AIError("Frame evidence requires a local model, not a cloud model.")
         if _native_qwen(model):
-            return _ollama_native(model, prompt, schema, timeout, temperature, images=images, _settings=selected)
-        return _openai(model, prompt, schema, timeout, temperature, images=images, _settings=selected)
+            return _ollama_native(model, prompt, schema, timeout, temperature, images=images, _settings=selected,
+                                  compact=compact, output_tokens=output_tokens)
+        return _openai(model, prompt, schema, timeout, temperature, images=images, _settings=selected,
+                       compact=compact, output_tokens=output_tokens)
     if provider() == "ollama" and _native_qwen(model):
         selected = dict(current())
         selected["base_url"] = selected.get("base_url") or PROVIDERS["ollama"][1]
@@ -777,7 +840,8 @@ def _native_qwen(model):
     return name == "qwen3.5" or name.startswith("qwen3.5:") or name.startswith("qwen3.5-")
 
 
-def _ollama_native(model, prompt, schema, timeout=None, temperature=0.4, images=None, _settings=None):
+def _ollama_native(model, prompt, schema, timeout=None, temperature=0.4, images=None, _settings=None,
+                   compact=False, output_tokens=None):
     deadline = time.monotonic() + max(0.0, float(timeout if timeout is not None else 180))
     selected = dict(_settings if _settings is not None else current())
     if selected.get("provider") != "ollama":
@@ -786,13 +850,21 @@ def _ollama_native(model, prompt, schema, timeout=None, temperature=0.4, images=
     if request_base.endswith("/v1"):
         request_base = request_base[:-3]
     request_key = selected.get("key", "")
-    message = {"role": "user", "content": _wrapped(prompt, schema)}
+    message = {"role": "user", "content": _compact_prompt(prompt) if compact else _wrapped(prompt, schema)}
     if images:
         message["images"] = [base64.b64encode(raw).decode() for raw, _ in images]
+        if len(images) > 1:
+            # Text between explicit native image tags preserves distinct frames
+            # on Ollama versions that merge adjacent same-size Qwen images.
+            # A tag inside untrusted source text must not consume another image.
+            safe_prompt = message["content"].replace("[img]", "[image marker]")
+            message["content"] = "".join(f"Frame {i}: [img]\n" for i in range(len(images))) + safe_prompt
     body = {"model": model, "messages": [message], "stream": False, "think": False,
             "format": {"type": "object", "properties": {"items": _json_schema(schema)}, "required": ["items"]},
-            "options": {"temperature": temperature, "num_ctx": 4096,
-                        "num_predict": max(128, min(4096, int(config.env("PEAKCUT_AI_MAX_TOKENS", "1536"))))}}
+            "options": {"temperature": temperature, "num_ctx": 8192 if images and len(images) > 3 else 4096,
+                        "num_predict": output_tokens if output_tokens is not None else max(128, min(4096, int(config.env("PEAKCUT_AI_MAX_TOKENS", "1536"))))}}
+    if compact:
+        body["options"]["presence_penalty"] = 0
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         raise httpx.TimeoutException("The AI answer exceeded its time budget.")
@@ -812,7 +884,8 @@ def _ollama_native(model, prompt, schema, timeout=None, temperature=0.4, images=
     return answer, sent, wrote
 
 
-def _openai(model, prompt, schema, timeout=None, temperature=0.4, images=None, _settings=None):
+def _openai(model, prompt, schema, timeout=None, temperature=0.4, images=None, _settings=None,
+            compact=False, output_tokens=None):
     # Schema compatibility retries share one answer's budget. A refusal must not
     # turn a 45-second live check into four consecutive 45-second waits.
     deadline = time.monotonic() + max(0.0, float(timeout if timeout is not None else 180))
@@ -822,13 +895,13 @@ def _openai(model, prompt, schema, timeout=None, temperature=0.4, images=None, _
     request_base = _settings["base_url"] if _settings is not None else base_url()
     request_provider = _settings["provider"] if _settings is not None else provider()
     headers = {"Authorization": f"Bearer {request_key}"} if request_key else {}
-    content = _wrapped(prompt, schema)
+    content = _compact_prompt(prompt) if compact else _wrapped(prompt, schema)
     if images:
         content = [{"type": "text", "text": content}] + [
             {"type": "image_url", "image_url": {"url": f"data:{typ};base64," + base64.b64encode(raw).decode()}} for raw, typ in images]
     body = {"model": model, "messages": [{"role": "user", "content": content}], "stream": False}
     if request_provider == "ollama":
-        body["max_tokens"] = max(128, min(4096, int(config.env("PEAKCUT_AI_MAX_TOKENS", "1536"))))
+        body["max_tokens"] = output_tokens if output_tokens is not None else max(128, min(4096, int(config.env("PEAKCUT_AI_MAX_TOKENS", "1536"))))
     # Most services accept these two extras; a few models refuse one of them, so they are dropped on a refusal.
     extras = [{"temperature": temperature, "response_format": {"type": "json_object"}}, {"response_format": {"type": "json_object"}}, {}]
     if request_provider == "ollama":

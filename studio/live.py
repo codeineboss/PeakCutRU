@@ -774,6 +774,8 @@ class Session:
         if candidate:
             start, end = max(start, candidate["start"] - 6), min(end, candidate["end"] + 6)
         start = max(start, end - min(120, st["max_len"] + 12))
+        if not candidate and ai.vision_sequence():
+            start = max(start, end - max(st["min_len"], 24))
         if end - start < st["min_len"] or self.user_stopped or self.finished:
             return [], {"status": "unavailable", "reason": "Ещё недостаточно записанного видео для проверки."}
         began = time.monotonic()
@@ -795,7 +797,7 @@ class Session:
             self.tokens += int(result.get("tokens") or 0)
             if result.get("status") == "checked":
                 self.checks += 1
-            clip = vision.candidate(result, min_len=st["min_len"], max_len=st["max_len"])
+            clip = vision.candidate(result, min_len=st["min_len"], max_len=st["max_len"], for_live=True)
             return ([clip] if clip else []), result
         except Exception:  # an optional visual check must never stop or expose a signed stream URL
             self._vision_retry_at = time.monotonic() + 120
@@ -883,12 +885,20 @@ class Session:
                 extra = [c for c in visible if c["score"] >= st["min_score"]
                          and ws <= c["start"] < c["end"] <= now
                          and not brain._overlaps(c["start"], c["end"], keep)]
+                if visual.get("analysis_mode") == "sequence":
+                    # New visual proposals fill spare slots; they must not
+                    # displace a moment the existing speech path already chose.
+                    extra = extra[:max(0, (1 if every <= 2 else 2) - len(keep))]
                 keep = scouting.rank_candidates(keep + extra, 1 if every <= 2 else 2, profile)
         elif st.get("vision_mode", "auto") != "off":
             visual = {"status": "not_needed", "reason": "Для этого законченного речевого момента достаточно расшифровки."}
         self.job["selection_report"] = {"profile": profile, "vision_mode": st.get("vision_mode", "auto"),
                                         "vision_status": visual.get("status"), "vision_checked": int(visual.get("status") == "checked"),
                                         "note": visual.get("reason", ""), "vision": visual, "mode": "live"}
+        if visual.get("analysis_mode") == "sequence":
+            samples = visual.get("sampled_at") or []
+            self.job["selection_report"].update(analysis_mode="sequence", sampled_frames=len(samples),
+                max_sample_gap=round(max((b - a for a, b in zip(samples, samples[1:])), default=0), 2))
         ctx.bump(self.job.get("user"))
         if not keep:
             self.skipped += len(win) < 8

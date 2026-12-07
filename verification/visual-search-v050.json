@@ -1,0 +1,547 @@
+{
+  "release": "0.5.0-ru",
+  "date": "2026-12-07",
+  "scope": "Implementation checks passed. Selective visual proposals supplement the unchanged speech selector; this is not a broad highlight-quality benchmark.",
+  "environment": {
+    "os": "Linux cloud",
+    "cpu_quota": 2,
+    "ram_gib": 8,
+    "gpu": false,
+    "ollama": "0.40.19",
+    "windows_gui_executed": false,
+    "user_pc_access": false
+  },
+  "models": {
+    "recommended_image": "qwen3.5:4b",
+    "recommended_visual_judge": "qwen3.5:4b",
+    "existing_voice_choice_preserved": true,
+    "qwen4_text_weight_sha256": "a9d0a3e1d8c91732a3812becd31f8d4a8ff57414903f226306069f0437e2ac50",
+    "qwen4_projector_sha256": "e56a899b1540860385465756dd308c84417410b94dbc1c380adffd20a921ca60",
+    "gemma4_text_weight_sha256": "f06e91e18fc74295d0c781bf91622508c75655e2c18ed869d52447ffe1e667e1",
+    "smol256_revision": "9cda5c165b28c68a52e9bb542d2b89f0f6963709",
+    "smol256_weight_sha256": "dcc8f4c00d30d70bb3028a1bfc373e1b1972e25919f8788183cae4ae72431ce2",
+    "rejected_defaults": [
+      "SmolVLM2 256M: weak temporal grounding",
+      "Qwen3.5 0.8B: weak factual and structured reasoning in these controls"
+    ],
+    "weights_shipped_in_exe": false
+  },
+  "ci": {
+    "baseline": {
+      "groups": 88,
+      "passed": true,
+      "log_sha256": "75d2fa60efdedb4d0a266b35480c88c54de5de5ad4b2db1d158d5adb0b310daa"
+    },
+    "final": {
+      "groups": 91,
+      "passed": true,
+      "log_sha256": "fd89f0b0d5edb0520d5c43365fbf220937030e91d57454631971c74225e5cc69"
+    },
+    "focused_sequence_assertions": 101,
+    "focused_silent_visual_assertions": 22,
+    "mock_disclosure": "Most unit tests replace model responses. Actual model/control results are listed separately."
+  },
+  "actual_visual_controls": [
+    {
+      "case": "production-cooking-4b",
+      "source": "sample_video_2.avi",
+      "source_sha256": "fb4fa70ba4a62ebfe74c6aa90172e8c714122c058d285e5d5560d24042063d36",
+      "range": [
+        0,
+        9.0
+      ],
+      "image_model": "qwen3.5:4b",
+      "selected_text_models": [
+        "qwen3.5:4b"
+      ],
+      "result": {
+        "status": "checked",
+        "reason": "Видна последовательность действий: перемешивание, добавление жидкости, добавление твердых ингредиентов.",
+        "event": true,
+        "complete": true,
+        "confidence": 85,
+        "salience": 76,
+        "evidence": [
+          {
+            "frame": 0,
+            "at": 0.0,
+            "source_quote": "A woman stirs a pan on a stove while a poodle stands nearby.",
+            "observation": "Женщина перемешивает сковороду на плите, пока рядом стоит померанец.",
+            "screen_text": ""
+          },
+          {
+            "frame": 1,
+            "at": 1.271,
+            "source_quote": "A woman pours a white substance from a bowl into a pan on a stove while a poodle stands nearby.",
+            "observation": "Женщина выливает белое вещество из миски в сковороду на плите, пока рядом стоит померанец.",
+            "screen_text": ""
+          },
+          {
+            "frame": 2,
+            "at": 2.543,
+            "source_quote": "A wooden spoon pours grated carrots into a pan with sautéed onions.",
+            "observation": "Деревянная ложка выливает натертые морковки в сковороду с обжаренным луком.",
+            "screen_text": ""
+          }
+        ],
+        "reject": false,
+        "elapsed": 206.159,
+        "tokens": 2929,
+        "model": "qwen3.5:4b",
+        "judge_model": "qwen3.5:4b",
+        "analysis_mode": "sequence",
+        "frame_count": 8,
+        "sampled_at": [
+          0.0,
+          1.271,
+          2.543,
+          3.814,
+          5.086,
+          6.357,
+          7.629,
+          8.9
+        ],
+        "window_start": 0.0,
+        "window_end": 9.0,
+        "requires_review": true,
+        "boundary_quality": "sampled",
+        "evidence_kind": "paired_frame_captions",
+        "confidence_kind": "heuristic_tier_not_probability",
+        "language_valid": true,
+        "scene": "gameplay",
+        "before": "Женщина перемешивает сковороду на плите, пока рядом стоит померанец.",
+        "after": "Деревянная ложка выливает натертые морковки в сковороду с обжаренным луком.",
+        "action": "Женщина добавляет ингредиенты в сковороду и перемешивает их.",
+        "start": 0.0,
+        "end": 2.6430000000000002,
+        "start_frame": 0,
+        "end_frame": 2,
+        "calls": 5,
+        "stage_elapsed": {
+          "captions": 135.156,
+          "judge": 70.108
+        }
+      },
+      "candidate_selected": true,
+      "disclosure": "Actual model inference, except the identical-frame negative which correctly skipped inference."
+    },
+    {
+      "case": "production-testpattern-4b",
+      "source": "source.mp4",
+      "source_sha256": "cf5cc5c341d3d78d36608eafe1614d445e791b880ce23f64e4e9398794c6d834",
+      "range": [
+        0,
+        15.0
+      ],
+      "image_model": "qwen3.5:4b",
+      "selected_text_models": [
+        "qwen3.5:4b"
+      ],
+      "result": {
+        "status": "checked",
+        "reason": "На выбранных кадрах нет содержательного визуального эпизода.",
+        "event": false,
+        "complete": false,
+        "confidence": 0,
+        "salience": 0,
+        "evidence": [],
+        "reject": false,
+        "elapsed": 115.043,
+        "tokens": 1773,
+        "calls": 4,
+        "stage_elapsed": {
+          "captions": 114.241,
+          "judge": 0.0
+        },
+        "judge_model": null,
+        "model": "qwen3.5:4b",
+        "analysis_mode": "sequence",
+        "requires_review": true,
+        "boundary_quality": "sampled",
+        "frame_count": 8,
+        "sampled_at": [
+          0.0,
+          2.129,
+          4.257,
+          6.386,
+          8.514,
+          10.643,
+          12.771,
+          14.9
+        ],
+        "window_start": 0.0,
+        "window_end": 15.0
+      },
+      "candidate_selected": false,
+      "disclosure": "Actual model inference, except the identical-frame negative which correctly skipped inference."
+    },
+    {
+      "case": "production-static-4b",
+      "source": "static-control.mp4",
+      "source_sha256": "e78c13c79db0e91080bbde328520b5e08dc55a6d28910344147aaa15a6335014",
+      "range": [
+        0,
+        9.0
+      ],
+      "image_model": "qwen3.5:4b",
+      "selected_text_models": [
+        "qwen3.5:4b"
+      ],
+      "result": {
+        "status": "checked",
+        "reason": "Выбранные кадры почти одинаковы; видимое событие не подтверждено.",
+        "event": false,
+        "complete": false,
+        "confidence": 0,
+        "salience": 0,
+        "evidence": [],
+        "reject": false,
+        "elapsed": 0.675,
+        "tokens": 0,
+        "model": "qwen3.5:4b",
+        "sampled_at": [
+          0.0,
+          1.271,
+          2.543,
+          3.814,
+          5.086,
+          6.357,
+          7.629,
+          8.9
+        ],
+        "window_start": 0.0,
+        "window_end": 9.0,
+        "analysis_mode": "sequence",
+        "frame_count": 8,
+        "requires_review": true,
+        "boundary_quality": "sampled",
+        "evidence_kind": "temporal_frame_sequence",
+        "static": true
+      },
+      "candidate_selected": false,
+      "disclosure": "Actual model inference, except the identical-frame negative which correctly skipped inference."
+    }
+  ],
+  "fresh_localhost_uploads": [
+    {
+      "disclosure": "Real silent public 9-second video; actual local Qwen4B visual inference, localhost upload/poll/render/download; no ASR/voice quality claim. Voice remains Gemma3:4b and is unused because source has no audio.",
+      "job_id": "20261207-124001-29184e4d7c",
+      "status": "done",
+      "seconds": 185.905,
+      "selection_report": {
+        "profile": "mixed",
+        "vision_mode": "auto",
+        "vision_status": "checked",
+        "vision_checked": 1,
+        "visual_candidates": 0,
+        "text_candidates": 0,
+        "source_seconds": 9.03,
+        "covered_seconds": 9.03,
+        "tokens": 2956,
+        "sampled_frames": 8,
+        "max_sample_gap": 1.28,
+        "note": "Выборочная проверка: 1 фрагм.; кадры не охватывают каждую секунду видео. Границы найденных по изображению моментов приблизительные. Последовательности кадров дополняют поиск по речи; найденные по речи моменты сохранены. В исходном файле нет звука; использован только поиск по изображению.",
+        "activity": {
+          "anchors": [],
+          "status": "checked",
+          "covered_seconds": 9.025,
+          "elapsed": 0.123,
+          "sampled_frames": 4,
+          "mode": "keyframe_activity",
+          "source_seconds": 9.02507,
+          "note": "Активность изображения — только подсказка для проверки кадров, не оценка качества момента.",
+          "ranking_limited": false
+        },
+        "model": "qwen3.5:4b",
+        "judge_model": "qwen3.5:4b",
+        "analysis_mode": "sequence",
+        "elapsed": 185.58,
+        "coverage": 1.0
+      },
+      "clips": [],
+      "result": "No automatic clip; must not claim a positive end-to-end selection.",
+      "source_preserved_sha256": "1afd4968890cc975394ca1c441f048ef0b9105811a3cf028d99864afd8146d29",
+      "voice_models_unchanged": [
+        "gemma3:4b"
+      ]
+    },
+    {
+      "disclosure": "Real silent public 9-second video; actual local Qwen4B visual inference, localhost upload/poll/render/download; no ASR/voice quality claim. Voice remains Gemma3:4b and is unused because source has no audio.",
+      "job_id": "20261207-124504-30a398ffc9",
+      "status": "done",
+      "seconds": 92.562,
+      "selection_report": {
+        "profile": "talk",
+        "vision_mode": "auto",
+        "vision_status": "checked",
+        "vision_checked": 1,
+        "visual_candidates": 0,
+        "text_candidates": 0,
+        "source_seconds": 9.03,
+        "covered_seconds": 9.03,
+        "tokens": 2952,
+        "sampled_frames": 8,
+        "max_sample_gap": 1.28,
+        "decisions": [
+          {
+            "start": 0.0,
+            "end": 9.025,
+            "status": "checked",
+            "event": false,
+            "reason": "Ответ модели не подтвердил связанное действие и его видимый результат.",
+            "validation": {
+              "concrete": false,
+              "claims_safe": true,
+              "model_event": false,
+              "same_episode": false,
+              "scene_cut": true,
+              "uncertain": false
+            }
+          }
+        ],
+        "note": "Выборочная проверка: 1 фрагм.; кадры не охватывают каждую секунду видео. Границы найденных по изображению моментов приблизительные. Последовательности кадров дополняют поиск по речи; найденные по речи моменты сохранены. В исходном файле нет звука; использован только поиск по изображению.",
+        "activity": {
+          "anchors": [],
+          "status": "checked",
+          "covered_seconds": 9.025,
+          "elapsed": 0.115,
+          "sampled_frames": 4,
+          "mode": "keyframe_activity",
+          "source_seconds": 9.02507,
+          "note": "Активность изображения — только подсказка для проверки кадров, не оценка качества момента.",
+          "ranking_limited": false
+        },
+        "model": "qwen3.5:4b",
+        "judge_model": "qwen3.5:4b",
+        "analysis_mode": "sequence",
+        "elapsed": 92.2,
+        "coverage": 1.0
+      },
+      "clips": [],
+      "result": "No automatic clip; must not claim a positive end-to-end selection.",
+      "source_preserved_sha256": "1afd4968890cc975394ca1c441f048ef0b9105811a3cf028d99864afd8146d29",
+      "voice_models_unchanged": [
+        "gemma3:4b"
+      ]
+    }
+  ],
+  "fresh_upload_disclosure": "Both fresh uploads completed without a clip. They are not counted as positive automatic end-to-end selections; the source is a short ordinary demonstration with related cuts. Acceptance is not stable across these variants.",
+  "real_decision_render_editor_download": {
+    "disclosure": "Replays the actual saved Qwen4B decision for its exact original source; no stand-in model output, no fresh automatic selection claim. Real renderer, editor API and MP4 download.",
+    "render_seconds": 3.989,
+    "automatic_decision_replayed": true,
+    "source_preserved_sha256": "1afd4968890cc975394ca1c441f048ef0b9105811a3cf028d99864afd8146d29",
+    "clip_title": "Момент по изображению",
+    "requires_review": true,
+    "status": "passed",
+    "download_sha256": "46eecbf2737b5f01a6cc72deab209b354cb1fd2c6d239b28d201ccefbafa4f71",
+    "download_bytes": 1378482,
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1080,
+          "height": 1920
+        }
+      ],
+      "format": {
+        "duration": "5.000000"
+      }
+    },
+    "range_status": 206,
+    "editor_render_version": 2,
+    "saved_bounds": [
+      0.3,
+      5.5
+    ],
+    "source_unchanged": true,
+    "decoded_frames_preserved_on_remux": true,
+    "voice_model_unchanged": [
+      "gemma3:4b"
+    ]
+  },
+  "render_disclosure": "Actual earlier accepted model decision replayed for the same decoded frames; real renderer, editor API, MP4 download and source preservation. No new model decision is fabricated.",
+  "cyrillic_visual_inspection": {
+    "passed": true,
+    "text": "Момент по изображению",
+    "frame_sha256": "958383615b1bbbc0a4fcad3eae842fd3881b0dece33fead7e65a20ed4701daec"
+  },
+  "browser": {
+    "status": "pass",
+    "realSettingsAndCreatorApi": true,
+    "mocked": [
+      "/api/ai/models",
+      "/api/ai/test"
+    ],
+    "inferenceOrJobPipelinesRun": false,
+    "defaults": {
+      "image": "qwen3.5:4b",
+      "judge": "qwen3.5:4b",
+      "sequence": true,
+      "visionTimeout": 240
+    },
+    "visualTimeout270SavedReloaded": true,
+    "invalidTimeout29Status": 400,
+    "invalidTimeoutDetail": {
+      "detail": "Время визуального анализа должно быть числом от 30 до 300 секунд."
+    },
+    "invalidTimeoutPreservesSavedChoices": true,
+    "visualTimeoutRestored": 240,
+    "liveTimeoutUnaffected": true,
+    "legacyImage08SavedReloaded": true,
+    "customJudgeSaveReload": true,
+    "judgeRestored": "qwen3.5:4b",
+    "independentImageSave": true,
+    "providerRoundtripPreservesDraft": true,
+    "save3False": true,
+    "save8True": true,
+    "mobileSaveAndReload": true,
+    "perVideoOffSerialized": true,
+    "creatorOffPersistedReload": true,
+    "globalSequenceUnaffectedByOff": true,
+    "textAndBackupPreserved": [
+      "qwen3.5:4b",
+      "gemma3:4b"
+    ],
+    "finalImage": "qwen3.5:0.8b",
+    "finalJudge": "qwen3.5:4b",
+    "diskPersistence": true,
+    "evidenceChecks": [
+      {
+        "inputFrames": 8,
+        "observations": 8,
+        "mode": "sequence",
+        "escaped": true,
+        "reportModels": true,
+        "reportElapsed": true
+      },
+      {
+        "inputFrames": 3,
+        "observations": 3,
+        "mode": "sparse",
+        "escaped": true,
+        "reportModels": true,
+        "reportElapsed": true
+      },
+      {
+        "inputFrames": 8,
+        "observations": 3,
+        "mode": "sequence",
+        "escaped": true,
+        "reportModels": true,
+        "reportElapsed": true
+      }
+    ],
+    "noSRT": true,
+    "mobileNoOverflow": true,
+    "pageErrors": [],
+    "putBodies": [
+      {
+        "provider": "ollama",
+        "models": "qwen3.5:4b, gemma3:4b",
+        "base_url": "",
+        "key": "",
+        "vision_model": "qwen3.5:4b",
+        "vision_judge_model": "qwen3.5:4b",
+        "vision_timeout": 270,
+        "vision_sequence": true,
+        "live_timeout": 180
+      },
+      {
+        "provider": "ollama",
+        "models": "qwen3.5:4b, gemma3:4b",
+        "base_url": "",
+        "key": "",
+        "vision_model": "qwen3.5:4b",
+        "vision_judge_model": "qwen3.5:4b",
+        "vision_timeout": 29,
+        "vision_sequence": true,
+        "live_timeout": 180
+      },
+      {
+        "provider": "ollama",
+        "models": "qwen3.5:4b, gemma3:4b",
+        "base_url": "",
+        "key": "",
+        "vision_model": "qwen3.5:4b",
+        "vision_judge_model": "qwen3.5:4b",
+        "vision_timeout": 240,
+        "vision_sequence": true,
+        "live_timeout": 180
+      },
+      {
+        "provider": "ollama",
+        "models": "qwen3.5:4b, gemma3:4b",
+        "base_url": "",
+        "key": "",
+        "vision_model": "qwen3.5:2b",
+        "vision_judge_model": "gemma3:4b",
+        "vision_timeout": 240,
+        "vision_sequence": false,
+        "live_timeout": 180
+      },
+      {
+        "provider": "ollama",
+        "models": "qwen3.5:4b, gemma3:4b",
+        "base_url": "",
+        "key": "",
+        "vision_model": "qwen3.5:2b",
+        "vision_judge_model": "qwen3.5:4b",
+        "vision_timeout": 240,
+        "vision_sequence": false,
+        "live_timeout": 180
+      },
+      {
+        "provider": "ollama",
+        "models": "qwen3.5:4b, gemma3:4b",
+        "base_url": "",
+        "key": "",
+        "vision_model": "qwen3.5:0.8b",
+        "vision_judge_model": "qwen3.5:4b",
+        "vision_timeout": 240,
+        "vision_sequence": true,
+        "live_timeout": 180
+      },
+      {
+        "provider": "ollama",
+        "models": "qwen3.5:4b, gemma3:4b",
+        "base_url": "",
+        "key": "",
+        "vision_model": "qwen3.5:0.8b",
+        "vision_judge_model": "gemma3:4b",
+        "vision_timeout": 240,
+        "vision_sequence": false,
+        "live_timeout": 180
+      },
+      {
+        "provider": "ollama",
+        "models": "qwen3.5:4b, gemma3:4b",
+        "base_url": "",
+        "key": "",
+        "vision_model": "qwen3.5:0.8b",
+        "vision_judge_model": "qwen3.5:4b",
+        "vision_timeout": 240,
+        "vision_sequence": true,
+        "live_timeout": 180
+      }
+    ]
+  },
+  "limits": [
+    "Only eight sampled frames per window; fast events can be missed.",
+    "Scene/object labels and translations can be wrong; visual clips require human review.",
+    "No calibrated accuracy claim from this small disclosed development set.",
+    "Timing is from the cloud CPU, not the user Windows PC.",
+    "The original YouTube example was blocked by the network; the large uploaded MP4 was not used for training.",
+    "Windows GUI, winget/UAC, CapCut import, new live-model timing and Telegram delivery on the user PC were not executed."
+  ],
+  "srt_added": false,
+  "safety_properties": [
+    "All frame-derived calls require loopback Ollama and reject named cloud models.",
+    "At most four caption calls and two judge calls share a finite deadline.",
+    "Invalid IDs/translations, routine/test-pattern output and failed checks never veto spoken candidates.",
+    "New live visual proposals fill spare slots and preserve spoken picks.",
+    "No user settings, source videos, existing models or recordings were deleted. Only isolated model caches created for these probes were cleaned."
+  ]
+}

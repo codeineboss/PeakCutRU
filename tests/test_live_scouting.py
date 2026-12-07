@@ -197,6 +197,37 @@ class LiveScouting(unittest.TestCase):
         add.assert_called_once()
         self.assertEqual(add.call_args.args[0]['start'], 80)
 
+    def test_new_sequence_does_not_displace_a_spoken_pick(self):
+        s = self.session
+        s.settings['ai_every_min'] = 1
+        spoken = candidate(score=80)
+        observed = visual(80, 105, analysis_mode='sequence', sampled_at=list(range(8)))
+        extra = candidate(80, 105, 85, vision=observed, requires_review=True)
+        with patch.object(brain, 'judge_transcript', return_value=([spoken], 4)), \
+                patch.object(s, '_visual_check', return_value=([extra], observed)), \
+                patch.object(brain, 'judge_signals', return_value=([{'start': 0, 'end': 120, 'score': 90}], 2)), \
+                patch.object(s, '_add_clip', return_value=True) as add:
+            s._ai_check()
+        add.assert_called_once()
+        self.assertEqual(add.call_args.args[0]['start'], 20)
+        self.assertEqual(add.call_args.args[0]['score'], 80)
+        self.assertEqual(s.job['selection_report']['sampled_frames'], 8)
+
+    def test_new_sequence_can_add_a_quiet_visual_pick(self):
+        s = self.session
+        s.words = []
+        observed = visual(analysis_mode='sequence', sampled_at=list(range(8)))
+        extra = candidate(score=85, vision=observed, requires_review=True)
+        with patch.object(s, '_visual_check', return_value=([extra], observed)), \
+                patch.object(brain, 'judge_transcript') as words, \
+                patch.object(brain, 'judge_signals') as signals, \
+                patch.object(s, '_add_clip', return_value=True) as add:
+            s._ai_check()
+        add.assert_called_once()
+        self.assertTrue(add.call_args.args[0]['requires_review'])
+        words.assert_not_called()
+        signals.assert_not_called()
+
     def test_snapshot_clock_and_pin_release(self):
         s = self.session
         s.clock_fix = 7
@@ -287,6 +318,23 @@ class LiveScouting(unittest.TestCase):
         self.assertEqual((clips, result['status']), ([], 'off'))
         available.assert_not_called()
         snapshot.assert_not_called()
+
+    def test_sequence_discovery_is_dense_but_spoken_review_keeps_context(self):
+        s = self.session
+        ranges = []
+        def snapshot(path, start, end):
+            ranges.append((start, end))
+            Path(path).write_bytes(b'private fixture')
+            return start, end
+        with patch.object(live.ai, 'vision_sequence', return_value=True), \
+                patch.object(vision, 'available', return_value=True), \
+                patch.object(s, '_vision_snapshot', side_effect=snapshot), \
+                patch.object(vision, 'analyse', return_value={'status': 'checked', 'event': False}), \
+                patch.object(vision, 'candidate', return_value=None):
+            s._visual_check(0, 120, s.settings, [])
+            s._visual_check(0, 120, s.settings, [], candidate(40, 70))
+        self.assertEqual(ranges[0], (96, 120))
+        self.assertEqual(ranges[1], (34, 76))
 
     def test_unsupported_provider_is_not_polled_again_each_check(self):
         s = self.session
