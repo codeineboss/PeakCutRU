@@ -134,6 +134,8 @@ def main() -> int:
                 ("video count targets, bounded extra search and review drafts", ["tests/test_minimum_clips.py"]),
                 ("video minimum inheritance preserves live recording controls", ["tests/test_min_clip_settings.py"]),
                 ("manual clip boundaries, playable source previews and owner checks", ["tests/test_clip_editor.py"]),
+                ("whole-video timeline, retained source ranges and private media", ["tests/test_video_timeline.py"]),
+                ("clean RU exports and pure black backdrop", ["tests/test_clean_exports.py"]),
                 ("the AI hears each decided clip (Gemini only); chat speed on Kick too", ["tests/test_listen.py"]),
                 ("live recording gets past the opening ad, and says when it is stuck", ["tests/test_live_recovery.py"]),
                 ("updating from an older PeakCut: everything is still there", ["tests/test_upgrade.py"]),

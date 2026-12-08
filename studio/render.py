@@ -677,10 +677,14 @@ RENDER_SECONDS = 600      # one clip's video encode; far beyond normal, so a fro
 
 
 def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, src_w: int, src_h: int, extras: dict = None) -> dict:
-    """Writes <name>.mp4, <name>.jpg and <name>.ass into out_dir. Returns file names.
+    """Writes MP4 and a cover into out_dir; non-RU exports may also write an ASS sidecar. Returns file names.
     extras: what the creator's campaign puts on every clip: {"logo": {"path", "pos", "size"}, "note": "a fixed line",
     "cam": where the streamer's cam was found in the source (shares of its frame)}."""
-    extras = extras or {}
+    extras = dict(extras or {})
+    if config.RUSSIAN_PROFILE:
+        # Saved styles and old API clients cannot bring baked text back into clean exports.
+        extras.pop("note", None)
+        extras.pop("logo", None)
     out_dir.mkdir(parents=True, exist_ok=True)
     start, end = clip["start"], clip["end"]
     look = templates.clean_look(clip["look"]) if isinstance(clip.get("look"), dict) else templates.legacy(clip.get("style", "bounce"), clip.get("layout", "blur"))
@@ -718,7 +722,7 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
         hook_y = int(H * look["hook"]["y"] / 100)
     info = {"emoji": []}
     show_caps = look["cap"]["show"] and clip.get("captions", True) is not False     # the style, and the captions switch
-    ass = build_ass(words if show_caps else [], start, end, clip.get("hook", ""), look["cap"], clip.get("highlight_words", []),
+    ass = None if config.RUSSIAN_PROFILE else build_ass(words if show_caps else [], start, end, clip.get("hook", ""), look["cap"], clip.get("highlight_words", []),
                     hook_y, cap_y, note=extras.get("note", ""), info=info, show_hook=look["hook"]["show"],
                     hook_look=look["hook"], script=clip.get("script") or "", places=places)
     # The clip is made in a short work folder and moved into place afterwards. The caption step of ffmpeg cannot
@@ -736,13 +740,14 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
         shutil.rmtree(work, ignore_errors=True)
 
 
-def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layout, fg_h, ass: str, look, cam, crop, face,
+def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layout, fg_h, ass: str | None, look, cam, crop, face,
                info, extras, meta, picture="") -> dict:
     global _qsv_ok
-    (work / f"{name}.ass").write_text(ass, encoding="utf-8")
-    (work / "f").mkdir()
-    for f in config.FONTS_DIR.glob("*.ttf"):
-        shutil.copyfile(f, work / "f" / f.name)
+    if ass is not None:
+        (work / f"{name}.ass").write_text(ass, encoding="utf-8")
+        (work / "f").mkdir()
+        for f in config.FONTS_DIR.glob("*.ttf"):
+            shutil.copyfile(f, work / "f" / f.name)
     more, last, n, frame = [], "v1", 1, {}
     if cam:                                              # the cam's rounded corners and border: pictures, as inputs
         for k, f in cam_frame(cam, look.get("cam_style"), work, name).items():
@@ -755,7 +760,7 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
         fc = cam_filter(cam, layout, fg_h, crop, frame)
     else:
         fc = _filter(layout, fg_h, face).replace("[0:v]", "[0:v]" + crop, 1)
-    fc += f"[v0]ass={name}.ass:fontsdir=f[v1]"
+    fc += f"[v0]ass={name}.ass:fontsdir=f[v1]" if ass is not None else "[v0]null[v1]"
     logo = extras.get("logo")
     if logo and Path(logo.get("path", "")).is_file():
         args, scale, at = _logo(logo, n)
@@ -797,6 +802,6 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
     cover_t = min(1.2, (end - start) / 2)
     run(["ffmpeg", "-y", "-v", "error", "-ss", f"{cover_t:.2f}", "-i", f"{name}.mp4", "-frames:v", "1",
          "-q:v", "3", f"{name}.jpg"], cwd=work)
-    for ext in ("mp4", "jpg", "ass"):
+    for ext in (("mp4", "jpg", "ass") if ass is not None else ("mp4", "jpg")):
         shutil.move(str(work / f"{name}.{ext}"), str(out_dir / f"{name}.{ext}"))
     return {"file": f"{name}.mp4", "cover": f"{name}.jpg"}

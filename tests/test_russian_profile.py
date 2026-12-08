@@ -1,4 +1,4 @@
-"""Russian defaults, Cyrillic on finished clips and the local AI/Telegram integration."""
+"""Russian speech defaults, clean exports and local AI/Telegram integration."""
 import os
 import sys
 import tempfile
@@ -41,7 +41,7 @@ def main(data):
         status = client.get("/api/status").json()
         assert status["speech"]["ru"]["default"]
         assert not status["speech"]["en"]["default"]
-        assert status["cap_langs"]["ru"] == "Русский"
+        assert status["clean_export"] is True
 
         words = [{"w": word, "s": i * 0.5, "e": i * 0.5 + 0.35}
                  for i, word in enumerate(("Это", "точно", "клип"))]
@@ -69,11 +69,9 @@ def main(data):
             (Path(job["dir"]) / "clips").mkdir(exist_ok=True)
 
             def render_stub(_src, _out_dir, _name, clip_options, captions, *_args, **_kwargs):
-                assert clip_options["script"] == "ru"
-                assert [w["w"] for w in captions] == ["Это", "точно", "клип"]
-                ass = render.build_ass(captions, 0, 6, clip_options["hook"], "bounce", ["клип"], 400, 1400,
-                                       script=clip_options["script"])
-                assert "Noto Sans Bold" in ass and "Как это" in ass and "КЛИП" in ass
+                assert captions == []
+                assert jobs.shows(job, clip) == (False, False)
+                assert clip_options["title"] == title
                 return {}
 
             with patch.object(brain, "ask_ai", side_effect=RuntimeError("No model in this test")) as ask, \
@@ -83,7 +81,7 @@ def main(data):
                 assert clip["status"] == "done", clip.get("error")
                 jobs.render_one(job, clip, words)
                 notify.assert_called_once_with(f"Клип готов · 00:00:00 от начала записи\n{title}")
-                ask.assert_not_called()  # timed Russian captions render even when the text model is busy
+                ask.assert_not_called()  # clean exports never ask the model to rewrite captions
 
         saved = client.put("/api/settings", json={"telegram_token": "test-value", "telegram_chat": "123"}).json()
         assert saved["telegram_token"] is True and saved["telegram_chat"] == "123"

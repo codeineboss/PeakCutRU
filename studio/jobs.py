@@ -112,7 +112,7 @@ on_clip_ready: list = []   # callbacks (job, clip), run once when a clip first f
 
 DEFAULTS = {"min_clips": 10 if config.RUSSIAN_PROFILE else 0, "max_clips": 20 if config.RUSSIAN_PROFILE else 6,
             "min_len": 15, "max_len": 60, "style": "bounce", "layout": "blur", "quality": 720,
-            "range_start": None, "range_end": None, "captions": True, "hook_text": "", "description_text": "",
+            "range_start": None, "range_end": None, "captions": not config.RUSSIAN_PROFILE, "hook_text": "", "description_text": "",
             "lang": fetch_model.DEFAULT,        # lang: the language spoken
             "template": "", "cap_lang": "", "content_profile": "auto", "vision_mode": "auto"}
 
@@ -127,7 +127,7 @@ def clean_options(options) -> dict:
         if k == "captions":
             if not isinstance(v, bool):
                 raise ValueError("Captions must be on or off.")
-            out[k] = v
+            out[k] = False if config.RUSSIAN_PROFILE else v
             continue
         if k in ("hook_text", "description_text"):     # kept even when empty: it clears the creator's own text for this video
             out[k] = creators.clean_hook(v) if k == "hook_text" else creators.clean_description(v)
@@ -282,7 +282,7 @@ def _load_file(f: Path, uid: str):
     job.update(dir=str(f.parent), user=uid)
     job.setdefault("kind", "video")
     job.setdefault("creator", None)
-    job.setdefault("options", {}).setdefault("captions", True)
+    job.setdefault("options", {}).setdefault("captions", not config.RUSSIAN_PROFILE)
     if job.get("source_path"):
         job["source_path"] = _remap(job["source_path"], f.parent)
     if job.get("source", {}).get("path"):
@@ -389,6 +389,8 @@ def create(source: dict, options: dict, enqueue=True, creator=None, kind="video"
         base.update(cap_lang=c.get("cap_lang") or "")
     picked = clean_options(options)
     opts = {**base, **picked}
+    if config.RUSSIAN_PROFILE:
+        opts["captions"] = False
     if "max_clips" in picked and "min_clips" not in picked:
         opts["min_clips"] = min(opts["min_clips"], opts["max_clips"])
     else:
@@ -677,6 +679,8 @@ def _clip_sound(src: Path, a: float, b: float) -> tuple:
 def shows(job, clip) -> tuple:
     """(captions, heading): what this clip's style draws on it. Only these are asked of the AI, so a style without
     captions or without a heading costs nothing for them."""
+    if config.RUSSIAN_PROFILE:
+        return False, False
     look = clip.get("look") if isinstance(clip.get("look"), dict) else (job.get("options") or {}).get("look")
     if not isinstance(look, dict):
         return True, True

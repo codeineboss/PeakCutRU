@@ -1,0 +1,173 @@
+{
+  "version": "0.6.0-ru",
+  "checked_on": "2026-12-08",
+  "status": "passed",
+  "environment": "Linux cloud, isolated test data; user Windows PC unavailable",
+  "baseline": {
+    "command": "PEAKCUT_MIN_FREE_DISK_GB=0.5 .venv/bin/python tests/run.py",
+    "groups": 91,
+    "status": "passed",
+    "log_sha256": "71b849e651a1000beca0c6171b83afc977527de8ae996ca341ca652b0927f06d"
+  },
+  "final_suite": {
+    "command": "PEAKCUT_MIN_FREE_DISK_GB=0.5 .venv/bin/python tests/run.py",
+    "groups": 93,
+    "status": "passed",
+    "log_sha256": "5e4ca983bae205e3964b48a191dce68ae7a82a5fe4cf3da2331aed0060b686d3",
+    "timeline_checks": 31,
+    "clean_export_checks": 13
+  },
+  "ui_with_mock_job_responses": {
+    "status": "pass",
+    "mockedTimelineAndClipMetadata": true,
+    "realPlayableSyntheticMedia": true,
+    "wholeDuration": true,
+    "overlapLanes": true,
+    "wheelZoom": true,
+    "keyboardZoomResetFit": true,
+    "dragDraftNoAutomaticRender": true,
+    "keyboardNudge": true,
+    "repeatedHandleNudgesPreserveFocus": true,
+    "russianKeyboardPhysicalF": true,
+    "unsavedTimelineDraftToModal": true,
+    "modalDraftToTimeline": true,
+    "pollPreservesTimelinePlayerAndDraft": true,
+    "failedSavePreservesDraft": true,
+    "successfulSave": {
+      "start": 11.3,
+      "end": 20,
+      "captions": false
+    },
+    "modalWideSourceDefault": true,
+    "modalWheelZoomAndPreciseFields": true,
+    "mobileNoOverflow": true,
+    "cleanStylePreviews": true,
+    "captionControlsRemoved": true,
+    "removedLegacyRoutesRedirect": true,
+    "noSRT": true,
+    "pageErrors": []
+  },
+  "independent_real_server_browser_ffmpeg": {
+    "status": "passed",
+    "checks": [
+      "full-duration timeline and both clip segments present",
+      "overlapping clips use separate lanes",
+      "real source HTTP Range responds206 exactbytes",
+      "campaign/schedule/social entrypoints removed from sidebar",
+      "mousewheel zoom reduces visible interval",
+      "zero hotkey restores entire video",
+      "F hotkey works with Russian keyboard layout",
+      "repeatedhandlearrow nudges preservefocus",
+      "polling refresh preserves unsavedtimeline draft",
+      "rejected save retains draft and shows servererror",
+      "timeline draft transfers into perclipeditor",
+      "source mode is ready bydefault in redesignededitor",
+      "removed subtitle control absent in clipeditor",
+      "modal updates existing unsavedtimeline draft",
+      "actual API savesmanualbounds and rebuiltversion",
+      "new MP4 downloads through app",
+      "realrenderduration matches manual8.5seconds",
+      "MP4 has H264/AAC and no subtitletrack",
+      "sourcehash unchanged",
+      "modal draft returns to fulltimeline",
+      "mobilepage has no horizontal overflow",
+      "mobileeditor has reachable controls",
+      "browser has no unhandled errors"
+    ],
+    "checks_count": 23,
+    "fixture": "Synthetic40s H264/AAC testsrc+sine; no AI or selectionquality claim",
+    "manual_start": 12.25,
+    "manual_end": 20.75,
+    "mp4_audio_seconds": 8.5,
+    "mp4_video_seconds": 8.533333,
+    "mp4_container_seconds": 8.566341,
+    "size": 1258081,
+    "sha256": "509be552f42fb0e8e4ff61f6f6c00c5a8266127f684dfd5a7386d962cadaa81d",
+    "source_unchanged": true,
+    "codecs": [
+      "h264",
+      "aac"
+    ],
+    "resolution": [
+      1080,
+      1920
+    ],
+    "subtitle_tracks": 0
+  },
+  "additional_pointer_and_decoded_frame_checks": {
+    "status": "passed",
+    "checks_count": 6,
+    "checks": [
+      "real pointer drag adjusts clipstart",
+      "Escape cancels current drag without losing earlierdraft",
+      "desktop source player really decodes colorfulframes",
+      "compact close button remains visible above mobile player",
+      "mobile source player really decodes colorfulframes",
+      "no browsererrors"
+    ],
+    "escape_canceled": true,
+    "desktop": {
+      "max": 255,
+      "colored": 14400,
+      "readyState": 4,
+      "currentTime": 13,
+      "width": 640,
+      "height": 360
+    },
+    "mobile": {
+      "max": 255,
+      "colored": 14400,
+      "readyState": 4,
+      "currentTime": 13,
+      "width": 640,
+      "height": 360
+    },
+    "mobile_close_reachable": true
+  },
+  "black_backdrop": {
+    "real_mp4_pixel_checks": true,
+    "top_bottom_max_rgb": 3,
+    "original_picture_visible": true,
+    "old_overlay_settings_ignored": true,
+    "ass_stage_skipped": true,
+    "source_text_already_baked_in_not_removed": true
+  },
+  "source_hashes": {
+    "studio/config.py": "2d204885850ab43340985986f99980255b9aa96990826cda5e02af35dbab230d",
+    "studio/creators.py": "c298f7e4b2d7bb0a6237e27556733fb07dfdfa690be7116566e1fe9547f870e5",
+    "studio/jobs.py": "ba992ddb2037ca16c16a9711e89a0a82b98e638fcd00be1ab8d5f115b5e8218e",
+    "studio/render.py": "fdfe5d231c18ace549bd199cb5ef69627730f59c80bdafeb8c28d849c1a9909c",
+    "studio/templates.py": "a29cad71ddfbc7fed194534b9a47a6d2bf07d7833800406c0dc0308a3688a201",
+    "studio/server.py": "b5e3b62b897664f8b14541d0724bd66e327b85eae4df2e4be9bed72b45246fec",
+    "studio/video_timeline.py": "35bca0bbbcfba58e2789c91d2d53cb8324c33593d81ab02a48d22752a64011c7",
+    "web/index.html": "3d964c7a484613e8cd0ab7ac59da8bd5930fa8b2bd8090f504578268b92c5084",
+    "tests/run.py": "2ad8c4d7b0d4d2971ff41212d13d7f84aecacf58198d5ce97863046147d3afb8",
+    "tests/test_russian_profile.py": "2e34f24bf3049d8448b185ad400e711f2e82b9c2cd76858463b760a31f9f5fc7",
+    "tests/test_video_timeline.py": "b93d7d839857b6e6c09f4e8fd2ae037b188f716776ee7fa4ebd85f1f7a0d4290",
+    "tests/test_clean_exports.py": "8b18150e16c418198d05958ecd5962607f6ea665a39b7fae59d271bb56f0068c"
+  },
+  "scope": {
+    "selection_and_models_unchanged": true,
+    "internal_speech_and_word_timing_preserved": true,
+    "no_SRT_feature": true,
+    "no_uniquification_feature": true,
+    "old_generated_files_preserved": true,
+    "data_models_secrets_preserved": true,
+    "full_timeline_for_videos_only": true,
+    "partial_source_boundary_limits_disclosed": true,
+    "no_automatic_full_source_download": true
+  },
+  "not_verified": [
+    "Native Windows GUI, winget/UAC and desktop shortcut",
+    "Import into CapCut on user PC",
+    "New artistic selection quality or new model benchmark (selection intentionally unchanged)",
+    "User-provided original video in this test run",
+    "New live Twitch/Telegram end-to-end run"
+  ],
+  "proof_log_hashes": {
+    "editor-v060-review/report.json": "93f54413a26822d700fb932fd53b22251b5ea2f3cab238229014c1b35b3e0141",
+    "editor-v060-review/pixels-report.json": "fa2ccee3e094b09d7fd5948bccfa512258fd41ae5d6eb70c06b681a030a38cf7",
+    "editor-v060-review/pixels-final.log": "de47a8b700568725bbf19e0e831e2b32d5d89682266ab1be9a9334b5a4695de0",
+    "timeline-ui-v060/report.json": "0cefb3915c7f803ad4cb0719de84f7656dfbeaed3f9afe7e888b848d22ebef49"
+  }
+}

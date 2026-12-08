@@ -765,7 +765,7 @@ def status(request: Request):
             "tour": not accounts.settings()["tour_done"], "ask_rating": _ask_rating(),
             "youtube": accounts.youtube_ready(), "connect": {p: accounts.can_connect(p) and (accounts.app_open(p) or bool(getattr(me_, "is_admin", False))) for p in accounts.PLATFORM_NAMES}, "open": {p: accounts.can_connect(p) and accounts.app_open(p) for p in accounts.PLATFORM_NAMES}, "max_upload_mb": config.MAX_UPLOAD_MB, "upload_part_mb": config.UPLOAD_PART_MB, "max_batch": config.MAX_ACTIVE_JOBS_PER_USER,
             "styles": {k: v["label"] for k, v in render.STYLES.items()}, "layouts": render.LAYOUTS, "speech": _speech_brief(),
-            "cap_langs": brain.CAP_LANGS,
+            "cap_langs": brain.CAP_LANGS, "clean_export": config.RUSSIAN_PROFILE,
             "waiting_posts": posting.waiting(), "posted_posts": posting.posted(), "release": config.RELEASE}
 
 
@@ -1279,6 +1279,32 @@ def _clip_or_404(jid: str, cid: str):
     if not clip:
         raise HTTPException(404, "No such clip")
     return job, clip
+
+
+@app.get("/api/jobs/{jid}/timeline")
+def video_timeline_info(jid: str):
+    from . import video_timeline
+    job = _job_or_404(jid)
+    try:
+        return video_timeline.metadata(job)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except OSError:
+        raise HTTPException(400, "Сохранённое видео недоступно.")
+
+
+@app.get("/api/jobs/{jid}/timeline/source")
+def video_timeline_source(jid: str):
+    from . import video_timeline
+    job = _job_or_404(jid)
+    try:
+        source = video_timeline.whole_source(job)
+    except (OSError, ValueError):
+        source = None
+    if not source:
+        raise HTTPException(404, "Полное исходное видео не сохранено.")
+    return FileResponse(source.path, media_type=video_timeline.MIME_TYPES[source.path.suffix.lower()],
+                        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
 
 @app.get("/api/jobs/{jid}/clips/{cid}/editor")

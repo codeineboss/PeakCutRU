@@ -2096,7 +2096,7 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 /* Source preview uses source times; the exported MP4 stays in its own player. */
 .ce3-head{position:sticky;top:0;background:#fff;z-index:4;padding:6px 0}
 .ce3 .ce2-l{flex-direction:column;min-width:0}.ce3 .ce2-box{flex:1;width:100%;min-height:0;aspect-ratio:auto}
-.cd-source-tabs{display:flex;gap:4px;padding:8px;background:var(--panel,#fff)}.cd-source-tabs button{flex:1;font-size:11px;white-space:normal}.cd-source-tabs button[aria-pressed=true]{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-ink)}#cdduration{white-space:nowrap}
+.cd-source-tabs{display:flex;gap:4px;padding:8px;background:var(--panel,#fff)}.cd-source-tabs button{flex:1;font-size:11px;white-space:normal}.cd-source-tabs .cd-close{flex:0 0 32px;padding:4px}.cd-source-tabs button[aria-pressed=true]{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-ink)}#cdduration{white-space:nowrap}
 #cdsource{position:absolute;inset:0;background:#17110e}#cdsource[hidden]{display:none}#cdsource video{width:100%;height:100%;object-fit:contain}#cdsource .making{padding:20px;color:#fff;text-align:center}
 .cd-editor{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:9px;min-width:0}.cd-editor h3{font-size:13px;margin:0}.cd-editor p{font-size:11px;line-height:1.45;color:var(--dim);margin:0}.cd-editor .row{gap:5px;flex-wrap:wrap}.cd-editor .btn{font-size:11px}
 .cd-track{height:54px;position:relative;margin:4px 12px 0;touch-action:none;cursor:crosshair;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 1px),var(--line) calc(10% - 1px),var(--line) 10%);border-block:1px solid var(--line)}
@@ -2264,6 +2264,12 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 .tp9-cam.styled::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--cb,none);z-index:1;pointer-events:none}
 /* the cam's picture fills its box a hair past the edge, so no gap shows between it and a rounded edge or border */
 .tp9-cam.real video,.tp9-cam.real img{inset:-2%;width:104%;height:104%}
+/* Whole-video timeline. Its element survives progress polling. */
+.job-timeline{margin:14px 0 20px;padding:14px;border:1px solid var(--line-2);border-radius:12px;background:var(--panel,#fff);min-width:0;outline:none}.job-timeline:focus-visible{outline:2px solid var(--brand);outline-offset:2px}.jt-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.jt-toolbar h3{margin:0;font-size:14px}.jt-toolbar>span:not(.grow){font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}.jt-axis{display:flex;justify-content:space-between;gap:4px;font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums;margin:14px 0 4px}.jt-axis span{min-width:0;white-space:nowrap}.jt-track{position:relative;margin:0 11px;min-height:54px;background:repeating-linear-gradient(90deg,var(--muted) 0,var(--muted) calc(10% - 1px),var(--line) calc(10% - 1px),var(--line) 10%);border-block:1px solid var(--line-2);cursor:crosshair;touch-action:pan-y;isolation:isolate}.jt-track [data-jt=ranges]{position:absolute;inset:0;overflow:hidden;pointer-events:none}.jt-available{position:absolute;bottom:0;height:4px;background:var(--good);opacity:.5}.jt-segment{position:absolute;height:24px;background:var(--brand-soft);border:1px solid var(--brand);border-radius:4px;min-width:12px;max-width:100%;z-index:1}.jt-segment.on{background:var(--brand);z-index:2}.jt-segment.dirty{border-style:dashed;border-width:2px}.jt-segment-pick{height:100%;width:100%;padding:0;border:0;background:none;color:var(--brand-ink);font:700 11px inherit;cursor:pointer;overflow:hidden;text-align:center}.jt-segment-pick:hover{background:rgba(255,255,255,.25)}.jt-handle{position:absolute;top:-3px;bottom:-3px;width:18px;z-index:3;padding:0;background:var(--brand-deep);color:#fff;border:1px solid var(--brand-ink);border-radius:4px;font-weight:700;cursor:ew-resize;touch-action:none}.jt-handle.start{left:-9px}.jt-handle.end{right:-9px}.jt-handle:focus-visible{outline:2px solid var(--text);outline-offset:2px}.jt-playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--text);pointer-events:none;z-index:4}.jt-pan{display:flex;align-items:center;gap:8px;margin:7px 0 12px;font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}.jt-pan input{flex:1;min-width:40px;accent-color:var(--brand)}.jt-selected{border-top:1px solid var(--line);padding-top:10px}.jt-title{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:8px}.jt-title b{font-size:12px;max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jt-fields{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}.jt-fields label{display:flex;flex-direction:column;gap:4px;font-size:11px;max-width:140px;flex:1}.jt-fields input{width:100%;min-width:95px;padding:7px 8px;border:1px solid var(--line-2);border-radius:6px;font:12px inherit;font-variant-numeric:tabular-nums}.jt-fields>span{font-size:11px;color:var(--dim);align-self:center;font-variant-numeric:tabular-nums}.jt-note{font-size:11px;color:var(--dim);margin:9px 0 0;line-height:1.5}.jt-help{margin-top:7px;font-size:11px;color:var(--dim)}.jt-help summary{cursor:pointer}.jt-help p{margin-bottom:0;line-height:1.5}.jt-player{margin-top:12px;background:#000;border-radius:8px;overflow:hidden}.jt-player video{display:block;width:100%;max-height:360px;object-fit:contain}.jt-player p{color:#fff;padding:16px}.job-analysis{font-size:11px;color:var(--dim);margin:4px 0 8px}.job-analysis>summary{cursor:pointer}.job-analysis .clip-reason{margin-top:8px}
+/* The source and boundary controls share a wide column; metadata has its own scroll area. */
+#clipdlg:has(.ce3){width:min(1180px,calc(100vw - 24px));max-height:calc(100vh - 24px)}.ce3{width:100%;height:min(930px,calc(100vh - 24px));grid-template-columns:minmax(0,1fr) 320px}.ce3 .ce2-l{background:var(--panel,#fff)!important;display:flex;flex-direction:column;overflow:auto;min-width:0}.ce3 .ce2-box{height:clamp(190px,42vh,420px);flex:none;width:100%;background:#000}.ce3 .cd-source-tabs{flex:none}.ce3 #cdeditor{padding:12px}.ce3 .cd-editor{padding:12px;gap:8px;background:var(--panel,#fff)}.ce3 .cd-editor:focus-visible{outline:2px solid var(--brand);outline-offset:2px}.cd-editor-bar{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.cd-editor-bar h3{margin-right:5px}.ce3 .cd-track{height:64px}.ce3 .cd-bounds{gap:16px}.ce3 .cd-bound .row{display:flex;flex-wrap:nowrap}.ce3 .cd-bound .row .btn{flex:1}.ce3 .cd-words{max-height:64px}.ce3 .cd-editor p{font-size:11px}.ce3 .ce2-r{padding:12px;min-width:0}.ce3 .ce-foot{position:sticky;bottom:-12px;background:#fff;padding-bottom:12px}.ce3 .ce3-head{top:-12px}.ce3 #cdsource{background:#000}.ce3 .cd-bound input{font-size:14px;padding:9px}.ce3 .cd-editor>[data-act=cdsavebounds]{font-size:12px;padding:10px}.tp9{background-color:#000}
+@media(max-width:820px){#clipdlg:has(.ce3){width:calc(100vw - 12px);max-width:calc(100vw - 12px)}.ce3{grid-template-columns:1fr;display:flex;flex-direction:column;overflow:auto;height:calc(100vh - 20px)}.ce3 .ce2-l{overflow:visible;flex:none}.ce3 .ce2-box{height:36vh}.ce3 .ce2-r{overflow:visible;flex:none}.ce3 .ce3-head{position:static}.ce3 .ce-foot{position:static}.jt-axis span:nth-child(even){display:none}.jt-toolbar .btn{padding:5px 7px}.jt-fields{gap:6px}.jt-fields>span{width:100%}.jt-title b{max-width:65%}.job-timeline{padding:10px}.jt-fields label{max-width:none}.jt-fields [data-jta=save]{width:100%}}
+
 </style>
 </head>
 <body>
@@ -2388,7 +2394,7 @@ function ruStage(t) {
   for (const [from,to] of phrases) { if (v.startsWith(from)) return to + v.slice(from.length); }
   return v;
 }
-const RU_STYLE_NAMES = {"b-bounce":"Прыжок", "b-hype":"Акцент", "b-clean":"Простой", "b-box":"Плашка", "b-fill":"Заливка", "b-word":"По одному слову", "b-minimal":"Минимальный", "b-full":"Полный экран", "b-podcast":"Подкаст", "b-cam":"Камера сверху"};
+const RU_STYLE_NAMES = {"b-black":"Чёрный фон", "b-bounce":"Размытый фон", "b-hype":"Акцент", "b-clean":"Простой", "b-box":"Плашка", "b-fill":"Заливка", "b-word":"По одному слову", "b-minimal":"Минимальный", "b-full":"Полный экран", "b-podcast":"Подкаст", "b-cam":"Камера сверху"};
 const RU_LAYOUT_NAMES = {blur:"Полный кадр с размытым фоном", zoom:"Увеличение с размытым фоном", crop:"Заполнить экран: центр", left:"Заполнить экран: левая часть", right:"Заполнить экран: правая часть", fit:"Полный кадр на чёрном фоне", split:"Два участника: один над другим", gameplay:"Игра и камера в углу", podcast:"Подкаст: слежение за камерой"};
 const RU_LANG_NAMES = {original:"Как в оригинале", rom:"Хинди / урду латиницей", en:"Английский", ur:"Урду", hi:"Хинди", es:"Испанский", pt:"Португальский", fr:"Французский", de:"Немецкий", it:"Итальянский", id:"Индонезийский", tr:"Турецкий", ru:"Русский"};
 function localizeUiData(path, d) {
@@ -2607,7 +2613,7 @@ const PLAT = {
 const APPS_BAR = {youtube: ["YouTube", "#FF0000", '<svg viewBox="0 0 24 24"><path fill="#fff" d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.5A3.02 3.02 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3.02 3.02 0 0 0 2.12 2.14c1.88.5 9.38.5 9.38.5s7.5 0 9.38-.5a3.02 3.02 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81zM9.55 15.57V8.43L15.82 12l-6.27 3.57z"/></svg>'], instagram: ["Instagram", "linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)", '<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23a3.7 3.7 0 0 1-.9 1.38c-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16zM12 5.84a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32zm0 10.16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.85a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88z"/></svg>'],
                   tiktok: ["TikTok", "#000", '<svg viewBox="0 0 24 24"><path fill="#fff" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.3 0 .59.04.86.13v-3.5a6.37 6.37 0 0 0-.86-.05A6.34 6.34 0 0 0 3.15 15.7a6.34 6.34 0 0 0 10.86 4.43 6.3 6.3 0 0 0 1.81-4.43V8.73a8.2 8.2 0 0 0 4.77 1.52V6.8a4.85 4.85 0 0 1-1-.11z"/></svg>']};
 function ruLocal() { return S.status.accounts === false && !!S.status.speech?.ru?.default; }
-function personalMode() { return ruLocal() && !S.extra; }
+function personalMode() { return ruLocal(); }
 function uiProviderName(v) { return ({"Ollama (on this machine)":"Ollama на этом ПК", "LM Studio (on this machine)":"LM Studio на этом ПК", "Custom (OpenAI-compatible)":"Другой совместимый сервис"})[v] || v || "Не настроен"; }
 function helpPage() { return `<div class="card"><h2>Как пользоваться PeakCut RU</h2>
 <p>Обычный рабочий процесс: добавить свой Twitch-канал → записать эфир → выбрать моменты → скачать MP4 → смонтировать в CapCut.</p>
@@ -2616,13 +2622,12 @@ function helpPage() { return `<div class="card"><h2>Как пользовать�
 <p>Автозапись — отдельный переключатель в настройках стримера. Она проверяет начало эфира примерно каждые две минуты, пока приложение работает и ПК включён. Закрытие браузера или окна установщика не останавливает фоновое приложение. Запись останавливается кнопкой в карточке эфира.</p>
 <h3>3. Автоматический отбор</h3><p>Распознавание речи создаёт русский текст со словными тайм-кодами. Выбранная локальная модель читает расшифровку и ищет завершённые эпизоды. Время и цитаты берутся из исходного текста; отдельно проверяется, понятны ли завязка и результат. Чат и громкость помогают оценивать реакцию. Для длинных загруженных видео сначала сравниваются кандидаты из всех частей, затем собираются самые сильные по оценке модели. Это не гарантирует художественное качество; в эфирах клипы по-прежнему создаются во время записи. Интервал ИИ — частота проверки, а не длина клипа. Порог, длительность и правило учёта реакции находятся в настройках стримера.</p>
 <p>Выберите тип моментов: игровые события, разговор, юмор и реакции, смешанный или автоматический выбор критериев. Для видео по ссылке настройки находятся под полем ввода; для эфиров — в настройках стримера. Визуальный поиск дополняет речевой: локальная модель получает восемь кадров по порядку, отдельно описывает видимые состояния и ищет связанное действие с результатом. На странице «ИИ» можно выбрать модель изображения и вернуть редкую проверку трёх кадров. Модель речи и распознавание не заменяются. Расширенная проверка требует больше времени; выключенный анализ оставляет отбор по речи и доступным сигналам. В карточке клипа можно посмотреть основание выбора. Визуальные предложения требуют просмотра перед использованием. Смена профиля не обучает веса модели.</p>
-<p>Несколько кадров не показывают всё происходящее: быстрый клатч, мимика или действие между кадрами могут быть пропущены. В карточке клипа можно посмотреть причину выбора и результат проверки изображения. Автоматический отбор может ошибаться или ничего не выбрать. Проверьте границы, имена, сленг и субтитры; нужный момент можно сохранить вручную.</p>
+<p>Несколько кадров не показывают всё происходящее: быстрый клатч, мимика или действие между кадрами могут быть пропущены. В карточке клипа можно посмотреть причину выбора и результат проверки изображения. Автоматический отбор может ошибаться или ничего не выбрать. Проверьте границы, имена и сленг; нужный момент можно сохранить вручную.</p>
 <h3>4. Подборка из видео</h3><p>Перед обработкой видео выберите «Не меньше клипов» и «Не больше клипов»: по умолчанию 10 и 20. Сначала программа ищет подтверждённые моменты, затем дополнительные варианты. «Черновик для отбора» — реальный участок речи для ручного просмотра, его яркость и законченный смысл не подтверждены. Под видео показано, сколько клипов готово и почему минимум мог не набраться. Запись эфиров использует прежние настройки.</p>
-<h3>5. Ручной выбор границ</h3><p>Откройте клип и вкладку «Исходник и границы». Двигайте начало и конец на шкале, вводите точное время или ставьте границу в позицию курсора. Просмотрите выбранное и нажмите «Сохранить границы и пересобрать MP4». Длина — 3–180 секунд; редактор показывает доступные пределы сохранённого исходника. Готовый MP4 изменится после пересборки.</p>
-<h3>6. Экспорт в CapCut</h3><p>Откройте готовый клип, проверьте границы, название и стиль. Переключатель «Добавлять субтитры» действует при следующем рендере. Для версии без субтитров выключите его и пересоберите клип. Затем нажмите «Скачать MP4» и импортируйте файл в CapCut. Вшитые субтитры в готовом MP4 отдельно не выключаются.</p>
-<h3>ИИ и статистика</h3><p>Ollama запускает Gemma на вашем ПК. Для этого режима API-ключ и оплата запросов не нужны. Токены — единицы текста, которые обрабатывает модель; это счётчик нагрузки, а не сумма к оплате. Скорость зависит от CPU, GPU и памяти. Модель меняется на странице «ИИ».</p>
+<h3>5. Ручной выбор границ</h3><p>Над клипами находится таймлайн всего видео. Отрезки показывают найденные моменты. Нажмите отрезок, увеличьте шкалу колесом или кнопкой «Клип · F», затем двигайте его края. + / − меняют масштаб, 0 показывает всё видео, стрелки двигают курсор, I и O ставят границы. Ползунок под шкалой перемещает видимую область. Изменения не запускают рендер: нажмите «Сохранить и пересобрать».</p><p>Внутри клипа остаётся редактор с исходником, точными полями времени и шагом 0,1 с. Длина — 3–180 секунд. Если исходник сохранён только фрагментами, расширение ограничено доступными кадрами. Полный таймлайн не восстанавливает удалённое видео.</p>
+<h3>6. Экспорт в CapCut</h3><p>PeakCut RU экспортирует чистое видео без добавленных субтитров и заголовков поверх кадра. Распознавание речи продолжает работать для поиска моментов. Стиль «Чёрный фон» помещает исходник на чистый чёрный фон без размытия. Нажмите «Скачать MP4» и импортируйте файл в CapCut. Уже собранные ранее MP4 сохраняются: для чистой версии пересоберите клип. Текст, который уже присутствует в самом исходном видео, сохраняется.</p>
+<h3>ИИ и статистика</h3><p>Ollama запускает выбранную модель на вашем ПК. Для этого режима API-ключ и оплата запросов не нужны. Токены — единицы текста, которые обрабатывает модель; это счётчик нагрузки, а не сумма к оплате. Скорость зависит от CPU, GPU и памяти. Модель меняется на странице «ИИ».</p>
 <h3>Telegram</h3><p>В настройках укажите токен бота и Chat ID, сохраните и отправьте тест. После первого успешного рендера клипа из эфира приходит название и время от начала локальной записи. Повторный рендер не повторяет уведомление. Токен вводится только локально.</p>
-<h3>Что находится в «Дополнительно»</h3><p>Кампании — сторонние предложения брендов с условиями оплаты за публикации и просмотры. PeakCut сам не выплачивает деньги. Расписание — очередь публикаций в соцсети. Подключение аккаунтов нужно только для публикации из PeakCut; для записи, MP4 и CapCut оно не требуется. Эти функции доступны отдельно и сами по себе не включают автопубликацию.</p>
 <p>Приложение основано на открытом PeakCut. Лицензия MIT и сведения об авторах сохранены в файлах проекта.</p></div>`; }
 function advancedPage() { return `<div class="card"><h2>Дополнительные возможности</h2><p>Для записи Twitch, готовых MP4 и монтажа в CapCut эти разделы не нужны. Здесь сохранены необязательные функции исходного проекта.</p>
 <div class="steps across"><button class="step" data-act="go" data-v="campaigns"><span><b>Кампании брендов</b><span class="d">Сторонние предложения и правила для рекламных клипов. Условия и выплаты — на площадке кампании.</span></span></button>
@@ -2635,7 +2640,7 @@ function drawPersonalOverview() {
  const active=S.jobs.filter(j=>j.status==="live"), done=S.jobs.reduce((n,j)=>n+(j.clips||[]).filter(c=>c.status==="done").length,0), making=S.jobs.reduce((n,j)=>n+(j.clips||[]).filter(c=>["queued","rendering"].includes(c.status)).length,0);
  const autos=S.creators.filter(c=>c.auto_watch);
  put(box,`<div class="kpis"><div class="kpi"><b>${active.length}</b><span>Идёт запись</span></div><div class="kpi"><b>${done}</b><span>Готовые клипы</span></div><div class="kpi"><b>${making}</b><span>Клипы в обработке</span></div><div class="kpi"><b>${S.creators.length}</b><span>Ваши стримеры</span></div></div>
- <div class="card"><h2>Ваш рабочий процесс</h2><div class="steps across"><button class="step" data-act="go" data-v="discover" data-t="mine"><span><b>1. Стример и запись</b><span class="d">Выберите свой канал и начните запись доступного эфира.</span></span></button><button class="step" data-act="go" data-v="library"><span><b>2. Готовые клипы</b><span class="d">Откройте, проверьте субтитры и скачайте MP4 для CapCut.</span></span></button><button class="step" data-act="go" data-v="help"><span><b>3. Подсказки</b><span class="d">Буфер, ручные клипы, ИИ, стили и Telegram.</span></span></button></div></div>
+ <div class="card"><h2>Ваш рабочий процесс</h2><div class="steps across"><button class="step" data-act="go" data-v="discover" data-t="mine"><span><b>1. Стример и запись</b><span class="d">Выберите свой канал и начните запись доступного эфира.</span></span></button><button class="step" data-act="go" data-v="library"><span><b>2. Готовые клипы</b><span class="d">Откройте, проверьте границы и скачайте MP4 для CapCut.</span></span></button><button class="step" data-act="go" data-v="help"><span><b>3. Подсказки</b><span class="d">Буфер, ручные клипы, ИИ, стили и Telegram.</span></span></button></div></div>
  ${autos.length?`<div class="card"><h3>Автозапись включена</h3><p>Пока приложение работает, оно проверяет начало эфиров этих стримеров:</p><div class="row">${autos.map(c=>`<button class="btn" data-act="go" data-v="c:${esc(c.id)}" data-t="setup">${esc(c.name)}</button>`).join("")}</div></div>`:""}
  <div class="card"><h2>Ваши каналы</h2>${S.creators.length?`<div class="row">${S.creators.map(c=>`<button class="btn" data-act="go" data-v="c:${esc(c.id)}">${esc(c.name)}${c.live_job?" · идёт запись":""}</button>`).join("")}</div>`:`<p>Добавьте первый канал. Случайные рекомендации в ваш список не добавляются.</p><button class="btn primary" data-act="newcreator">Добавить стримера</button>`}</div>`);
 }
@@ -2898,7 +2903,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
     (S.status.user?.role === "admin" && S.status.accounts !== false ? `<h4><span>Owner</span></h4><a class="nav-item" href="/admin" title="Admin dashboard" style="text-decoration:none">${ic("shield")}<span class="label">Admin dashboard</span></a>` : ""));
   const st = S.status;
   const k = S.status.ai;
-  put($("#foot"), (st.user ? nav("styles", ic("sliders"), "Стили") + (ruLocal()?nav("advanced",ic("sliders"),"Дополнительно")+nav("help",ic("chat"),"Справка"):"") + nav("settings", ic("cog"), "Настройки") : "") + (k ? `<button class="ai-card ${S.view === "usage" ? "on" : ""}" data-act="go" data-v="usage" title="${k.ready ? `AI: ${esc(k.provider || "ready")}, ${k.today_calls || 0} запросов сегодня` : "The AI is not set up"}">
+  put($("#foot"), (st.user ? nav("styles", ic("sliders"), "Стили") + (ruLocal()?nav("help",ic("chat"),"Справка"):"") + nav("settings", ic("cog"), "Настройки") : "") + (k ? `<button class="ai-card ${S.view === "usage" ? "on" : ""}" data-act="go" data-v="usage" title="${k.ready ? `AI: ${esc(k.provider || "ready")}, ${k.today_calls || 0} запросов сегодня` : "The AI is not set up"}">
       <span class="ai-ic">${ic("bolt")}</span><span class="ai-tx"><small>ИИ</small><b>${k.ready ? esc(uiProviderName(k.provider || "Готово")) : "Не настроено"}</b></span>${k.ready ? `<span class="ai-n">${(k.today_calls || 0).toLocaleString()} сегодня</span>` : ""}</button>` : "") +
     (S.status.user ? `<div class="me"><button class="me-btn" data-act="acctmenu" aria-haspopup="menu" aria-expanded="false">${meAvatar(S.status.user)}
       <span class="who">${S.status.accounts === false ? `<b>Справка</b><span>Помощь и обновления</span>` : `<b>${esc(S.status.user.name)}</b><span>${esc(S.status.user.email)}</span>`}</span></button>
@@ -2939,7 +2944,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
     act = (L.repo ? `<a class="btn" href="${esc(L.repo)}" target="_blank" rel="noopener" title="Star PeakCut on GitHub">${ic("github")}<span>Star<span class="long"> on GitHub</span></span></a>` : "")
         + (L.follow ? `<a class="btn primary" href="${esc(L.follow)}" target="_blank" rel="noopener" title="Follow the maker of PeakCut on Instagram">${ic("instagram")}Follow me</a>` : "");
   }
-  act = ruLocal() ? `<button class="btn" data-act="go" data-v="${S.extra && S.view!=="advanced"?"advanced":"help"}">${S.extra && S.view!=="advanced"?"Дополнительно":"Как пользоваться"}</button>` : `${appsBar()}${act}`;   // on every page, before the page's own buttons
+  act = ruLocal() ? `<button class="btn" data-act="go" data-v="help">Как пользоваться</button>` : `${appsBar()}${act}`;   // on every page, before the page's own buttons
   const me = S.status.user;
   const kk = S.status.ai;
   const up = S.status.update;
@@ -3101,7 +3106,7 @@ const WN_TITLE = "PeakCut RU";
 const WN = [
   {ic: "bolt", t: "Поиск по речи и изображению", tag: "0.5.0", d: "Прежний отбор по речи сохранён. Визуальная модель отдельно проверяет восемь кадров по порядку и предлагает моменты для просмотра. На странице ИИ для нового режима рекомендуются Qwen 3.5 4B для изображения и его отбора. Сохранённая модель речи остаётся вашей."},
   {ic: "sliders", t: "Границы клипов", tag: "Редактор", d: "Откройте «Исходник и границы», уточните начало и конец на шкале и пересоберите MP4. Визуальные предложения имеют приблизительные границы."},
-  {ic: "sliders", t: "Русская речь", tag: "RU", d: "Для новых видео и стримеров выбран русский язык. Субтитры со словными тайм-кодами можно отключить перед рендером."},
+  {ic: "sliders", t: "Русская речь", tag: "RU", d: "Для новых видео и стримеров выбран русский язык. Распознавание со словными тайм-кодами помогает искать моменты; MP4 экспортируется без текста поверх кадра."},
   {ic: "user", t: "Клипы из эфира", tag: "Twitch", d: "Запишите эфир и сохраните последние 30 секунд. Автоматический отбор использует расшифровку, чат и громкость; результат зависит от содержания эфира."},
   {ic: "bell", t: "Уведомления в Telegram", tag: "Настройки", d: "Введите токен и Chat ID только в локальных настройках, сохраните и отправьте тест. Автопубликация по умолчанию выключена."},
 ];
@@ -3605,7 +3610,9 @@ addEventListener("popstate", e => {
   const [v, tab] = fromPath(location.pathname); go(v, tab, true);
 });
 function go(v, tab, fromHistory, advancedContext=false) {
-  S.extra=ruLocal()&&(advancedContext||["advanced","campaigns","schedule"].includes(v)||(v==="settings"&&tab==="apps")||(v.startsWith("c:")&&tab==="campaign"));
+  $$(".job-timeline video").forEach(v=>v.pause());
+  S.extra=false;
+  if(ruLocal()){ if(["advanced","campaigns","schedule"].includes(v)){v="library";tab="clips";fromHistory=false;} if(v==="settings"&&tab==="apps")tab="alerts"; if(v.startsWith("c:")&&tab==="campaign")tab="clips"; }
   if (v.startsWith("c:") && !S.creators.some(c => "c:" + c.id === v)) v = "overview";
   if (S.extra && Date.now() - (S.mc.at || 0) > 30000) loadMyCamps().then(() => { if (S.extra && creator() && S.ctab === "campaign") drawCreatorForm(); });
   S.view = v; if (tab) S.ctab = tab; else if (!v.startsWith("c:")) S.ctab = "clips";
@@ -3644,7 +3651,7 @@ function go(v, tab, fromHistory, advancedContext=false) {
   if (v === "overview") loadOverview();
 }
 function setTab(t) {
-  S.extra=ruLocal()&&(t==="campaign" || (t==="setup"&&S.extra));
+  S.extra=false; if(ruLocal()&&t==="campaign")t="clips";
   S.ctab = t;
   if (S.view.startsWith("c:")) remember(S.view, t, "replace");
   drawShell();
@@ -3674,7 +3681,7 @@ function scoutFields(c, composer = false) {
 
 /* ============================================================ add bar */
 function drawAdd(variant) {
-  const c = creator(), cr = c ? campRules(c, camps(c).find(e => e.key === c.campaign_use)) : null;     // the campaign in use sets the starting options
+  const c = creator(), cr = c ? campRules(c, personalMode() ? null : camps(c).find(e => e.key === c.campaign_use)) : null;     // the campaign in use sets the starting options
   $("#add").innerHTML = `<form class="composer ${variant === "hero" ? "big" : "compact"}" id="addform">
     <div class="composer-input">${ic("link")}<input id="url" placeholder="Вставьте ссылку на видео YouTube, Twitch или Kick" autocomplete="off" aria-label="Ссылка на видео"></div>
     <div class="att" id="att"><div><div class="att-in" id="attIn"></div></div></div>
@@ -3696,16 +3703,16 @@ function drawAdd(variant) {
         ${stepper("o_min", "Минимум", cr?.min_len ?? 15, 5, 120, 5, "s")}
         ${stepper("o_maxlen", "Максимум", cr?.max_len ?? 60, 10, 180, 5, "s")}
       </div></div>
-      <div class="ob wide"><label class="f"><span class="ot" style="margin:0">Заголовок каждого клипа <span style="font-weight:400">(необязательно)</span></span>
-        <input id="o_hook" maxlength="60" autocomplete="off" value="${esc(c?.hook_text || "")}" placeholder="Оставьте пустым, чтобы ИИ написал заголовок отдельно для каждого клипа" aria-label="Заголовок каждого клипа"></label></div>
+      ${ruLocal() ? "" : `<div class="ob wide"><label class="f"><span class="ot" style="margin:0">Заголовок каждого клипа <span style="font-weight:400">(необязательно)</span></span>
+        <input id="o_hook" maxlength="60" autocomplete="off" value="${esc(c?.hook_text || "")}" placeholder="Оставьте пустым, чтобы ИИ написал заголовок отдельно для каждого клипа" aria-label="Заголовок каждого клипа"></label></div>`}
       <div class="ob wide"><label class="f"><span class="ot" style="margin:0">Описание каждого клипа <span style="font-weight:400">(необязательно)</span></span>
         <textarea id="o_desc" rows="3" maxlength="2000" placeholder="Оставьте пустым, чтобы ИИ написал описание отдельно для каждого клипа. Введённый здесь текст будет одинаковым для всех клипов." aria-label="Описание каждого клипа">${esc(c?.description_text || "")}</textarea></label></div>
-      <div class="ob"><div class="ot cap-head"><span>Субтитры</span>
-        <label><input type="checkbox" id="o_captions" data-caption-toggle checked>Добавлять субтитры</label></div></div>
+      ${ruLocal() ? "" : `<div class="ob"><div class="ot cap-head"><span>Субтитры</span>
+        <label><input type="checkbox" id="o_captions" data-caption-toggle checked>Добавлять субтитры</label></div></div>`}
       <div class="ob"><div class="ot">Фрагмент видео</div><div class="range">
         <label>От<input id="o_from" type="number" min="0" placeholder="начало" aria-label="С какой минуты">мин</label>${ic("arrowr")}
         <label>До<input id="o_to" type="number" min="0" placeholder="конец" aria-label="По какую минуту">мин</label></div></div>
-      <div class="ob"><div class="ot">Язык субтитров</div><label class="lang-sel">${ic("chat")}<select id="o_caplang" aria-label="Язык субтитров">${langItems().map(x => `<option value="${esc(x.v)}">${esc(x.label)}</option>`).join("")}</select>${ic("caret")}</label></div>
+      ${ruLocal() ? "" : `<div class="ob"><div class="ot">Язык субтитров</div><label class="lang-sel">${ic("chat")}<select id="o_caplang" aria-label="Язык субтитров">${langItems().map(x => `<option value="${esc(x.v)}">${esc(x.label)}</option>`).join("")}</select>${ic("caret")}</label></div>`}
     </div></div>`}</form>`;
   drawAtt(); hqNote();
 }
@@ -3803,7 +3810,9 @@ function jobOptions() {
   const o = {min_clips:n("#o_minclips"), max_clips:n("#o_max"), min_len:n("#o_min"), max_len:n("#o_maxlen")};      // the quality follows the style
   if ($("#o_tpl")?.value) o.template = $("#o_tpl").value;
   if ($("#o_camp")?.value) o.campaign = $("#o_camp").value;
-  if ($("#o_hook")) { o.hook_text = $("#o_hook").value.trim(); o.description_text = $("#o_desc").value.trim(); }
+  if ($("#o_hook")) o.hook_text = $("#o_hook").value.trim();
+  if ($("#o_desc")) o.description_text = $("#o_desc").value.trim();
+  if (ruLocal()) o.captions = false;
   const capt = $("#o_captions");          // sent when it is off, or changed by hand: otherwise the style and the streamer decide
   if (capt && (!capt.checked || capt.dataset.overridden)) o.captions = capt.checked;
   if ($("#o_profile")) o.content_profile = $("#o_profile").value;
@@ -4025,9 +4034,9 @@ function langNote(A, lang) {
   $("#langnote")?.remove();
   $("#addform .composer-bar").insertAdjacentHTML("afterend", `<div class="note" id="langnote" style="margin:12px 0 0">${ic("down")}<span>
     <b>Сначала нужна модель распознавания: ${esc(sp.label)}.</b> ${admin ? `Размер — около ${esc(sp.size_mb)} МБ. Модель загружается один раз; обработка начнётся после загрузки.` : `Попросите администратора добавить ${esc(sp.label)} в разделе «Настройки → Модели речи».`}
-    ${onlyYT ? `<br><span class="sub">На YouTube можно использовать готовые субтитры видео.</span>` : ""}
+    ${onlyYT ? `<br><span class="sub">На YouTube можно использовать готовую расшифровку для поиска моментов.</span>` : ""}
     <span class="row" style="margin-top:10px">${admin ? `<button type="button" class="btn sm primary" data-act="langdl" data-v="${esc(lang)}">Скачать модель и создать клипы</button>` : ""}
-    ${onlyYT ? `<button type="button" class="btn sm" data-act="langgo" data-v="${esc(lang)}">Создать клипы с субтитрами YouTube</button>` : ""}
+    ${onlyYT ? `<button type="button" class="btn sm" data-act="langgo" data-v="${esc(lang)}">Использовать расшифровку YouTube для поиска</button>` : ""}
     <button type="button" class="btn sm ghost" data-act="langno">Отмена</button></span></span></div>`);
 }
 async function makeClips() {      // never leaves the button stuck: anything unexpected puts it back and says so
@@ -4303,13 +4312,87 @@ function putClips(box, j, list) {
   });
   [...box.children].forEach(x => { if (!keep.has(x.dataset.k)) x.remove(); });
 }
+// Each video's timeline keeps its DOM and unsaved edits while progress polls refresh the cards.
+const JTL = new Map();
+function jtState(j) {
+  let x = JTL.get(j.id);
+  if (!x) { x = {jid:j.id, lo:0, hi:Number(j.duration)||0, head:0, selected:j.clips[0]?.id, drafts:new Map(), seq:0}; JTL.set(j.id,x); }
+  return x;
+}
+function jtSelect(x,id){if(x.selected!==id){x.previewSeq=(x.previewSeq||0)+1;x.el?.querySelector('video')?.pause();const box=x.el?.querySelector('[data-jt=player]');if(box)box.hidden=true;}x.selected=id;}
+function jtBounds(x,c) { return x.drafts.get(c.id) || {start:Number(c.draft?.start ?? c.start), end:Number(c.draft?.end ?? c.end)}; }
+function jtTotal(x,j) { if(x.info?.full_source && Number(x.info.duration)>0)return Number(x.info.duration);return Math.max(0,Number(x.info?.duration)||0,Number(j.duration)||0,...j.clips.map(c=>Number(c.end)||0)); }
+function jtLimits(x,c) { const m=x.info?.clips?.find(a=>a.id===c.id); return {lo:Number(m?.available_start ?? c.start),hi:Number(m?.available_end ?? c.end),editable:!!x.info?.editable && m?.editable===true && Number.isFinite(m?.available_start) && Number.isFinite(m?.available_end)}; }
+function jtAttach(el,j) {
+  const x=jtState(j); x.el=el;
+  if (!el.dataset.wired) {
+    el.dataset.wired='1'; el.classList.add('job-timeline'); el.tabIndex=0; el.setAttribute('aria-label','Таймлайн всего видео. Колесо — масштаб, плюс и минус — масштаб, 0 — всё видео, F — выбранный клип.');
+    el.innerHTML=`<div class="jt-toolbar"><h3>Таймлайн видео</h3><span data-jt="zoom"></span><span class="grow"></span><button class="btn sm" data-jta="out" aria-label="Уменьшить масштаб">−</button><button class="btn sm" data-jta="in" aria-label="Увеличить масштаб">+</button><button class="btn sm" data-jta="all">Всё видео · 0</button><button class="btn sm" data-jta="fit">Клип · F</button></div><div class="jt-axis" data-jt="axis"></div><div class="jt-track" data-jt="track" aria-label="Найденные клипы на исходном видео"><div data-jt="ranges"></div><div data-jt="clips"></div><i class="jt-playhead" data-jt="head"></i></div><div class="jt-pan"><span data-jt="from"></span><input type="range" data-jt="pan" min="0" max="1000" value="0" step="1" aria-label="Переместить видимую область таймлайна"><span data-jt="to"></span></div><div class="jt-selected" data-jt="selected"></div><div class="jt-player" data-jt="player" hidden></div><p class="jt-note" data-jt="note" role="status"></p><details class="jt-help"><summary>Управление таймлайном</summary><p>Колесо над шкалой — масштаб вокруг указателя; Shift + колесо — сдвиг. + / − — масштаб, 0 — всё видео, F — выбранный клип. Стрелки двигают курсор на 0,1 с, Shift — на 1 с; I и O ставят начало и конец. Пробел — воспроизведение. Двойной щелчок по отрезку приближает клип. Изменения применяются кнопкой «Сохранить и пересобрать».</p></details>`;
+    el.addEventListener('click',e=>jtClick(x,e)); el.addEventListener('dblclick',e=>{const b=e.target.closest('[data-jtclip]');if(b){jtSelect(x,b.dataset.jtclip);jtFit(x);}});
+    el.querySelector('[data-jt=track]').addEventListener('wheel',e=>{e.preventDefault();const r=e.currentTarget.getBoundingClientRect(),at=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)); if(e.shiftKey)jtPan(x,(Math.sign(e.deltaY||e.deltaX))*(x.hi-x.lo)*.15);else jtZoom(x,Math.exp(-Math.max(-300,Math.min(300,e.deltaY))*.004),at);},{passive:false});
+    el.querySelector('[data-jt=track]').addEventListener('pointerdown',e=>jtPointer(x,e));
+    el.querySelector('[data-jt=pan]').addEventListener('input',e=>{const j=jobOf(x.jid),total=jtTotal(x,j),span=x.hi-x.lo;x.lo=Number(e.target.value)/1000*Math.max(0,total-span);x.hi=x.lo+span;jtPaint(x);});
+    el.addEventListener('keydown',e=>jtKey(x,e));
+    el.addEventListener('change',e=>{if(!e.target.dataset.jtbound)return;const t=cdParse(e.target.value);if(!Number.isFinite(t)){x.error='Введите время как 1:23.450 или 83.450.';jtPaint(x);return;}jtSet(x,e.target.dataset.jtbound,t);});
+  }
+  const sig=JSON.stringify([j.duration,j.status,j.clips.map(c=>[c.id,c.start,c.end,c.status,c.version])]);
+  if (x.sig!==sig) { x.sig=sig; jtLoad(x); }
+  jtPaint(x);
+}
+async function jtLoad(x) {
+  const seq=++x.seq;
+  try { const info=await api(`/api/jobs/${x.jid}/timeline`); if(seq!==x.seq)return;x.info=info;x.error='';const j=jobOf(x.jid);if(!j)return;const total=jtTotal(x,j);if(!x.initialized || x.hi<=x.lo){x.lo=0;x.hi=total;x.initialized=true;}else if(x.lo===0&&x.lastTotal===x.hi)x.hi=total;x.lastTotal=total;jtPaint(x); }
+  catch(e){if(seq===x.seq){x.error=e.message;jtPaint(x);}}
+}
+function jtView(x) { const j=jobOf(x.jid);if(!j)return;const total=jtTotal(x,j),min=Math.min(5,total||5),span=Math.max(min,Math.min(total||min,x.hi-x.lo||total||min));x.lo=Math.max(0,Math.min(Math.max(0,total-span),x.lo));x.hi=x.lo+span;return {j,total,span}; }
+function jtPaint(x) {
+  if(!x.el?.isConnected || x.dragging)return;const v=jtView(x);if(!v)return;const {j,total,span}=v,el=x.el,q=k=>el.querySelector(`[data-jt=${k}]`),pos=t=>(t-x.lo)/span*100;
+  q('zoom').textContent=total?`${(total/span).toFixed(1)}× · ${fmt(total)}`:'Ожидаем длительность';
+  q('axis').innerHTML=Array.from({length:7},(_,i)=>`<span>${cdTime(x.lo+span*i/6)}</span>`).join('');
+  const ranges=(x.info?.available_ranges||[]).filter(a=>a.end>x.lo&&a.start<x.hi);
+  q('ranges').innerHTML=ranges.map(a=>`<i class="jt-available" style="left:${Math.max(0,pos(a.start))}%;width:${Math.min(100,pos(a.end))-Math.max(0,pos(a.start))}%"></i>`).join('');
+  const lanes=[],items=[];
+  j.clips.map((c,i)=>({c,i})).sort((a,b)=>jtBounds(x,a.c).start-jtBounds(x,b.c).start).forEach(({c,i})=>{const b=jtBounds(x,c);if(b.end<x.lo||b.start>x.hi)return;let lane=lanes.findIndex(t=>t<=b.start);if(lane<0)lane=lanes.length;lanes[lane]=b.end;items.push({c,i,b,lane});});
+  q('track').style.height=`${Math.max(1,lanes.length)*34+20}px`;
+  const active=document.activeElement?.closest('[data-jthandle],[data-jtclip]'),focus=active&&el.contains(active)?{clip:active.dataset.jtclip,handle:active.dataset.jthandle}:null;
+  const clipsHtml=items.map(({c,i,b,lane})=>{const on=x.selected===c.id,lim=jtLimits(x,c),left=Math.max(0,pos(b.start)),right=Math.min(100,pos(b.end));return `<div class="jt-segment${on?' on':''}${Math.abs(b.start-c.start)>.0005||Math.abs(b.end-c.end)>.0005?' dirty':''}" data-jtclip="${esc(c.id)}" style="left:${left}%;width:max(12px,${Math.max(.03,right-left)}%);top:${10+lane*34}px" title="${esc(c.title||'Клип')} · ${cdTime(b.start)} — ${cdTime(b.end)}"><button type="button" class="jt-segment-pick" data-jtclip="${esc(c.id)}" aria-pressed="${on}" aria-label="Выбрать клип ${i+1}: ${esc(c.title||'Клип')}">${i+1}</button>${on&&lim.editable&&!x.saving?['start','end'].filter(k=>b[k]>=x.lo&&b[k]<=x.hi).map(k=>`<button type="button" class="jt-handle ${k}" data-jthandle="${k}" data-jtclip="${esc(c.id)}" role="slider" aria-label="${k==='start'?'Начало':'Конец'} выбранного клипа" aria-valuemin="${lim.lo}" aria-valuemax="${lim.hi}" aria-valuenow="${b[k]}" aria-valuetext="${cdTime(b[k])}">${k==='start'?'[':']'}</button>`).join(''):''}</div>`;}).join('');
+  if(x.clipHTML!==clipsHtml || !q('clips').children.length){q('clips').innerHTML=clipsHtml;x.clipHTML=clipsHtml;if(focus){const f=q('clips').querySelector(focus.handle?`[data-jtclip="${CSS.escape(focus.clip)}"] [data-jthandle="${focus.handle}"]`:`button[data-jtclip="${CSS.escape(focus.clip)}"]`);f?.focus({preventScroll:true});}}
+  q('head').style.left=`${Math.max(0,Math.min(100,pos(x.head)))}%`;q('head').hidden=x.head<x.lo||x.head>x.hi;
+  q('from').textContent=cdTime(x.lo);q('to').textContent=cdTime(x.hi);q('pan').disabled=span>=total;q('pan').value=total>span?String(x.lo/(total-span)*1000):'0';
+  const c=j.clips.find(a=>a.id===x.selected)||j.clips[0];if(c)x.selected=c.id;
+  const selected=q('selected');
+  if(c){const b=jtBounds(x,c),lim=jtLimits(x,c),busy=!lim.editable||x.saving||['queued','rendering'].includes(c.status),dirty=Math.abs(b.start-c.start)>.0005||Math.abs(b.end-c.end)>.0005,invalid=b.end-b.start<3-1e-6||b.end-b.start>180+1e-6;
+    const key=[c.id,c.title,lim.editable,x.saving,c.status].join('|');
+    if(selected.dataset.key!==key){selected.dataset.key=key;selected.innerHTML=`<div class="jt-title"><b>${esc(c.title||'Выбранный клип')}</b><button class="btn sm ghost" data-jta="open">Открыть редактор</button></div><div class="jt-fields"><label>Начало<input data-jtbound="start" inputmode="decimal" aria-label="Начало выбранного клипа"></label><label>Конец<input data-jtbound="end" inputmode="decimal" aria-label="Конец выбранного клипа"></label><span data-jt="length"></span><button class="btn sm" data-jta="play">${ic('play')}Исходник</button><button class="btn sm ghost" data-jta="reset">Отменить правки</button><button class="btn sm primary" data-jta="save">${x.saving?'Сохраняем…':'Сохранить и пересобрать'}</button></div>`;}
+    for(const k of ['start','end']){const f=selected.querySelector(`[data-jtbound=${k}]`);f.disabled=busy;if(document.activeElement!==f)f.value=cdTime(b[k]);}
+    selected.querySelector('[data-jt=length]').textContent=`${(b.end-b.start).toFixed(3)} с · курсор ${cdTime(x.head)}`;
+    selected.querySelector('[data-jta=save]').disabled=busy||invalid||!dirty;selected.querySelector('[data-jta=reset]').disabled=!!x.saving||!dirty;
+    x.note=x.error||(invalid?'Длина клипа должна быть 3–180 секунд.':dirty?'Есть несохранённые границы. MP4 изменится после пересборки.':x.info?.note||'Выберите отрезок. Перетащите его края или введите точное время.');
+  }else{selected.innerHTML='<p class="sub">Найденные моменты появятся на шкале по мере обработки видео.</p>';x.note=x.error||x.info?.note||'Ожидаем найденные клипы.';}
+  q('note').textContent=x.note;el.querySelectorAll('[data-jta=in],[data-jta=out],[data-jta=all],[data-jta=fit]').forEach(b=>b.disabled=!total);
+}
+function jtZoom(x,f,at=.5){const v=jtView(x);if(!v?.total)return;const anchor=x.lo+v.span*at,span=Math.max(Math.min(5,v.total),Math.min(v.total,v.span/f));x.lo=anchor-span*at;x.hi=x.lo+span;jtPaint(x);}
+function jtPan(x,d){x.lo+=d;x.hi+=d;jtPaint(x);}
+function jtFit(x){const j=jobOf(x.jid),c=j?.clips.find(c=>c.id===x.selected);if(!c)return;const b=jtBounds(x,c),pad=Math.max(2,(b.end-b.start)*.15);x.lo=b.start-pad;x.hi=b.end+pad;jtPaint(x);}
+function jtSet(x,k,t){const j=jobOf(x.jid),c=j?.clips.find(c=>c.id===x.selected);if(!c||x.saving)return;const lim=jtLimits(x,c);if(!lim.editable)return;const b={...jtBounds(x,c)},value=Math.round(t*1000)/1000;b[k]=Math.max(lim.lo,Math.min(lim.hi,k==='start'?Math.min(b.end-.001,value):Math.max(b.start+.001,value)));x.drafts.set(c.id,b);x.previewSeq=(x.previewSeq||0)+1;const player=x.el.querySelector('[data-jt=player]');if(player?.querySelector('p'))player.hidden=true;x.error='';jtPaint(x);}
+function jtTime(x,clientX){const r=x.el.querySelector('[data-jt=track]').getBoundingClientRect();return x.lo+Math.max(0,Math.min(1,(clientX-r.left)/r.width))*(x.hi-x.lo);}
+function jtPointer(x,e){if(e.button!==0)return;const handle=e.target.closest('[data-jthandle]');if(!handle)return;const c=jobOf(x.jid)?.clips.find(c=>c.id===handle.dataset.jtclip);if(!c)return;e.preventDefault();e.stopPropagation();x.selected=c.id;const k=handle.dataset.jthandle,before={...jtBounds(x,c)},track=x.el.querySelector('[data-jt=track]');x.dragging=true;handle.focus({preventScroll:true});handle.setPointerCapture(e.pointerId);const move=ev=>{jtSet(x,k,jtTime(x,ev.clientX));const b=jtBounds(x,c),segment=handle.parentElement;segment.style.left=`${Math.max(0,(b.start-x.lo)/(x.hi-x.lo)*100)}%`;segment.style.width=`${Math.max(.03,(b.end-b.start)/(x.hi-x.lo)*100)}%`;handle.setAttribute('aria-valuenow',b[k]);};const end=ev=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',end);handle.removeEventListener('pointercancel',cancel);x.dragging=false;x.cancelDrag=null;x.suppressClick=true;jtPaint(x);setTimeout(()=>x.suppressClick=false,0);};const cancel=ev=>{x.drafts.set(c.id,before);end(ev);};x.cancelDrag=()=>cancel(e);handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',cancel);}
+async function jtClick(x,e){if(x.suppressClick)return;const pick=e.target.closest('[data-jtclip]');if(pick){jtSelect(x,pick.dataset.jtclip);jtPaint(x);return;}const b=e.target.closest('[data-jta]');if(b){const a=b.dataset.jta;if(a==='in')jtZoom(x,1.7);if(a==='out')jtZoom(x,1/1.7);if(a==='all'){x.lo=0;x.hi=jtTotal(x,jobOf(x.jid));jtPaint(x);}if(a==='fit')jtFit(x);if(a==='open')openClip(x.jid,x.selected);if(a==='reset'){const c=jobOf(x.jid)?.clips.find(c=>c.id===x.selected);if(c)x.drafts.set(c.id,{start:Number(c.start),end:Number(c.end)});x.error='';jtPaint(x);}if(a==='save')await jtSave(x);if(a==='play')await jtPreview(x,true);return;}if(e.target.closest('[data-jt=track]')){x.head=jtTime(x,e.clientX);jtSeek(x);jtPaint(x);}}
+function jtKey(x,e){if(e.key==='Escape'&&x.cancelDrag){e.preventDefault();x.cancelDrag();return;}const key=({KeyI:'i',KeyO:'o',KeyF:'f'})[e.code]||e.key;if(e.target.matches('input,textarea,select,[contenteditable=true]')||e.ctrlKey||e.altKey||e.metaKey)return;const h=e.target.closest('[data-jthandle]');if(h&&['ArrowLeft','ArrowRight'].includes(key)){e.preventDefault();const c=jobOf(x.jid)?.clips.find(c=>c.id===x.selected);if(c)jtSet(x,h.dataset.jthandle,jtBounds(x,c)[h.dataset.jthandle]+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:.1));return;}if(['+','=','-','_','0','f','F','i','I','o','O','ArrowLeft','ArrowRight',' '].includes(key))e.preventDefault();if(['+','='].includes(key))jtZoom(x,1.7);if(['-','_'].includes(key))jtZoom(x,1/1.7);if(key==='0'){x.lo=0;x.hi=jtTotal(x,jobOf(x.jid));jtPaint(x);}if(key.toLowerCase()==='f')jtFit(x);if(['ArrowLeft','ArrowRight'].includes(key)){x.head=Math.max(0,Math.min(jtTotal(x,jobOf(x.jid)),x.head+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:.1)));jtSeek(x);jtPaint(x);}if(key.toLowerCase()==='i')jtSet(x,'start',x.head);if(key.toLowerCase()==='o')jtSet(x,'end',x.head);if(key===' '){const video=x.el.querySelector('video');if(video){if(video.paused)video.play().catch(()=>{});else video.pause();}else jtPreview(x,true);}}
+async function jtPreview(x,play){const j=jobOf(x.jid),c=j?.clips.find(c=>c.id===x.selected);if(!c)return;const b=jtBounds(x,c),box=x.el.querySelector('[data-jt=player]'),request=x.previewSeq=(x.previewSeq||0)+1;x.error='';box.hidden=false;let url,offset=0,end=jtTotal(x,j);try{if(x.info?.source_url&&x.info?.browser_compatible){url=x.info.source_url;}else{box.innerHTML='<p>Готовим сохранённый фрагмент исходника…</p>';const m=await send(`/api/jobs/${x.jid}/clips/${c.id}/editor/preview`,{start:b.start,end:b.end});url=m.preview_url;offset=Number(m.preview_start);end=Number(m.preview_end);if(!url)throw new Error('Предпросмотр недоступен.');}if(!x.el.isConnected||request!==x.previewSeq||x.selected!==c.id)return;const current=box.querySelector('video');if(current?.getAttribute('src')!==url){box.innerHTML=`<video controls playsinline preload="metadata" src="${esc(url)}" aria-label="Исходник видео на общем таймлайне"></video>`;const video=box.querySelector('video');video.addEventListener('loadedmetadata',()=>{video.currentTime=Math.max(0,b.start-offset);if(play)video.play().catch(()=>{});});video.addEventListener('timeupdate',()=>{x.head=offset+video.currentTime;jtPaint(x);});video.addEventListener('error',()=>{x.error='Браузер не смог открыть исходник. Откройте редактор клипа: там доступен совместимый предпросмотр.';jtPaint(x);});}else{current.currentTime=Math.max(0,b.start-offset);if(play)current.play().catch(()=>{});}x.media={offset,end};x.head=b.start;jtPaint(x);}catch(e){if(request!==x.previewSeq||x.selected!==c.id)return;x.error=e.message;box.innerHTML='';box.hidden=true;jtPaint(x);}}
+function jtSeek(x){const video=x.el.querySelector('video');if(video&&x.media&&x.head>=x.media.offset&&x.head<=x.media.end)video.currentTime=x.head-x.media.offset;}
+async function jtSave(x){const j=jobOf(x.jid),c=j?.clips.find(c=>c.id===x.selected);if(!c||x.saving)return;const b={...jtBounds(x,c)};if(b.end-b.start<3-1e-6||b.end-b.start>180+1e-6)return;x.saving=true;x.error='';jtPaint(x);try{await send(`/api/jobs/${x.jid}/clips/${c.id}/render`,{start:b.start,end:b.end,...(ruLocal()?{captions:false}:{})});x.drafts.delete(c.id);c.start=b.start;c.end=b.end;c.status='queued';toast('Границы сохранены. MP4 пересобирается.','ok');await tick();jtLoad(x);}catch(e){x.error=e.message;}finally{x.saving=false;jtPaint(x);}}
+
 function putJob(el, j) {
   const live = j.status === "live", ce = campOf(j);
   el.className = el.className.replace(/\s*\bcc(t|\d)\b/g, "") + (ce ? ` cct cc${ce.color}` : "");      // a light tint of its campaign's colour
-  if (!el.querySelector(":scope > .jtop")) { el.innerHTML = `<div class="jtop"></div><div class="grid"></div>`; cache.delete(el); }
+  if (!el.querySelector(":scope > .jtop")) { el.innerHTML = `<div class="jtop"></div><div class="jt-slot"></div><div class="grid"></div>`; cache.delete(el); }
   const top = el.querySelector(":scope > .jtop");
   if (live) liveRender(top, j);           // drawn once; its numbers, bars and lines then change in place
   else { if (top.dataset.shell) { delete top.dataset.shell; LIVE_T.delete(j.id); } put(top, jobHtml(j)); }
+  const slot = el.querySelector(":scope > .jt-slot");
+  slot.hidden = j.kind === "live" || !j.id || /^(starting|pending)-/.test(String(j.id));
+  if (!slot.hidden) jtAttach(slot, j);
   const g = el.querySelector(":scope > .grid"); g.classList.toggle("lgrid", live);
   putClips(g, j, live ? [...j.clips].reverse() : j.clips);
 }
@@ -4343,7 +4426,7 @@ function jobHtml(j) {
       ? `<div class="noclips"><span class="nc-ic">${ic("scissors")}</span><div><b>Подходящие моменты не найдены</b><span>ИИ не нашёл моментов с достаточной оценкой. Нажмите «Создать всё равно», чтобы повторно выбрать лучшие из доступных моментов.</span></div>
           <button class="btn primary" data-act="clipanyway" data-j="${esc(j.id)}">${ic("scissors")}Создать всё равно</button></div>`
       : j.status === "done" && !j.clips.length ? `<p class="sub">${esc(ruStage(j.stage))}</p>` : ""}
-    ${clipCountReport(j)}${selectionReport(j)}
+    ${j.kind!=="live" && (j.clip_count || j.selection_report) ? `<details class="job-analysis"><summary>Результат отбора · ${j.clips.length} клипов</summary>${clipCountReport(j)}${selectionReport(j)}</details>` : ""}
     ${j.error && isYtRefused(j) ? getVid(j) : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Сообщить об ошибке</button></div>` : ""}${j.ai?.note ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}`;
 }
 /* ---- selecting several videos and clips: delete or download them together */
@@ -4465,12 +4548,12 @@ function drawCreatorForm() {
     <div class="card"><h2>Камера стримера</h2><div id="camcard">${camCard(c)}</div></div>
     <div class="card"><h2>Клипы</h2>
       <div class="fields"><div class="f">Стиль${tplChip("cf_tpl", tplOf(c.template) ? c.template : S.tpl.default, {k: "template"})}</div>
-        <label class="sw span"><input type="checkbox" data-k="captions" ${c.captions === false ? "" : "checked"}>Добавлять субтитры</label>
+        ${ruLocal() ? "" : `<label class="sw span"><input type="checkbox" data-k="captions" ${c.captions === false ? "" : "checked"}>Добавлять субтитры</label>`}
         <label class="f">Игра<input data-k="game" value="${esc(c.game || "")}" placeholder="Определять по названию эфира"><small class="sub" style="font-weight:400">Если поле пустое, игра определяется по названию эфира. Укажите её вручную, если в названии её нет.</small></label>
         <label class="f">Минимальная длина клипа, секунд<input data-k="min_len" type="number" value="${c.min_len}"></label>
         <label class="f">Максимальная длина клипа, секунд<input data-k="max_len" type="number" value="${c.max_len}"></label>
         <label class="f">Не меньше клипов из видео<input data-k="min_clips" type="number" min="0" max="20" value="${c.min_clips ?? (ruLocal() ? 10 : 0)}"></label><label class="f">Не больше клипов из видео<input data-k="max_clips" type="number" min="1" max="20" value="${c.max_clips ?? (ruLocal() ? 20 : 6)}"></label>
-        <label class="f span">Заголовок на каждом клипе<input data-k="hook_text" maxlength="60" value="${esc(c.hook_text || "")}" placeholder="Если пусто, ИИ напишет свой вариант для каждого клипа"><small class="sub" style="font-weight:400">Текст поверх видео. Если заполнить поле, он будет одинаковым на всех клипах этого стримера.</small></label>
+        ${ruLocal() ? "" : `<label class="f span">Заголовок на каждом клипе<input data-k="hook_text" maxlength="60" value="${esc(c.hook_text || "")}" placeholder="Если пусто, ИИ напишет свой вариант для каждого клипа"><small class="sub" style="font-weight:400">Текст поверх видео. Если заполнить поле, он будет одинаковым на всех клипах этого стримера.</small></label>`}
         <label class="f span">Описание для всех клипов<textarea data-k="description_text" rows="3" maxlength="2000" placeholder="Если пусто, ИИ напишет свой вариант для каждого клипа">${esc(c.description_text || "")}</textarea><small class="sub" style="font-weight:400">Если заполнить поле, это описание будет использоваться для всех клипов стримера. ИИ не добавит к нему хештеги.</small></label>
         <label class="f">Хранить последние минуты эфира<input data-k="buffer_min" type="number" value="${c.buffer_min}"></label></div></div>
     ${!personalMode() && postSoon() ? `<div class="card"><h2>Публикация</h2>${soonBox()}</div>` : ""}
@@ -4506,13 +4589,13 @@ const usd = n => "$" + (Number.isInteger(Number(n)) ? Number(n) : Number(n).toFi
 function drawCampBar() {
   const box = $("#campbar"), c = creator(); if (!box) return;
   if (!c) return put(box, "");
-  const list = S.mc.list, cur = list.find(e => e.key === c.campaign_use);
+  const list = personalMode() ? [] : S.mc.list, cur = list.find(e => e.key === c.campaign_use);
   const items = [...list.filter(e => e.ready !== false).map(e => ({v: e.key, label: e.name, img: e.logo && !isMovie(e.logo) ? campLogoUrl(c, e) : "", icon: "coins"})), {v: "", label: "Без кампании", icon: "x"}];
   const tpl = tplOf(c.template) ? c.template : S.tpl.default;
   const r = campRules(c, cur);
   put(box, `<div class="campbar${cur ? ` cct cc${cur.color}` : ""}"><span class="cb-l"><i></i>Новые клипы${list.length ? " для кампании" : ":"}</span>
     ${list.length ? `${picker("camp_use", "Кампания для новых клипов", items, cur ? cur.key : "")}<span class="cb-l cb-w">со стилем</span>` : ""}
-    ${tplAll().length ? tplChip("camp_tpl", tpl) : ""}<span class="cb-l cb-w">язык</span>${picker("camp_lang", "Язык субтитров", langItems(), c.cap_lang || "")}
+    ${tplAll().length ? tplChip("camp_tpl", tpl) : ""}${ruLocal() ? "" : `<span class="cb-l cb-w">язык</span>${picker("camp_lang", "Язык субтитров", langItems(), c.cap_lang || "")}`}
     <button type="button" class="chip chip-ic cb-opt" data-act="cbopts" aria-expanded="${!!S.cbOpen}" title="Настройки клипов" aria-label="Настройки клипов">${ic("sliders")}</button></div>
     <div class="cb-panel"${S.cbOpen ? "" : " hidden"}><div class="og">
       <div class="ob wide"><div class="ot">Клипы${cur ? ` · для ${esc(cur.name)}` : ""}</div><div class="nsteps">
@@ -5411,7 +5494,8 @@ S.tpl ||= {builtin: [], own: [], default: "b-bounce", fonts: {}, em: {}, anims: 
 async function loadTpls() { try { S.tpl = await api("/api/templates"); tplFonts(); } catch {} }
 const tplAll = () => [...S.tpl.own, ...S.tpl.builtin];
 const tplOf = id => tplAll().find(t => t.id === id) || null;
-const tplItems = () => tplAll().map(t => ({v: t.id, label: t.name + (t.id === S.tpl.default ? "  (по умолчанию)" : ""), prev: tplPrev(t.look, {mini: true})}));
+const tplVisible = selected => !ruLocal() ? tplAll() : tplAll().filter(t => !t.builtin || ["b-black","b-bounce","b-full","b-podcast","b-cam",S.tpl.default,selected].includes(t.id));
+const tplItems = () => tplVisible().map(t => ({v: t.id, label: t.name + (t.id === S.tpl.default ? "  (по умолчанию)" : ""), prev: tplPrev(t.look, {mini: true})}));
 function tplFonts() {            // the caption fonts, so previews use the same letters as the clips
   if ($("#tplfonts") || !Object.keys(S.tpl.fonts || {}).length) return;
   const st = document.createElement("style"); st.id = "tplfonts";
@@ -5452,6 +5536,7 @@ const tplPx = v => (v / 10.8).toFixed(3) + "cqw";
 S.tplPlay ||= {};          // what each playing preview shows, by its key
 // The captions of a style. `o.t` (a word counter) plays them: the words move on one at a time, a group at a time.
 function tplCap(look, o = {}) {
+  if(ruLocal()) return "";
   if (look.cap.show === false) return "";
   const c = look.cap, g = tplGeo(look), capY = c.y != null ? c.y * 19.2 : g.cap;
   const z = look._zoom || 1, em = c.size * (S.tpl.em?.[c.font] || .72) * z, n = Math.max(1, Math.min(c.per, 5));
@@ -5500,13 +5585,14 @@ function tplAnim(cap, c, within) {
 // same code draws the big previews and the tiny one on a chip. `o.play` (a key) keeps its captions moving;
 // `o.video` plays the account's sample video in it (every preview on one clock, so they all move together).
 function tplPrev(look, o = {}) {
+  if(ruLocal()) look={...look,cap:{...look.cap,show:false},hook:{...look.hook,show:false}};
   const g = tplGeo(look), pct = v => (v / 19.2).toFixed(2) + "%", h = look.hook;
   const hookY = h.y != null ? h.y * 19.2 : g.hook;
   const gv = look.game_src ? tplInset(look.game_src) : "";
   const pic = `<img src="${tplSrc("jpg")}" alt="" loading="lazy" decoding="async" style="${gv}">`;
   const mov = o.video ? tplVid(gv) : pic;
   // the fill behind the video is a picture blurred on the server: blurring in the browser made long pages lag
-  const fill = `<div class="tp9-fill" style="background-image:url('${tplSrc("blur.jpg")}')"></div>`;
+  const fill = look.layout === "fit" ? "" : `<div class="tp9-fill" style="background-image:url('${tplSrc("blur.jpg")}')"></div>`;
   const vb = o.edit ? ' data-pick="video" data-name="Видео"' : "";
   const half = at => `<div class="tp9-half ${at}"${vb}>${mov}</div>`;
   const band = look.layout === "podcast" ? half("up") + half("low")
@@ -5601,7 +5687,7 @@ function tplPickDlg(id, made) {
       <button type="button" class="btn sm ghost" data-act="tplvideo">${ic("film")}Видео для предпросмотра</button>
       <button type="button" class="btn sm ghost" data-act="gotpls">${ic("sliders")}Редактировать стили</button><button class="btn icon ghost sm" value="x" aria-label="Закрыть">${ic("x")}</button></div>
     <div class="tpd-grid">${made ? card("", `<span class="tpd-same">${ic("film")}Сохранить исходный стиль клипа</span>`, "Исходный стиль") : ""}
-      ${tplAll().map(t => card(t.id, tplPrev(t.look, {play: t.id, video: true}), t.name, t.id === S.tpl.default ? "По умолчанию" : t.builtin ? "" : "Мои")).join("")}</div>
+      ${tplVisible(sel).map(t => card(t.id, tplPrev(t.look, {play: t.id, video: true}), t.name, t.id === S.tpl.default ? "По умолчанию" : t.builtin ? "" : "Мои")).join("")}</div>
     <div class="tpd-foot"><button class="btn ghost" value="x">Отмена</button><button class="btn primary" value="ok">${ic("check")}Выбрать</button></div></form>`;
   const filter = k => { S.tpdF = k; $$(".tpd-f button", d).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === k)));
     $$(".tpd-card", d).forEach(c => c.hidden = k !== "all" && c.dataset.kind !== k && c.dataset.kind !== "made"); };
@@ -5658,7 +5744,7 @@ function drawTplTab(body) {
   if (S.tplEdit) return drawTplEditor(body);
   body.innerHTML = `<section class="set-sec tpl-sec"><div class="tpl-top"><span class="grow"></span><button class="btn sm ghost" data-act="tplvideo">${ic("film")}Видео для предпросмотра</button><button class="btn primary sm" data-act="tplnew">${ic("plus")}Новый стиль</button></div>
     ${S.tpl.own.length ? `<h3 class="tpl-h">Мои</h3><div class="tpl-grid">${S.tpl.own.map(tplCard).join("")}</div>` : ""}
-    <h3 class="tpl-h">Готовые</h3><div class="tpl-grid">${S.tpl.builtin.map(tplCard).join("")}</div></section>`;
+    <h3 class="tpl-h">Готовые</h3><div class="tpl-grid">${tplVisible().filter(t=>t.builtin).map(tplCard).join("")}</div></section>`;
 }
 // ---- the editor: one preview, two tabs. Nothing is saved until Save changes.
 // Presets: each sets every option of one part at once (the captions' place is kept). The options stay below them.
@@ -5705,7 +5791,7 @@ const same = (a, b) => Object.keys(b).every(k => JSON.stringify(a[k] ?? null) ==
 const CAM_AT = {top: {x: 0, y: 0, w: 100, h: 40}, bottom: {x: 0, y: 60, w: 100, h: 40}, corner: {x: 4, y: 4, w: 44, h: 17}};
 const TPL_COLORS = ["FFFFFF", "FFF000", "FFE600", "FF8B33", "FF3C3C", "FF2E63", "A78BFA", "6BD7FF", "4ADE80", "0E1014"];
 function tplOpen(t, copy, quiet) {
-  S.tplEdit = {id: copy ? null : t.id, name: copy ? `${t.name} — копия` : t.name, look: JSON.parse(JSON.stringify(t.look)), tab: "captions", dirty: !!copy};
+  S.tplEdit = {id: copy ? null : t.id, name: copy ? `${t.name} — копия` : t.name, look: JSON.parse(JSON.stringify(t.look)), tab: ruLocal()?"layout":"captions", dirty: !!copy};
   S.styv = copy ? "new" : t.id;
   if (!quiet) remember("styles", S.styv);
   drawTplTab();
@@ -5727,7 +5813,7 @@ function tplRoute() {
   const d = tplDraft(), t = k === "new" ? null : tplOf(k);
   if (k !== "new" && (!t || t.builtin)) { S.styv = ""; remember("styles", "", "replace"); return drawTplTab(); }
   if (d && d.key === k && Date.now() - d.t < 7 * 864e5) {
-    S.tplEdit = {id: d.id, name: d.name, look: d.look, tab: d.tab || "captions", dirty: true};
+    S.tplEdit = {id: d.id, name: d.name, look: d.look, tab: ruLocal()?"layout":d.tab || "captions", dirty: true};
     drawTplTab(); return toast("Несохранённые изменения восстановлены.", "ok");
   }
   if (k === "new") return tplOpen({name: "Мой стиль", look: tplOf(S.tpl.default).look}, true, true);
@@ -5738,8 +5824,8 @@ function drawTplEditor(body) {
   body.innerHTML = `<div class="tpe"><div class="tpe-top"><button class="btn sm ghost" data-act="tplback">${ic("caret").replace("<svg", '<svg class="back"')}Стили</button>
       <input class="tpe-name" id="tpe_name" maxlength="40" value="${esc(E.name)}" aria-label="Название стиля" placeholder="Название стиля">
       <span class="grow"></span><button class="btn ghost" data-act="tplvideo">${ic("film")}Видео для предпросмотра</button><button class="btn primary" data-act="tplsave">${ic("check")}Сохранить изменения</button></div>
-    <div class="tpe-body"><div class="tpe-l"><div class="tpe-stage" id="tpestage"></div><p class="tpe-hint">Перетащите субтитры или заголовок в нужное место.</p></div>
-      <div class="tpe-r"><div class="seg tpe-tabs" role="tablist">${[["captions", "Субтитры"], ["heading", "Заголовок"], ["layout", "Компоновка"]].map(([k, l]) =>
+    <div class="tpe-body"><div class="tpe-l"><div class="tpe-stage" id="tpestage"></div><p class="tpe-hint">${ruLocal()?"Выберите компоновку и положение камеры. Текст добавляйте после экспорта в CapCut.":"Перетащите субтитры или заголовок в нужное место."}</p></div>
+      <div class="tpe-r"><div class="seg tpe-tabs" role="tablist">${(ruLocal()?[["layout","Компоновка"]]:[["captions", "Субтитры"], ["heading", "Заголовок"], ["layout", "Компоновка"]]).map(([k, l]) =>
         `<button type="button" role="tab" data-act="tpltab" data-k="${k}" aria-pressed="${E.tab === k}">${l}</button>`).join("")}</div><div id="tpectl"></div></div></div></div>`;
   tplPaint(); tplCtl();
 }
@@ -6201,7 +6287,7 @@ async function drawSettings() {
 async function saveSettings() { const d = {}; $$("#sform [data-s]").forEach(i => d[i.dataset.s] = i.value); await send("/api/settings", d, "PUT"); }
 
 /* ============================================================ clip editor */
-function openClip(jid, cid) { cdEditorClose(); D.draft = null; D.jid = jid; D.cid = cid; D.sig = ""; drawClipDlg(true); $("#clipdlg").showModal(); }
+function openClip(jid, cid) { $$(".job-timeline video").forEach(v=>v.pause()); cdEditorClose(); D.draft = null; const td=JTL.get(jid)?.drafts.get(cid); if(td){D.draft={...(jobOf(jid)?.clips.find(c=>c.id===cid)?.draft||{}),...td};D.draftKey=`${jid}/${cid}`;} D.jid = jid; D.cid = cid; D.sig = ""; drawClipDlg(true); $("#clipdlg").showModal(); }
 function drawClipDlg(full) {
   const j = jobOf(D.jid), c = j?.clips.find(x => x.id === D.cid), dlg = $("#clipdlg");
   if (!c) { if (dlg.open) dlg.close(); return; }
@@ -6226,20 +6312,20 @@ function drawClipDlg(full) {
     S.schAdd = {t: day0.getTime(), h: soon.getHours(), m: soon.getMinutes(), j: j.id, c: c.id, f: {}};
     D.cal = schMonth();
     dlg.innerHTML = `<div class="ce2 ce3">
-      <div class="ce2-l"><div class="cd-source-tabs"><button type="button" class="btn sm" data-act="cdsource" data-k="export" aria-pressed="true">Готовый MP4</button><button type="button" class="btn sm" data-act="cdsource" data-k="source" aria-pressed="false">Исходник и границы</button></div><div class="ce2-box"><div id="stage" class="ce2-vid">${stage}</div><div id="cdsource" hidden></div></div></div>
+      <div class="ce2-l"><div class="cd-source-tabs"><button type="button" class="btn sm" data-act="cdsource" data-k="export" aria-pressed="true">Готовый MP4</button><button type="button" class="btn sm" data-act="cdsource" data-k="source" aria-pressed="false">Исходник и границы</button><button type="button" class="btn sm icon cd-close" data-act="cdclose" aria-label="Закрыть редактор">${ic("x")}</button></div><div class="ce2-box"><div id="stage" class="ce2-vid">${stage}</div><div id="cdsource" hidden></div></div><div id="cdeditor"></div></div>
       <div class="ce2-r">
         <div class="ce3-head"><div><b title="${esc(c.title || c.hook || "")}">${esc(c.title || c.hook || "Клип без названия")}</b>
           <span>${fmt(c.end - c.start)}${cr ? ` · ${esc(cr.name)}` : ""}${c.score ? ` · Оценка ${c.score}` : ""}</span>
           ${cp && !personalMode() ? `<span class="ce3-camp cc${cp.color}"><i></i>${esc(cp.name)}</span>` : ""}</div>
           <button class="btn icon ghost sm" data-act="closedlg" aria-label="Закрыть">${ic("x")}</button></div>
-        ${c.selection_source === "editor_draft" ? '<p class="clip-reason"><b>Черновик для отбора</b> · Содержание и границы требуют проверки.</p>' : ""}<div id="cdeditor"></div>
+        ${c.selection_source === "editor_draft" ? '<p class="clip-reason"><b>Черновик для отбора</b> · Содержание и границы требуют проверки.</p>' : ""}
         ${clipEvidence(c)}
         <div class="ce3-f"><label>Название <small id="cdsaved"></small><button type="button" class="btn sm ghost ce3-ai" data-act="writetext">${ic("bolt")}Переписать с помощью ИИ</button></label><input data-tx="title" maxlength="100" value="${esc(c.title)}" placeholder="Название клипа"></div>
         <div class="ce3-f"><label>Описание</label><textarea data-tx="description" rows="3" maxlength="2000" placeholder="Описание клипа">${esc(c.description)}</textarea></div>
         <div class="ce3-f"><label>Хештеги</label><input data-tx="hashtags" value="${esc((c.hashtags || []).map(t => "#" + t).join(" "))}" placeholder="#gaming #clips"></div>
         ${["done", "error"].includes(c.status) ? `<div class="ce3-f"><label>Стиль</label><div class="ce3-tpl">${tplChip("cd_tpl", tplOf(c.template) ? c.template : "", {made: !tplOf(c.template)})}
           <button class="btn sm primary" data-act="cdremake" hidden>${ic("scissors")}Собрать заново</button></div>
-          <label class="sw"><input type="checkbox" id="cd_captions" ${c.captions === false ? "" : "checked"}>Добавлять субтитры</label>
+          ${ruLocal() ? "" : `<label class="sw"><input type="checkbox" id="cd_captions" ${c.captions === false ? "" : "checked"}>Добавлять субтитры</label>`}
           ${c.soft ? `<p class="hq-note">${ic("warn")}Исходное видео низкого качества: при увеличении детали могут быть размыты.</p>` : ""}</div>` : ""}
         <div${personalMode() ? " hidden" : ""}><div class="ce3-line"></div>
         <div id="dposts"></div>
@@ -6272,8 +6358,8 @@ function cdEditorInit(j, c) {
   const key = `${j.id}/${c.id}`;
   if (D.editor?.key === key) { cdEditorDraw(); cdEditorMedia(); return; }
   cdEditorClose();
-  const x = D.editor = {key, jid:j.id, cid:c.id, mode:"export", loading:true, playhead:Number(c.start), seq:0, abort:new AbortController()};
-  cdEditorDraw();
+  const x = D.editor = {key, jid:j.id, cid:c.id, mode:"source", loading:true, playhead:Number(c.start), seq:0, abort:new AbortController()};
+  cdEditorDraw(); cdEditorMode("source");
   api(`/api/jobs/${j.id}/clips/${c.id}/editor`, {signal:x.abort.signal}).then(info => {
     if (D.editor !== x || x.closed) return;
     x.loading = false;
@@ -6294,14 +6380,16 @@ function cdEditorDraw() {
   const x = D.editor, box = $("#cdeditor"); if (!x || !box) return;
   if (!x.info) { box.innerHTML = `<section class="cd-editor"><h3>Границы клипа</h3><p role="status">${esc(x.error || "Проверяем доступный исходник…")}</p>${x.error ? '<button class="btn sm" type="button" data-act="cdeditorretry">Повторить</button>' : ""}</section>`; return; }
   const field = (k, label) => `<div class="cd-bound"><label for="cd_${k}">${label}</label><input id="cd_${k}" data-cd-bound="${k}" inputmode="decimal" value="${cdTime(x[k])}" aria-describedby="cdformat"><div class="row"><button type="button" class="btn sm" data-act="cdbound" data-k="${k}" data-d="-.1" aria-label="${label}: раньше на 0,1 секунды">−0,1 с</button><button type="button" class="btn sm" data-act="cdbound" data-k="${k}" data-d=".1" aria-label="${label}: позже на 0,1 секунды">+0,1 с</button></div><button type="button" class="btn sm ghost" data-act="cdathead" data-k="${k}">${label} в позиции курсора</button></div>`;
-  box.innerHTML = `<section class="cd-editor" aria-label="Редактор границ клипа"><h3>Границы клипа</h3><p id="cdavailable">Доступный исходник: ${cdTime(x.info.available_start)} — ${cdTime(x.info.available_end)}. ${esc(x.info.note || (x.info.can_extend ? "Можно добавить начало и окончание из исходника." : "Расширение ограничено сохранённым фрагментом; более ранних и поздних кадров нет."))}</p>
+  box.innerHTML = `<section class="cd-editor" tabindex="0" aria-label="Редактор границ клипа"><div class="cd-editor-bar"><h3>Границы клипа</h3><button type="button" class="btn sm" data-act="cdzoomout">−</button><button type="button" class="btn sm" data-act="cdzoomin">+</button><button type="button" class="btn sm" data-act="cdzoomall">Весь контекст · 0</button><span class="grow"></span><button type="button" class="btn sm primary" data-act="cdplayrange">${ic("play")}Выбранный отрезок</button></div><p id="cdavailable">Доступный исходник: ${cdTime(x.info.available_start)} — ${cdTime(x.info.available_end)}. ${esc(x.info.note || (x.info.can_extend ? "Можно добавить начало и окончание из исходника." : "Расширение ограничено сохранённым фрагментом; более ранних и поздних кадров нет."))}</p>
     <div id="cdtrack" class="cd-track" aria-label="Шкала исходника: нажмите для перемотки"><div class="cd-selection"></div><div class="cd-head"></div><button type="button" class="cd-handle" data-cd-handle="start" role="slider" aria-label="Начало клипа" aria-orientation="horizontal">Ⅰ</button><button type="button" class="cd-handle" data-cd-handle="end" role="slider" aria-label="Конец клипа" aria-orientation="horizontal">Ⅱ</button></div><div class="cd-axis"><span id="cdaxisstart"></span><span id="cdaxisend"></span></div>
     <label class="sub" for="cdscrub">Курсор: <b id="cdheadtime"></b></label><input id="cdscrub" class="cd-scrub" type="range" step="0.01" aria-label="Позиция в исходнике">
-    <div class="cd-bounds">${field("start", "Начало")}${field("end", "Конец")}</div><p id="cdformat">Время в исходнике: мин:сек.мс или секунды. Длина: <b id="cdduration"></b></p>
-    <div class="row"><button type="button" class="btn sm" data-act="cdplayrange">Просмотреть выбранное</button><button type="button" class="btn sm ghost" data-act="cdresetbounds">Вернуть сохранённые границы</button></div><div class="row"><button type="button" class="btn sm ghost" data-act="cdcontext">Загрузить контекст ±15 с</button><button type="button" class="btn sm ghost" data-act="cdselectioncontext">Загрузить выбранный диапазон</button></div>
+    <div class="cd-bounds">${field("start", "Начало · I")}${field("end", "Конец · O")}</div><p id="cdformat">Время в исходнике: мин:сек.мс или секунды. Длина: <b id="cdduration"></b></p>
+    <div class="row"><button type="button" class="btn sm ghost" data-act="cdresetbounds">Вернуть сохранённые границы</button><button type="button" class="btn sm ghost" data-act="cdselectioncontext">Обновить контекст исходника</button></div>
     <p id="cdloadstatus" role="status"></p><p id="cdbounderror" class="cd-error" role="alert"></p><div class="cd-words" aria-label="Речь в исходнике">${(x.info.words || []).slice(0,1000).map(w => `<button type="button" data-act="cdword" data-s="${Number(w.s)}" data-e="${Number(w.e)}">${esc(w.w)}</button>`).join(" ")}</div><p id="cddirtystate"></p><button type="button" class="btn sm primary" data-act="cdsavebounds">Сохранить границы и пересобрать MP4</button></section>`;
   x.wordRange = null;
   const track = $("#cdtrack");
+  track.addEventListener("wheel",e=>{if(!x.media)return;e.preventDefault();const r=track.getBoundingClientRect(),at=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));if(e.shiftKey)cdEditorZoom(1,.5,Math.sign(e.deltaY)*(cdEditorViewport(x).hi-cdEditorViewport(x).lo)*.15);else cdEditorZoom(Math.exp(-Math.max(-300,Math.min(300,e.deltaY))*.004),at);},{passive:false});
+  box.querySelector(".cd-editor").addEventListener("keydown",e=>{if(e.target.matches("input,textarea,select,[contenteditable=true]")||e.ctrlKey||e.altKey||e.metaKey||e.target.matches("[data-cd-handle]"))return;const k=({KeyI:"i",KeyO:"o"})[e.code]||e.key.toLowerCase();if(["+","=","-","0","i","o","arrowleft","arrowright"," "].includes(k)){e.preventDefault();e.stopPropagation();}if(k==="+"||k==="=")cdEditorZoom(1.7);if(k==="-")cdEditorZoom(1/1.7);if(k==="0"){x.viewport=null;cdEditorPaint();}if(k==="i")cdEditorSet("start",x.playhead);if(k==="o")cdEditorSet("end",x.playhead);if(k==="arrowleft"||k==="arrowright")cdEditorSeek(x.playhead+(k==="arrowleft"?-1:1)*(e.shiftKey?1:.1));if(k===" "){const v=$("#cdsource video");if(v){if(v.paused)v.play().catch(()=>{});else v.pause();}}});
   track.addEventListener("pointerdown", e => {
     if (!x.media || x.loading) return;
     const handle = e.target.closest("[data-cd-handle]"), k = handle?.dataset.cdHandle;
@@ -6323,17 +6411,19 @@ function cdEditorDraw() {
   $("#cdscrub").addEventListener("input", e => cdEditorSeek(Number(e.target.value)));
   cdEditorPaint(); cdEditorMode(x.mode);
 }
-function cdEditorTrackTime(clientX) { const x = D.editor, r = $("#cdtrack").getBoundingClientRect(); return x.media.preview_start + Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * (x.media.preview_end - x.media.preview_start); }
+function cdEditorViewport(x) {const lo=Number(x.media?.preview_start ?? x.info.preview_start ?? x.start),hi=Number(x.media?.preview_end ?? x.info.preview_end ?? x.end);if(!x.viewport || x.viewport.lo<lo || x.viewport.hi>hi)x.viewport={lo,hi};return x.viewport;}
+function cdEditorZoom(f,at=.5,pan=0){const x=D.editor;if(!x?.media)return;const v=cdEditorViewport(x),lo=x.media.preview_start,hi=x.media.preview_end,span=Math.min(hi-lo,Math.max(Math.min(3,hi-lo),(v.hi-v.lo)/f)),anchor=v.lo+(v.hi-v.lo)*at;const start=Math.max(lo,Math.min(hi-span,anchor-span*at+pan));x.viewport={lo:start,hi:start+span};cdEditorPaint();}
+function cdEditorTrackTime(clientX) { const x = D.editor, r = $("#cdtrack").getBoundingClientRect(),v=cdEditorViewport(x); return v.lo + Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * (v.hi-v.lo); }
 function cdEditorPaint() {
   const x = D.editor; if (!x?.info || !$("#cdtrack")) return;
-  const m = x.media, lo = Number(m?.preview_start ?? x.info.preview_start ?? x.start), hi = Number(m?.preview_end ?? x.info.preview_end ?? x.end), span = Math.max(.001, hi - lo), pos = t => Math.max(0, Math.min(100, (t - lo) / span * 100));
+  const m = x.media, viewport=cdEditorViewport(x), lo = viewport.lo, hi = viewport.hi, span = Math.max(.001, hi - lo), pos = t => Math.max(0, Math.min(100, (t - lo) / span * 100));
   const selection = $(".cd-selection", $("#cdtrack")); selection.style.left = `${pos(x.start)}%`; selection.style.width = `${pos(x.end) - pos(x.start)}%`;
   $(".cd-head", $("#cdtrack")).style.left = `${pos(x.playhead)}%`;
   for (const k of ["start", "end"]) { const el = $(`[data-cd-handle=${k}]`); el.style.left = `${pos(x[k])}%`; el.disabled = !m || x.loading || x.saving; el.setAttribute("aria-valuemin", x.info.available_start); el.setAttribute("aria-valuemax", x.info.available_end); el.setAttribute("aria-valuenow", x[k]); el.setAttribute("aria-valuetext", cdTime(x[k])); const field = $("#cd_" + k); field.disabled = !!x.saving; if (document.activeElement !== field) field.value = cdTime(x[k]); }
   $("#cdaxisstart").textContent = cdTime(lo); $("#cdaxisend").textContent = cdTime(hi); $("#cdheadtime").textContent = cdTime(x.playhead); $("#cdduration").textContent = `${(x.end - x.start).toFixed(3)} с`;
-  const scrub = $("#cdscrub"); scrub.min = lo; scrub.max = hi; scrub.value = x.playhead; scrub.disabled = !m || x.loading;
-  const outside = m && (x.start < lo - .01 || x.end > hi + .01);
-  const loadText = x.loading ? "Готовим исходник для просмотра…" : x.error || (outside ? "Часть выбранного диапазона вне предпросмотра. Загрузите выбранный диапазон, чтобы проверить его целиком." : "Шкала показывает загруженный фрагмент исходника. Стрелки на границах: 0,1 с; Shift: 1 с.");
+  const scrub = $("#cdscrub"); scrub.min = Number(m?.preview_start ?? lo); scrub.max = Number(m?.preview_end ?? hi); scrub.value = x.playhead; scrub.disabled = !m || x.loading;
+  const outside = m && (x.start < m.preview_start - .01 || x.end > m.preview_end + .01);
+  const loadText = x.loading ? "Готовим исходник для просмотра…" : x.error || (outside ? "Часть выбранного диапазона вне предпросмотра. Загрузите выбранный диапазон, чтобы проверить его целиком." : "Колесо и + / − меняют масштаб. Стрелки: 0,1 с; Shift: 1 с. I / O ставят границы по курсору.");
   if ($("#cdloadstatus").textContent !== loadText) $("#cdloadstatus").textContent = loadText;
   const dirty = Math.abs(x.start - Number(x.info.start)) > .0005 || Math.abs(x.end - Number(x.info.end)) > .0005;
   $("#cddirtystate").textContent = dirty ? "Границы изменены. Готовый MP4 обновится после пересборки." : "Границы совпадают с сохранённым MP4.";
@@ -6350,7 +6440,7 @@ function cdEditorSet(k, value, persist = true) {
   const lo = Number(x.info.available_start), hi = Number(x.info.available_end), v = Number(value), rounded = Math.round(v * 1000) / 1000;
   const bounded = Math.max(lo, Math.min(hi, k === "start" ? Math.min(x.end - .001, rounded) : Math.max(x.start + .001, rounded)));
   x.boundError = bounded !== rounded ? "Граница ограничена доступным исходником и второй границей." : ""; x[k] = bounded;
-  D.draft[k] = bounded; x.playRange = false; cdEditorMode("source"); cdEditorPaint(); if (persist) cdEditorPersist();
+  D.draft[k] = bounded; const shared=JTL.get(x.jid); if(shared){shared.drafts.set(x.cid,{start:x.start,end:x.end});jtPaint(shared);} x.playRange = false; cdEditorMode("source"); cdEditorPaint(); if (persist) cdEditorPersist();
 }
 function cdEditorPersist() {
   const x = D.editor; if (!x) return; clearTimeout(x.persist);
@@ -6383,7 +6473,7 @@ async function cdEditorLoad(start, end) {
     const media = await api(`/api/jobs/${x.jid}/clips/${x.cid}/editor/preview`, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({start,end}), signal:x.abort.signal});
     if (D.editor !== x || x.closed || seq !== x.seq) return;
     if (!media.preview_url) throw new Error("Сервер не вернул видео исходника. Повторите загрузку.");
-    x.media = {...media, preview_start:Number(media.preview_start), preview_end:Number(media.preview_end)}; x.playhead = Math.max(x.media.preview_start, Math.min(x.media.preview_end, x.playhead));
+    x.media = {...media, preview_start:Number(media.preview_start), preview_end:Number(media.preview_end)}; x.viewport=null; x.playhead = Math.max(x.media.preview_start, Math.min(x.media.preview_end, x.playhead));
     if (Array.isArray(media.words)) { x.info.words = media.words; const words = $(".cd-words"); if (words) words.innerHTML = media.words.slice(0,1000).map(w => `<button type="button" data-act="cdword" data-s="${Number(w.s)}" data-e="${Number(w.e)}">${esc(w.w)}</button>`).join(" "); x.wordRange = null; }
     x.loading = false; cdEditorMedia(); cdEditorPaint();
   } catch (e) { if (D.editor !== x || x.closed || seq !== x.seq || e.name === "AbortError") return; x.loading = false; x.error = e.message; cdEditorPaint(); }
@@ -6394,16 +6484,20 @@ async function cdEditorSave() {
   for (const k of ["start", "end"]) { const el = $("#cd_" + k), t = cdParse(el.value); if (!Number.isFinite(t)) { el.setAttribute("aria-invalid", "true"); x.boundError = "Исправьте время начала и конца."; cdEditorPaint(); return; } cdEditorSet(k, t, false); }
   if (x.end - x.start < 3 - 1e-6 || x.end - x.start > 180 + 1e-6) return;
   x.saving = true; clearTimeout(x.persist); x.persist = null; cdEditorPaint();
-  const savedStart = x.start, savedEnd = x.end, savedDraft = {...D.draft};
+  const savedStart = x.start, savedEnd = x.end, savedDraft = {...D.draft, ...(ruLocal()?{captions:false}:{})};
   const template = $("#cd_tpl")?.value, caps = $("#cd_captions")?.checked;
   try { await send(`/api/jobs/${x.jid}/clips/${x.cid}/render`, {...savedDraft, start:savedStart, end:savedEnd, ...(template ? {template} : {}), ...(caps !== undefined ? {captions:caps} : {})});
-    if (D.editor !== x || x.closed) return; x.info.start = savedStart; x.info.end = savedEnd; for (const [k,v] of Object.entries(savedDraft)) if (D.draft[k] === v) delete D.draft[k]; const c = jobOf(x.jid)?.clips.find(c => c.id === x.cid); if (c) { c.start = savedStart; c.end = savedEnd; c.draft = {...D.draft}; } x.error = ""; toast("Границы сохранены. MP4 пересобирается.", "ok"); await tick();
+    if (D.editor !== x || x.closed) return; x.info.start = savedStart; x.info.end = savedEnd; JTL.get(x.jid)?.drafts.delete(x.cid); for (const [k,v] of Object.entries(savedDraft)) if (D.draft[k] === v) delete D.draft[k]; const c = jobOf(x.jid)?.clips.find(c => c.id === x.cid); if (c) { c.start = savedStart; c.end = savedEnd; c.draft = {...D.draft}; } x.error = ""; toast("Границы сохранены. MP4 пересобирается.", "ok"); await tick();
   } catch (e) { if (D.editor === x) { x.boundError = e.message; cdEditorPersist(); } }
   finally { if (D.editor === x) { x.saving = false; cdEditorPaint(); } }
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"), x = D.editor; if (!b || !x) return; const a = b.dataset.act;
+  if (a === "cdclose") return $("#clipdlg").close();
   if (a === "cdsource") return cdEditorMode(b.dataset.k);
+  if (a === "cdzoomin") return cdEditorZoom(1.7);
+  if (a === "cdzoomout") return cdEditorZoom(1/1.7);
+  if (a === "cdzoomall") {x.viewport=null;cdEditorPaint();return;}
   if (a === "cdeditorretry") { const j = jobOf(x.jid), c = j?.clips.find(c => c.id === x.cid); cdEditorClose(); if (c) cdEditorInit(j,c); return; }
   if (!x.info) return;
   if (a === "cdbound") cdEditorSet(b.dataset.k, x[b.dataset.k] + Number(b.dataset.d));
@@ -6411,7 +6505,7 @@ document.addEventListener("click", async e => {
   if (a === "cdword") cdEditorSeek(Number(b.dataset.s));
   if (a === "cdcontext" && !x.loading) { cdEditorMode("source"); await cdEditorLoad(x.start, x.end); }
   if (a === "cdselectioncontext" && !x.loading) { cdEditorMode("source"); await cdEditorLoad(x.start, x.end); }
-  if (a === "cdresetbounds" && !x.saving) { x.start = Math.max(Number(x.info.available_start), Number(x.info.start)); x.end = Math.min(Number(x.info.available_end), Number(x.info.end)); delete D.draft.start; delete D.draft.end; x.boundError = ""; x.playRange = false; cdEditorPersist(); cdEditorPaint(); }
+  if (a === "cdresetbounds" && !x.saving) { x.start = Math.max(Number(x.info.available_start), Number(x.info.start)); x.end = Math.min(Number(x.info.available_end), Number(x.info.end)); delete D.draft.start; delete D.draft.end; const shared=JTL.get(x.jid);if(shared){shared.drafts.set(x.cid,{start:x.start,end:x.end});jtPaint(shared);} x.boundError = ""; x.playRange = false; cdEditorPersist(); cdEditorPaint(); }
   if (a === "cdsavebounds") await cdEditorSave();
   if (a === "cdplayrange") {
     if (!x.media || x.start < x.media.preview_start - .01 || x.end > x.media.preview_end + .01) { x.error = "Сначала загрузите выбранный диапазон целиком."; cdEditorPaint(); return; }

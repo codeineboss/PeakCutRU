@@ -23,10 +23,10 @@ ANIMS = {"pop": "Pop", "box": "Box", "fill": "Fill", "none": "Plain"}
 LAYOUTS = ("blur", "zoom", "crop", "left", "right", "fit", "split", "gameplay", "podcast")
 MAX_OWN = 30
 
-_CAP = {"show": True, "anim": "pop", "font": "Poppins ExtraBold", "color": "FFFFFF", "hi": "FFF000", "key": "FFFFFF", "outline": 7,
+_CAP = {"show": not config.RUSSIAN_PROFILE, "anim": "pop", "font": "Poppins ExtraBold", "color": "FFFFFF", "hi": "FFF000", "key": "FFFFFF", "outline": 7,
         "shadow": False, "size": 132, "per": 3, "upper": True, "pop": 112, "y": None, "bg": False, "bgc": "000000"}
 # the heading: its font, text colour, and the rounded box behind it (on or off, and its colour)
-_HOOK = {"show": True, "y": None, "font": "Poppins ExtraBold", "color": "0E1014", "bg": True, "bgc": "FFFFFF"}
+_HOOK = {"show": not config.RUSSIAN_PROFILE, "y": None, "font": "Poppins ExtraBold", "color": "0E1014", "bg": True, "bgc": "FFFFFF"}
 
 
 def _look(cap=None, layout="blur", hook=None, cam=None):
@@ -44,6 +44,7 @@ LAYOUT_NAMES = {"blur": "Full + blur", "zoom": "Zoomed in", "crop": "Fill the sc
                 "gameplay": "Gameplay + facecam in the corner", "podcast": "Podcast split (follows the camera)"}
 
 BUILTIN = [
+    {"id": "b-black", "name": "Чёрный фон", "look": _look({"show": False}, layout="fit", hook={"show": False})},
     {"id": "b-bounce", "name": "Bounce", "look": _look(LEGACY["bounce"])},
     {"id": "b-hype", "name": "Hype", "look": _look(LEGACY["hype"])},
     {"id": "b-clean", "name": "Clean", "look": _look(LEGACY["clean"])},
@@ -58,7 +59,7 @@ BUILTIN = [
     {"id": "b-podcast", "name": "Podcast split", "look": _look(LEGACY["bounce"], layout="podcast")},
     {"id": "b-cam", "name": "Cam on top", "look": _look(LEGACY["bounce"], layout="crop", cam={"x": 0, "y": 0, "w": 100, "h": 40})},
 ]
-DEFAULT_ID = "b-bounce"
+DEFAULT_ID = "b-black" if config.RUSSIAN_PROFILE else "b-bounce"
 _BY_ID = {t["id"]: t for t in BUILTIN}
 
 _lock = threading.RLock()
@@ -107,6 +108,9 @@ def clean_look(raw) -> dict:
     hook["outline"] = _num(h.get("outline"), 0, 14, 0 if hook["bg"] else 6)     # a black edge round the letters
     hook["size"] = _num(h.get("size"), 60, 160, 96)                                # 96: the classic heading's size
     hook["upper"] = bool(h.get("upper"))
+    if config.RUSSIAN_PROFILE:
+        # Speech remains available for selecting moments; exports are clean for CapCut.
+        cap["show"] = hook["show"] = False
     from . import facecam
     # drawn by hand on the video (shares of its frame): where the cam is in the stream (None: found by AI), and the
     # part of the video to show (None: all of it)
@@ -177,7 +181,7 @@ def all_templates() -> dict:
     """Everything the Templates page and the pickers need: ready-made ones first, then the account's own."""
     from . import render                 # (render uses this module, so it is fetched here)
     d = _read()
-    hq = lambda t: dict(t, hq=render.needed_height(t["look"]) > 1080)                         # noqa: E731
+    hq = lambda t: dict(t, look=clean_look(t["look"]), hq=render.needed_height(t["look"]) > 1080)                         # noqa: E731
     return {"builtin": [hq(dict(t, builtin=True)) for t in copy.deepcopy(BUILTIN)], "own": [hq(t) for t in d["list"]],
             "default": default_id(d), "fonts": dict(FONTS), "anims": ANIMS, "layouts": LAYOUT_NAMES,
             # how big each font's letters are for its caption size, so the browser preview matches the clip
