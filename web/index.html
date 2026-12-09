@@ -2682,6 +2682,8 @@ function playerSrc(k, e) {
 const ytId = u => { try { const x = new URL(u); return x.hostname.endsWith("youtu.be") ? x.pathname.slice(1).split("/")[0]
   : x.searchParams.get("v") || (x.pathname.match(/^\/(?:live|shorts|embed)\/([\w-]{6,})/) || [])[1] || ""; } catch { return ""; } };
 const ssLink = u => { const id = ytId(u); return id ? `https://www.ssyoutube.com/watch?v=${encodeURIComponent(id)}` : u.replace(/\/\/(www\.|m\.)?youtube\.com/, "//www.ssyoutube.com"); };
+const needsYtAccess = j => {if(j.source?.type!=='url')return false;try{const h=new URL(j.source.url).hostname.toLowerCase();return (h==='youtube.com'||h.endsWith('.youtube.com')||h==='youtu.be')&&/confirm your age|age[ -]restricted|inappropriate for some users|YouTube требует подтверждения возраста|YouTube не принял сохранённую сессию/i.test(j.error||'');}catch{return false;}};
+const ytAccessBox = j => `<div class="getvid"><span class="nc-ic">${ic('lock')}</span><div><b>Проверьте доступ к видео YouTube</b><span>Проверьте доступ в своём аккаунте и подключите cookies в настройках загрузки. Это ограничение YouTube.</span></div><button class="btn primary" data-act="go" data-v="settings" data-t="downloads">Подключить YouTube</button></div>`;
 const isYtRefused = j => /^YouTube (didn't hand|isn't letting)/.test(j.error || "") && j.source?.type === "url";
 const getVid = j => ruLocal() ? `<div class="getvid"><span class="nc-ic">${ic("up")}</span><div><b>Не удалось скачать видео</b><span>Загрузите доступный вам видеофайл. Настройки обработки сохранятся.</span></div><button class="btn primary" data-act="regetfile" data-j="${esc(j.id)}">${ic("up")}Загрузить файл</button></div>` : `<div class="getvid"><span class="nc-ic">${ic("down")}</span><div><b>One quick step to get this video</b>
     <span>YouTube didn't hand this one over. Download it in one click, then upload the file here. Your settings stay the same.</span></div>
@@ -3112,10 +3114,11 @@ document.addEventListener("keydown", e => {      // the suggestion rows are not 
 /* ---------------------------------------------------------------- What's new
    The updates of this release: a card above the Home heading, the Updates page with all of them, and a pop-up shown
    once per release. Plain and formal. */
-const WN_VER = "2026-12-08-styles";                 // the same string as config.RELEASE on the server
+const WN_VER = "2026-12-09-youtube-access";                 // the same string as config.RELEASE on the server
 const WN_TITLE = "PeakCut RU";
 // post: only shown to people who can post from PeakCut yet
 const WN = [
+  {ic: "lock", t: "Доступ к видео YouTube", tag: "0.7.1", d: "Если видео требует входа, подключите свой cookies.txt в настройках загрузки. Обычные видео скачиваются без аккаунта. Сообщение о возрасте теперь объясняет следующий шаг; ограничения аккаунта сохраняются."},
   {ic: "sliders", t: "Понятные стили клипов", tag: "0.7.0", d: "Схемы показывают, где будет весь кадр, обрезка и камера. Сравнивайте исходник и результат на одном видео, выделяйте камеру вручную и проверяйте пять секунд настоящего MP4. Безопасные поля видны только в просмотре."},
   {ic: "bolt", t: "Поиск по речи и изображению", tag: "0.5.0", d: "Прежний отбор по речи сохранён. Визуальная модель отдельно проверяет восемь кадров по порядку и предлагает моменты для просмотра. На странице ИИ для нового режима рекомендуются Qwen 3.5 4B для изображения и его отбора. Сохранённая модель речи остаётся вашей."},
   {ic: "sliders", t: "Границы клипов", tag: "Редактор", d: "Откройте «Исходник и границы», уточните начало и конец на шкале и пересоберите MP4. Визуальные предложения имеют приблизительные границы."},
@@ -3607,7 +3610,7 @@ function fromPath(path) {
   const sty = path.match(/^\/app\/styles(?:\/([\w-]{1,40}))?\/?$/);       // the list, a new style, or one being edited
   if (sty) return ["styles", sty[1] || ""];
   if (/^\/app\/(settings\/ai|usage)\/?$/.test(path)) return ["usage"];      // where the key and AI usage used to be
-  const st = path.match(/^\/app\/settings(?:\/(profile|security|apps|alerts|speech|storage|updates|app))?\/?$/);
+  const st = path.match(/^\/app\/settings(?:\/(profile|security|apps|alerts|downloads|speech|storage|updates|app))?\/?$/);
   if (st) return ["settings", st[1] || null];
   if (/^\/app\/live\/mine\/?$/.test(path)) return ["discover", "mine"];
   const cpm = path.match(/^\/app\/campaigns\/([\w-]{1,40})\/?$/);
@@ -4441,7 +4444,7 @@ function jobHtml(j) {
           <button class="btn primary" data-act="clipanyway" data-j="${esc(j.id)}">${ic("scissors")}Создать всё равно</button></div>`
       : j.status === "done" && !j.clips.length ? `<p class="sub">${esc(ruStage(j.stage))}</p>` : ""}
     ${j.kind!=="live" && (j.clip_count || j.selection_report) ? `<details class="job-analysis"><summary>Результат отбора · ${j.clips.length} клипов</summary>${clipCountReport(j)}${selectionReport(j)}</details>` : ""}
-    ${j.error && isYtRefused(j) ? getVid(j) : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Сообщить об ошибке</button></div>` : ""}${j.ai?.note ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}`;
+    ${j.error && needsYtAccess(j) ? ytAccessBox(j) : j.error && isYtRefused(j) ? getVid(j) : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Сообщить об ошибке</button></div>` : ""}${j.ai?.note ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}`;
 }
 /* ---- selecting several videos and clips: delete or download them together */
 const sel = () => (S.sel = S.sel || new Set());
@@ -6266,6 +6269,7 @@ const setTabs = () => [
   ...(S.status.accounts === false ? [] : [["profile", "Профиль", "user", "Имя, почта и способ входа"],
                                           ["security", "Безопасность", "lock", "Пароль и выход из аккаунта"]]),
   ["alerts", "Telegram", "bell", "Уведомления о готовых клипах"],
+  ["downloads", "Загрузка видео", "down", "Доступ к видео YouTube"],
   ...(!personalMode() ? [["apps", "Соцсети", "plug", "Аккаунты для публикации клипов"]] : []),
   ...(S.status.user?.is_admin ? [["speech", "Модели речи", "chat", "Языки распознавания речи"],
                                  ["storage", "Хранилище", "folder", "Папка видео, записей и клипов"],
@@ -6279,6 +6283,17 @@ async function drawSettings() {
     <div class="set-body" id="setbody"><div class="set-load">Загрузка…</div></div></div>`;
   const body = $("#setbody");
   try {
+    if (tab === "downloads") {
+      const access = await api("/api/youtube/access"); if(!body.isConnected)return;
+      body.innerHTML = `<section class="set-sec"><h2>Доступ к видео YouTube</h2><p class="help">Некоторым роликам нужен вход в аккаунт с подтверждённым возрастом. Вход в браузере не передаётся загрузчику автоматически.</p>
+        <p class="help">Обычные видео скачиваются без аккаунта. Подключённые cookies используются только когда YouTube запросил вход. Другим сайтам они не передаются.</p>
+        <div class="row" style="margin:16px 0"><span class="pill ${access.configured?'ok':''}" id="ytaccess_status">${access.configured?'Файл cookies подключён':'Без авторизации'}</span></div>
+        <p class="help">${access.configured?'Файл сохранён локально. Это не подтверждение, что YouTube разрешит конкретный ролик. Если сессия истекла, загрузите свежий файл.':'Подключите cookies.txt своего аккаунта, только если видео требует входа.'}</p>
+        <div class="row" style="margin:16px 0;flex-wrap:wrap"><button class="btn primary" data-act="ytcookiespick">${ic('up')}${access.configured?'Заменить cookies.txt':'Подключить cookies.txt'}</button>${access.configured?'<button class="btn" data-act="ytcookiesremove">Удалить авторизацию</button>':''}</div>
+        <h3>Как получить файл</h3><ol class="help"><li>Откройте YouTube в своём браузере, войдите и проверьте, что нужный ролик доступен вашему аккаунту.</li><li>Экспортируйте cookies только сайта youtube.com в текстовый файл формата Netscape. Подробности — в официальной инструкции загрузчика.</li><li>Нажмите «Подключить cookies.txt», выберите файл и повторите загрузку видео в PeakCut.</li></ol>
+        <p class="help"><a href="https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies" target="_blank" rel="noopener noreferrer">Официальная инструкция по экспорту cookies YouTube</a></p>
+        <p class="help">Файл содержит данные входа: не отправляйте его в чат и не публикуйте. PeakCut сохраняет только cookies YouTube в вашей папке данных, без вывода содержимого в интерфейс и логи. Подключение не отменяет ограничения аккаунта. Не запускайте много скачиваний одновременно: YouTube может ограничить сессию.</p></section>`;
+    }
     if (tab === "app") {
       body.innerHTML = `<section class="set-sec"><h2>Запуск как приложение</h2><p class="help">Создайте ярлык PeakCut на рабочем столе и в меню «Пуск». Он запустит приложение и откроет его в отдельном окне.</p>
         <div class="row" style="margin:14px 0"><img src="/brand/peakcut.ico" alt="" width="40" height="40"><button class="btn primary" data-act="mkicon">${ic("down")}Создать ярлык PeakCut</button></div>
@@ -7265,6 +7280,13 @@ document.addEventListener("click", async e => {
       S.setupOpen = ""; S.status = await api("/api/status"); toast("Сохранено. Подключение аккаунтов доступно.", "ok"); return drawSettings();
     }
     if (a === "bell") return openBell();
+    if (a === "ytcookiespick") {
+      const pick=document.createElement('input');pick.type='file';pick.accept='.txt,text/plain';
+      pick.onchange=async()=>{const f=pick.files[0];if(!f)return;if(f.size>200*1024)return toast('Выберите cookies.txt до 200 КиБ, экспортированный только для YouTube.','warn');
+        b.disabled=true;try{await api('/api/youtube/access',{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:f});if(S.view==='settings'&&S.stab==='downloads')await drawSettings();toast('Файл cookies подключён. Повторите загрузку нужного видео.','ok');}catch(error){toast(error.message,'warn');}finally{if(b.isConnected)b.disabled=false;}};
+      return pick.click();
+    }
+    if (a === "ytcookiesremove") {b.disabled=true;try{await api('/api/youtube/access',{method:'DELETE'});if(S.view==='settings'&&S.stab==='downloads')await drawSettings();toast('Авторизация YouTube удалена для новых запросов.','ok');}catch(error){toast(error.message,'warn');}finally{if(b.isConnected)b.disabled=false;}return;}
     if (a === "feedback") return openFeedback("bug");
     if (a === "report") return openFeedback("bug", d.ctx);
     if (a === "acctmenu") return openAcct();

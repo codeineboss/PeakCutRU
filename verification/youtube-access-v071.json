@@ -1,0 +1,72 @@
+{
+  "version": "0.7.1-ru",
+  "checked_on": "2026-12-09",
+  "status": "passed",
+  "environment": "Linux cloud, isolated fixture accounts and synthetic cookies only",
+  "baseline": {
+    "groups": 94,
+    "status": "passed",
+    "log_sha256": "d21e3b0ea424e19ed4a519fbf96417340d66aeab73f11ed03dc85d7cc77a3cb1"
+  },
+  "final_suite": {
+    "groups": 95,
+    "status": "passed",
+    "log_sha256": "95c7848fb89d0869e4e46b984897abc4527a53048b4376e6ff294a0c51733ad6"
+  },
+  "targeted": {
+    "checks": 37,
+    "real_ytdlp_cookie_parser": true,
+    "real_network": false,
+    "log_sha256": "850a7f4dc7f92b797bdd2aeb378f58cab0ac66616da2b0b0dc49421dceb3456b"
+  },
+  "browser": {
+    "checks": [
+      "old English age errors show an actionable local-login card",
+      "expected age restriction is not offered as an application bug report",
+      "error action opens the new download settings",
+      "official export instructions are linked",
+      "real API upload updates status without claiming account validation",
+      "session values never appear in the page",
+      "status returns only scoped metadata",
+      "login-file status survives reload",
+      "mobile settings do not overflow",
+      "remove button disconnects the session",
+      "no uncaught browser errors"
+    ],
+    "errors": [],
+    "realYouTubeAccountUsed": false,
+    "status": "passed"
+  },
+  "unchanged_from_v070": {
+    "studio/brain.py": "a5ae4cc9c50c5f654b7ef26c9006e961b67b54e533d58090543abc4595b8bbc3",
+    "studio/ai.py": "d9b759585cffbc7ecf2f9f393f95bb82c6a27aa5e799d5e044ffe21e936171f1",
+    "studio/jobs.py": "ba992ddb2037ca16c16a9711e89a0a82b98e638fcd00be1ab8d5f115b5e8218e",
+    "studio/live.py": "fe3ebf6cd8cbdaaf39fe8986bf3a6e6f8b4cfbe0bbb959e71939e0a510f1fdc6",
+    "studio/vision.py": "0af115a3993273872c0ea51f501cff488a9938da0be0dd0777ce58257ae07317",
+    "studio/transcribe.py": "4779945283c0af845f43b60b46d5e1c7eeff0255a7a1939a3981549a81966328",
+    "studio/asr_worker.py": "60d2ff9d798c8f309ba06cafc55fa0c6647ec26d4bb10cb47b86532f7f1797e2",
+    "studio/render.py": "b5410f0255ab3cfb7c34bd2abe93e6eefe13f3a296ab253fd488756b167fca38",
+    "studio/templates.py": "cb6ee7b796aa29d8f4375dbacfefa9bed82c379dd0724180e160c0e4121a2863"
+  },
+  "source_sha256": {
+    "studio/youtube_access.py": "c1f972dbd345b300e13174c81c7f3e4a68582a4b42a3269828f03a2b8cadcb59",
+    "studio/media.py": "087a4e915ebc38b108fedb86e13a7c18024d7fdc1b93f2e7e48972e5d6a5dd87",
+    "studio/preview.py": "ac2c8cf543f5e930f22dab90def5c132c98611dfa6f7ce107dd5892fdf3f0f13",
+    "studio/safe.py": "c6b4b20de0fce8d8c714c1dc69e8427d15fb0f9ac2ac71d8615955968795ed63",
+    "studio/server.py": "3db4420725f252d27b7edc2ac999ac9b26a1bb83322d1453749146afadd041f5",
+    "studio/config.py": "5fa6a1fa9328165e8c3ba0fe5e300f54473e538199a74bf4006c0a6cfca68b8a",
+    "web/index.html": "c9581de5b4e783f479d405bb99367e2dce7ecfb1b745149344395b42b34538bc",
+    "tests/test_youtube_access.py": "49ea7d1c63f1bb2bab610f13c754984625fe8f8c6e383b7d8113b6f10ca085ba",
+    "tests/run.py": "210ef9e276d7d11355f4c361b73a37a35b5048af42134beb53d86d38cdf913e5"
+  },
+  "native_windows_execution": false,
+  "real_authenticated_youtube_download_tested": false,
+  "real_user_credentials_used": false,
+  "official_export_instructions": "https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies",
+  "limits": [
+    "A saved file is not proof that YouTube accepts the account or grants access.",
+    "Account, age, region, membership, rate and platform restrictions still apply.",
+    "Direct YouTube Live recording is unchanged; Twitch and Kick never receive these cookies.",
+    "An active request can finish with its snapshot after removal; it cannot recreate the saved login."
+  ]
+}

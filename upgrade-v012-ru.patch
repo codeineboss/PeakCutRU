@@ -16,10 +16,10 @@ index e9ff504..15d17ab 100644
 +PEAKCUT_VISION_CALL_TIMEOUT=180
 +PEAKCUT_VISION_LIVE_BUDGET=120
 diff --git a/README-RU.txt b/README-RU.txt
-index 5666908..65423b6 100644
+index 5666908..1f5ac10 100644
 --- a/README-RU.txt
 +++ b/README-RU.txt
-@@ -1,113 +1,200 @@
+@@ -1,113 +1,213 @@
 -PeakCut RU — локальная сборка для русскоязычных Twitch-эфиров
 -
 -Это доработка исходного PeakCut, а не макет интерфейса. Приложение и модели
@@ -109,7 +109,7 @@ index 5666908..65423b6 100644
 -ПЕРЕД рендером, если они не нужны. Затем скачайте MP4 для CapCut.
 -Уже вшитые субтитры не отключаются в проигрывателе — требуется повторный рендер.
 -H.264/AAC, yuv420p проверены; импорт в сам CapCut в этой среде недоступен.
-+PeakCut RU 0.7.0 — русские эфиры и видео, локальный ИИ
++PeakCut RU 0.7.1 — русские эфиры и видео, локальный ИИ
 +
 +УСТАНОВКА И ОБНОВЛЕНИЕ
 +Скачайте PeakCutRU-Setup.exe со страницы выпуска репозитория
@@ -142,6 +142,19 @@ index 5666908..65423b6 100644
 +powershell -NoProfile -ExecutionPolicy Bypass -File D:\PeakCutRU\tools\start_ru.ps1
 +Для повторной подготовки добавьте -Setup. При установке на C: замените диск.
 +Пароли и Telegram-токены не нужно помещать в команды или отправлять в чат.
++
++ЕСЛИ YOUTUBE ПРОСИТ ПОДТВЕРДИТЬ ВОЗРАСТ
++Это ограничение доступа YouTube, а не ошибка модели ИИ. Проверьте в браузере,
++что ролик доступен вашему аккаунту. В PeakCut откройте «Настройки → Загрузка
++видео → Подключить cookies.txt» и выберите экспорт cookies только youtube.com
++в формате Netscape. Официальная инструкция доступна прямо в настройках.
++Обычные видео остаются без авторизации. Сессия используется только после
++запроса входа для этого видео; её копия передаётся также загрузчику кадров.
++Содержимое файла не показывается в интерфейсе и не помещается в логи.
++Не отправляйте cookies в чат. Подключение не отменяет возрастные и прочие
++ограничения аккаунта. Если сессия устарела, замените файл и повторите загрузку.
++Ранее неудавшиеся задания не перезапускаются автоматически.
++Подробности: TESTING-RU-YOUTUBE.txt.
 +
 +КАК ПОЛЬЗОВАТЬСЯ
 +Добавьте Twitch-стримера, выберите русский язык и начните запись.
@@ -920,6 +933,88 @@ index 0000000..73d4553
 +скачивание, читаемый заголовок с кириллицей, preview Range206, ручные границы
 +0,3–5,5с и повторная сборка версии2. Исходники и настройка речи сохранены.
 +Эта проверка не выдаётся за новый положительный автоматический прогон.
+diff --git a/TESTING-RU-YOUTUBE.txt b/TESTING-RU-YOUTUBE.txt
+new file mode 100644
+index 0000000..89cbecf
+--- /dev/null
++++ b/TESTING-RU-YOUTUBE.txt
+@@ -0,0 +1,76 @@
++PeakCut RU 0.7.1 — доступ к видео YouTube
++
++ПРИЧИНА
++Сообщение «Sign in to confirm your age» означает, что YouTube требует входа
++в аккаунт с подходящим доступом. Вход в браузере не передаёт авторизацию
++загрузчику PeakCut автоматически. Это не ошибка распознавания или модели ИИ.
++Подключение сессии не снимает возрастные, региональные и другие ограничения
++аккаунта и не гарантирует доступ к каждому видео.
++
++КАК ПОДКЛЮЧИТЬ
++1. Откройте нужный ролик в своём браузере и проверьте, что ваш аккаунт
++   действительно может его смотреть. Если YouTube просит подтвердить возраст,
++   следуйте процедуре самого YouTube.
++2. Экспортируйте cookies сайта youtube.com в текстовый файл формата Netscape.
++   В настройках есть ссылка на официальную инструкцию проекта yt-dlp:
++   https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies
++   Там описаны поддерживаемые средства экспорта и особенности ротации сессии.
++3. PeakCut → Настройки → Загрузка видео → Подключить cookies.txt.
++4. Повторите загрузку неудавшегося видео. Старые задания сами не запускаются.
++   Если сессия устарела, замените файл в том же разделе.
++
++Не отправляйте cookies в чат: это данные входа. Файл до 200 КиБ, не JSON,
++не архив и не база браузера. Файл с другими сайтами фильтруется: сохраняются
++только действующие cookies домена youtube.com и его поддоменов. Повреждённый,
++посторонний или слишком большой файл не заменяет уже сохранённую сессию.
++Статус «Файл cookies подключён» означает успешное локальное сохранение,
++а не проверенный вход в YouTube. OAuth для публикаций здесь не используется.
++
++КАК ИСПОЛЬЗУЕТСЯ
++Обычные видео сначала обрабатываются без аккаунта. Если YouTube требует
++входа, выполняется одна попытка с подключённой сессией текущего владельца.
++Для этого же URL потребность в сессии запоминается на десять минут.
++В авторизованной попытке нет перебора других клиентов и настроенных прокси.
++Запросов к аккаунту меньше; не запускайте большое число скачиваний сразу:
++YouTube может ограничивать сессии и аккаунты за частые запросы.
++
++Сессия передаётся загрузке сведений, звука, исходника и фрагментов видео.
++Проверка кадров получает её для уже распознанного защищённого URL.
++Twitch и Kick её не получают. Прямая запись YouTube Live в этом обновлении
++не менялась. Отбор моментов, модели, таймлайн и стили сохранены.
++
++ХРАНЕНИЕ И УДАЛЕНИЕ
++Файл находится в secrets/youtube-cookies.txt внутри папки текущего владельца
++в выбранном хранилище PeakCut. Его содержимое не возвращается через API,
++не вставляется в страницу или сообщения ошибок и не включается в Git.
++Это локальный файл сессии: не публикуйте его и резервные копии с ним.
++
++Загрузчик получает отдельную временную копию в той же приватной папке.
++При штатном завершении она удаляется. Если Windows держит файл открытым,
++копия остаётся там; после завершения запросов её удаляет кнопка отключения.
++Обычный пользовательский cookies.txt вне папки PeakCut не изменяется.
++Обновлённые загрузчиком cookies сохраняются только если пользователь за это
++время не удалил и не заменил подключённый файл. Проверяется поколение файла
++и его хэш; старая загрузка не воссоздаёт удалённую авторизацию.
++
++«Удалить авторизацию» отключает файл для новых запросов. Уже начатый запрос
++может завершиться с временной копией. Из аккаунта в браузере эта кнопка
++не выходит. Сведения о закрытых видео кэшируются отдельно для каждого
++пользователя, чтобы название и обложка не переходили другому владельцу.
++
++ПРОВЕРКИ
++До изменений: полный tests/run.py — 94 группы, успешно.
++tests/test_youtube_access.py использует синтетические cookies и настоящий
++читатель Netscape-файлов yt-dlp без доступа к сети. Проверяются фильтрация
++доменов, лимит размера, сохранение прежнего файла при отказе, HTTP CSRF,
++другой подтверждённый пользователь, приватный кэш сведений, анонимная
++загрузка общедоступного видео, одна авторизованная попытка, отсутствие
++секретов в сообщении и traceback, передача сессии проверке кадров, ротация
++cookies, замена и удаление во время запроса, очистка временных файлов.
++
++Chromium с настоящими локальными API: старая английская ошибка превращается
++в действие настройки доступа; выбор файла, загрузка, отсутствие значений
++cookies на странице, статус после перезагрузки, удаление, экран 390 px.
++Проверки проводились в Linux. Настоящая сессия YouTube пользователя,
++скачивание конкретного ограниченного видео и нативный запуск нового EXE
++на Windows не проверены. Итоговые сведения: verification/youtube-access-v071.json.
 diff --git a/studio/activity.py b/studio/activity.py
 new file mode 100644
 index 0000000..e8594bf
@@ -2693,7 +2788,7 @@ index 0000000..a714ed8
 +            _remove(part)
 +        _encoder.release()
 diff --git a/studio/config.py b/studio/config.py
-index f6ae196..ccc3319 100644
+index f6ae196..84a4dce 100644
 --- a/studio/config.py
 +++ b/studio/config.py
 @@ -151,9 +151,18 @@ DATABASE_URL = env("DATABASE_URL") or f"sqlite:///{(DATA_DIR / 'peakcut.db').as_
@@ -2732,7 +2827,7 @@ index f6ae196..ccc3319 100644
  # The release people are told about: the What's new pop-up (web/index.html WN_VER is the same string), the bell
  # notice every account gets once, and the "new version" note an open page shows when it is older than this.
 -RELEASE = "2026-11-26"
-+RELEASE = "2026-12-08-styles"
++RELEASE = "2026-12-09-youtube-access"
  RELEASE_NOTICE = env("PEAKCUT_RELEASE_NOTICE", "1") == "1"
  
  # https served by PeakCut itself, without a web server in front: both files set, and the site answers on https.
@@ -3793,7 +3888,7 @@ index cf91c41..d38f8bb 100644
  
      def _verdict(self, v, result):
 diff --git a/studio/media.py b/studio/media.py
-index c5b7672..fb4ed63 100644
+index c5b7672..32e1fd2 100644
 --- a/studio/media.py
 +++ b/studio/media.py
 @@ -12,6 +12,10 @@ from . import config
@@ -3807,7 +3902,87 @@ index c5b7672..fb4ed63 100644
  # ---------------------------------------------------------------- when YouTube refuses this server
  # YouTube sometimes refuses a server's downloads altogether ("sign in to confirm you're not a bot"). It is a
  # refusal of one way of asking from one address, not of the video. So YouTube is asked in several ways, in order:
-@@ -371,21 +375,33 @@ def find_offset(full: np.ndarray, part: np.ndarray, expected: float, search=20.0
+@@ -36,6 +40,36 @@ def _routes() -> list:
+ 
+ 
+ def _yt(url, work):
++    """Public videos stay anonymous; a requested login is used only for this owner."""
++    if not is_youtube(url):
++        return work({})
++    from . import safe, youtube_access
++
++    def signed_in(cookie):
++        try:
++            result = work({"cookiefile": cookie})
++        except Exception as error:
++            # Never put a cookie jar, headers or downloader diagnostics in a job log.
++            raise RuntimeError(safe.youtube_session_error(error)) from None
++        youtube_access.remember(url)
++        return result
++
++    if youtube_access.needed(url):
++        with youtube_access.snapshot(url) as cookie:
++            if cookie:
++                return signed_in(cookie)
++    try:
++        return _yt_public(url, work)
++    except Exception as error:
++        if not safe.youtube_needs_login(error) and not isinstance(error, YouTubeBlocked):
++            raise
++        with youtube_access.snapshot(url) as cookie:
++            if not cookie:
++                raise
++            return signed_in(cookie)
++
++
++def _yt_public(url, work):
+     """work(extra yt-dlp options) for a link. For YouTube, every route is tried in turn until one is not refused."""
+     global _yt_refused_until, _ROUTE_LAST
+     if not is_youtube(url):
+@@ -241,6 +275,11 @@ def _caption_words(data: dict) -> list:
+ _PREVIEWS: dict = {}
+ 
+ 
++def cached_preview(url):
++    from . import ctx
++    return _PREVIEWS.get((ctx.uid_or_none(), url.strip()))
++
++
+ def _oembed(url: str) -> dict:
+     """YouTube's public oEmbed answer for a video: title, channel and picture, without asking its player. Empty if
+     it has none (a channel, a private video...)."""
+@@ -263,8 +302,10 @@ def preview(url: str, deep: bool = True) -> dict:
+     (the page may only load images from this site). Cached, so retyping a link costs nothing. A YouTube link is
+     looked up through oEmbed, never YouTube's player; with deep=False nothing else is ever asked."""
+     url = url.strip()
+-    if url in _PREVIEWS:
+-        return _PREVIEWS[url]
++    from . import ctx
++    key = (ctx.uid_or_none(), url)
++    if key in _PREVIEWS:
++        return _PREVIEWS[key]
+     i = _oembed(url) if is_youtube(url) else {}
+     if not i:
+         if is_youtube(url) and not deep:
+@@ -290,7 +331,7 @@ def preview(url: str, deep: bool = True) -> dict:
+            "is_live": i["is_live"], "thumb": thumb}
+     if len(_PREVIEWS) > 300:
+         _PREVIEWS.pop(next(iter(_PREVIEWS)))
+-    _PREVIEWS[url] = out
++    _PREVIEWS[key] = out
+     return out
+ 
+ 
+@@ -301,7 +342,7 @@ def save_thumb(job_dir: Path, url: str = "", video: Path = None) -> bool:
+     out.parent.mkdir(parents=True, exist_ok=True)
+     try:
+         if url:
+-            p = _PREVIEWS.get(url.strip()) or preview(url)
++            p = cached_preview(url) or preview(url)
+             if not p.get("thumb"):
+                 return False
+             out.write_bytes(base64.b64decode(p["thumb"].split(",", 1)[1]))
+@@ -371,21 +412,33 @@ def find_offset(full: np.ndarray, part: np.ndarray, expected: float, search=20.0
      return (a0 + int(np.argmax(corr))) / 16000
  
  
@@ -4228,10 +4403,10 @@ index 90c8926..c7e00cb 100644
      if e and e.get("ready", True) and ap.get("on") and ap.get("accounts"):
 diff --git a/studio/preview.py b/studio/preview.py
 new file mode 100644
-index 0000000..a2048e6
+index 0000000..753e1bd
 --- /dev/null
 +++ b/studio/preview.py
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,80 @@
 +"""Fetch a disposable video-only preview with a deadline and owned-process cleanup."""
 +import os
 +import math
@@ -4248,6 +4423,14 @@ index 0000000..a2048e6
 +                                              and math.isfinite(v) for v in (start, end, timeout))
 +            or start < 0 or end <= start or end - start > 180 or timeout <= 0):
 +        raise ValueError("Недопустимый фрагмент для проверки изображения.")
++    from . import youtube_access
++    if youtube_access.needed(url):
++        with youtube_access.snapshot(url) as cookie:
++            return _download(url, folder, start, end, timeout, cookie)
++    return _download(url, folder, start, end, timeout)
++
++
++def _download(url, folder, start, end, timeout, cookie=None):
 +    folder = Path(folder)
 +    folder.mkdir(parents=True, exist_ok=True)
 +    command = [sys.executable, "-m", "yt_dlp", "--ignore-config", "--no-playlist", "--quiet", "--no-warnings",
@@ -4258,6 +4441,8 @@ index 0000000..a2048e6
 +               "-o", str(folder / "preview.%(ext)s")]
 +    if config.env("SSL_CERT_FILE"):
 +        command += ["--compat-options", "no-certifi"]
++    if cookie:
++        command += ["--cookies", cookie]
 +    command += ["--", url]
 +    windows = os.name == "nt"
 +    process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
@@ -4397,6 +4582,45 @@ index e7318cd..c15b92d 100644
 +    for ext in (("mp4", "jpg", "ass") if ass is not None else ("mp4", "jpg")):
          shutil.move(str(work / f"{name}.{ext}"), str(out_dir / f"{name}.{ext}"))
      return {"file": f"{name}.mp4", "cover": f"{name}.jpg"}
+diff --git a/studio/safe.py b/studio/safe.py
+index 370daea..94a4b4f 100644
+--- a/studio/safe.py
++++ b/studio/safe.py
+@@ -8,6 +8,25 @@ _REPORT = re.compile(r"[;.]?\s*please report this issue on.*", re.I | re.S)
+ _PREFIX = re.compile(r"^\s*ERROR:\s*(?:\[[^\]]*\]\s*(?:[\w-]+:\s*)?)?")
+ NO_FORMATS = ("The site didn't hand over this video's picture and sound. If it's a live stream that has only just "
+               "started or ended, try again in a few minutes.")
++_AGE = re.compile(r"confirm your age|age[ -]restricted|inappropriate for some users|requires age verification", re.I)
++_LOGIN = re.compile(r"login required|sign in to view|sign in if|log in to (?:view|watch)|only available to registered users|cookies are no longer valid", re.I)
++
++
++def youtube_needs_login(error):
++    return bool(_AGE.search(str(error)) or _LOGIN.search(str(error)))
++
++
++def youtube_session_error(error):
++    from . import config
++    if _AGE.search(str(error)):
++        return ("YouTube требует подтверждения возраста. Проверьте, что видео доступно вашему аккаунту, затем "
++                "подключите свежий cookies.txt: Настройки → Загрузка видео. Подключение cookies не отменяет ограничения аккаунта."
++                if config.RUSSIAN_PROFILE else
++                "YouTube requires an age-verified account. Make sure this account can watch the video, then import fresh cookies in Settings → Video downloads.")
++    return ("YouTube не принял сохранённую сессию или не разрешил загрузку. Проверьте доступ к видео в своём аккаунте "
++            "и обновите cookies.txt: Настройки → Загрузка видео."
++            if config.RUSSIAN_PROFILE else
++            "YouTube did not accept the saved session or allow the download. Check account access and replace the cookies in Settings → Video downloads.")
+ 
+ 
+ def friendly(e, limit=600) -> str:
+@@ -19,6 +38,8 @@ def friendly(e, limit=600) -> str:
+     if told:
+         return told
+     s = str(e)
++    if youtube_needs_login(s) and re.search(r'youtube|confirm your age|inappropriate for some users', s, re.I):
++        return youtube_session_error(s)[:limit]
+     if _NO_FORMATS.search(s):
+         return NO_FORMATS[-limit:]
+     s = _PREFIX.sub("", _REPORT.sub("", s)).strip() or s
 diff --git a/studio/scouting.py b/studio/scouting.py
 new file mode 100644
 index 0000000..a2940a1
@@ -4586,7 +4810,7 @@ index 0000000..a2940a1
 +        return False
 +    return bool(dimension and _number(dims.get(dimension)) >= 80 and _number(dims.get("context")) >= 75)
 diff --git a/studio/server.py b/studio/server.py
-index 487df7b..0f31b6b 100644
+index 487df7b..8596af2 100644
 --- a/studio/server.py
 +++ b/studio/server.py
 @@ -765,7 +765,7 @@ def status(request: Request):
@@ -4598,6 +4822,15 @@ index 487df7b..0f31b6b 100644
              "waiting_posts": posting.waiting(), "posted_posts": posting.posted(), "release": config.RELEASE}
  
  
+@@ -972,7 +972,7 @@ def create_from_link(body: dict = Body(...)):
+             job = jobs.create({"type": "url", "url": url, "name": url}, body.get("options") or {}, creator=creator)
+     except (ValueError, TypeError) as e:
+         raise HTTPException(400, str(e) if isinstance(e, ValueError) else "Those options aren't valid.")
+-    seen = media._PREVIEWS.get(url)  # already looked up while the user was typing: show it straight away
++    seen = media.cached_preview(url)  # only this owner's lookup, which may use a private session
+     if seen:
+         job.update(title=seen["title"], uploader=seen["uploader"], duration=seen["duration"])
+         jobs.save(job)
 @@ -1264,7 +1264,8 @@ def rerender(jid: str, cid: str, body: dict = Body(...)):
          raise HTTPException(404, "No such clip")
      if job["status"] in ("queued", "running") or clip.get("status") in ("queued", "rendering"):
@@ -4757,6 +4990,42 @@ index 487df7b..0f31b6b 100644
      except (ValueError, TypeError) as e:
          raise HTTPException(400, str(e))
      usage.forget_all()
+@@ -2318,6 +2418,35 @@ def put_settings(body: dict = Body(...)):
+     return accounts.public_settings()
+ 
+ 
++def _youtube_access_result(fn, *args):
++    try:
++        return JSONResponse(fn(*args), headers={"Cache-Control": "private, no-store"})
++    except ValueError as error:
++        raise HTTPException(400, str(error)) from None
++    except OSError:
++        raise HTTPException(503, "Не удалось открыть локальный файл авторизации YouTube. Проверьте доступ к папке данных.") from None
++
++
++@app.get("/api/youtube/access")
++def youtube_access_status():
++    from . import youtube_access
++    return _youtube_access_result(youtube_access.status)
++
++
++@app.put("/api/youtube/access")
++async def youtube_access_save(request: Request):
++    from . import youtube_access
++    _throttle("ytaccess:" + ctx.uid(), 10, 60)
++    data = await request.body()
++    return await run_in_threadpool(_youtube_access_result, youtube_access.save, data)
++
++
++@app.delete("/api/youtube/access")
++def youtube_access_remove():
++    from . import youtube_access
++    return _youtube_access_result(youtube_access.remove)
++
++
+ @app.get("/api/accounts")
+ def list_accounts():
+     return accounts.list_accounts()
 diff --git a/studio/style_preview.py b/studio/style_preview.py
 new file mode 100644
 index 0000000..7499729
@@ -6390,6 +6659,197 @@ index 0000000..84451e1
 +        return finish(vision._result("timeout", "Проверка кадров превысила отведённое время.", began))
 +    except Exception:
 +        return finish(vision._result("error", "Модель не смогла проверить кадры; продолжаем по другим сигналам.", began))
+diff --git a/studio/youtube_access.py b/studio/youtube_access.py
+new file mode 100644
+index 0000000..851f0bb
+--- /dev/null
++++ b/studio/youtube_access.py
+@@ -0,0 +1,185 @@
++"""An explicitly imported YouTube session, private to one PeakCut user."""
++from contextlib import contextmanager
++import hashlib
++import os
++from pathlib import Path
++import re
++import tempfile
++import threading
++import time
++from urllib.parse import urlparse
++
++from . import config, ctx
++
++MAX_BYTES = 200 * 1024
++_lock = threading.RLock()
++_active = set()
++_required = {}
++
++
++def needed(url):
++    """Only use a login for URLs that have actually asked for one recently."""
++    with _lock:
++        return _required.get((ctx.uid_or_none(), url), 0) > time.monotonic()
++
++
++def remember(url):
++    with _lock:
++        if len(_required) >= 256:
++            _required.pop(next(iter(_required)))
++        _required[(ctx.uid(), url)] = time.monotonic() + 600
++
++
++def _path():
++    folder = config.user_dir(ctx.uid()) / 'secrets'
++    target = folder / 'youtube-cookies.txt'
++    if folder.is_symlink() or target.is_symlink():
++        raise ValueError('Папка авторизации YouTube недоступна.')
++    return target
++
++
++def _read(path):
++    with path.open('rb') as source:
++        data = source.read(MAX_BYTES + 1)
++    if len(data) > MAX_BYTES:
++        raise ValueError('Сохранённый файл cookies слишком большой. Подключите экспорт только для YouTube.')
++    return data
++
++
++def _clean(data):
++    if not data or len(data) > MAX_BYTES:
++        raise ValueError('Выберите cookies.txt размером до 200 КиБ, экспортированный только для YouTube.')
++    try:
++        text = data.decode('utf-8-sig')
++    except UnicodeError:
++        raise ValueError('Нужен текстовый cookies.txt в формате Netscape, а не JSON или архив.') from None
++    if not text.startswith(('# Netscape HTTP Cookie File', '# HTTP Cookie File')) or '\0' in text:
++        raise ValueError('Нужен cookies.txt в формате Netscape. Как получить файл: Настройки → Загрузка видео.')
++    rows, ignored, expired = [], 0, 0
++    for line in text.splitlines():
++        httponly = line.startswith('#HttpOnly_')
++        if not line.strip() or (line.startswith('#') and not httponly):
++            continue
++        parts = line.removeprefix('#HttpOnly_').split('\t')
++        if len(parts) != 7:
++            raise ValueError('Не удалось прочитать cookies.txt. Экспортируйте файл в формате Netscape заново.')
++        domain, subdomains, path, secure, expires, name, value = parts
++        host = domain.lstrip('.').lower()
++        if host != 'youtube.com' and not host.endswith('.youtube.com'):
++            ignored += 1
++            continue
++        if (not re.fullmatch(r'(?:[a-z0-9-]+\.)*youtube\.com', host) or
++                subdomains not in ('TRUE', 'FALSE') or secure not in ('TRUE', 'FALSE') or
++                not path.startswith('/') or not name or len(name) > 256 or len(value) > 16384 or
++                len(expires) > 19 or not expires.isascii() or not expires.isdigit() or
++                any(ord(c) < 32 or ord(c) == 127 for c in ''.join(parts))):
++            raise ValueError('Файл cookies повреждён. Экспортируйте cookies YouTube заново.')
++        if int(expires) and int(expires) < time.time():
++            expired += 1
++            continue
++        domain = ('.' if subdomains == 'TRUE' else '') + host
++        rows.append('\t'.join([('#HttpOnly_' if httponly else '') + domain, subdomains, path,
++                               secure, expires, name, value]))
++        if len(rows) > 500:
++            raise ValueError('Слишком много cookies. Экспортируйте файл только для YouTube.')
++    if not rows:
++        raise ValueError('В файле нет действующих cookies YouTube. Войдите в свой аккаунт и экспортируйте файл заново.')
++    clean = ('# Netscape HTTP Cookie File\n# Private YouTube session; do not share.\n' + '\n'.join(rows) + '\n').encode('utf-8')
++    return clean, len(rows), ignored + expired
++
++
++def status():
++    with _lock:
++        path = _path()
++        if not path.is_file():
++            return {'configured': False, 'cookies': 0}
++        data = _read(path)
++        return {'configured': True, 'cookies': sum(bool(x) and not x.startswith(b'#') or x.startswith(b'#HttpOnly_')
++                                                  for x in data.splitlines()), 'saved_at': path.stat().st_mtime}
++
++
++def save(data):
++    clean, count, ignored = _clean(data)
++    with _lock:
++        path = _path()
++        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
++        if os.name != 'nt':
++            path.parent.chmod(0o700)
++        fd, name = tempfile.mkstemp(prefix='yt-import-', suffix='.tmp', dir=path.parent)
++        temp = Path(name)
++        try:
++            with os.fdopen(fd, 'wb') as out:
++                out.write(clean)
++            temp.replace(path)
++        finally:
++            temp.unlink(missing_ok=True)
++    ctx.bump()
++    return {**status(), 'ignored': ignored}
++
++
++def remove():
++    with _lock:
++        path = _path()
++        path.unlink(missing_ok=True)
++        for key in list(_required):
++            if key[0] == ctx.uid():
++                _required.pop(key, None)
++        # Only inactive copies made by this module, never arbitrary user files.
++        for item in path.parent.glob('yt-session-*.txt'):
++            if (re.fullmatch(r'yt-session-[a-z0-9_]{8}\.txt', item.name) and
++                    item not in _active and not item.is_symlink() and item.is_file()):
++                try:
++                    item.unlink()
++                except OSError:
++                    pass
++    ctx.bump()
++    return {'configured': False, 'cookies': 0}
++
++
++@contextmanager
++def snapshot(url):
++    host = (urlparse(url).hostname or '').lower()
++    if ctx.uid_or_none() is None or not (host == 'youtu.be' or host == 'youtube.com' or host.endswith('.youtube.com')):
++        yield None
++        return
++    temp = None
++    completed = False
++    try:
++        with _lock:
++            path = _path()
++            if path.is_file():
++                # yt-dlp can rewrite its cookie jar when closing it. Give it a
++                # disposable copy, so it cannot recreate a removed login file.
++                original = _read(path)
++                revision = hashlib.sha256(original).digest()
++                generation = (path.stat().st_mtime_ns, path.stat().st_ino)
++                clean, _, _ = _clean(original)
++                fd, name = tempfile.mkstemp(prefix='yt-session-', suffix='.txt', dir=path.parent)
++                temp = Path(name)
++                with os.fdopen(fd, 'wb') as out:
++                    out.write(clean)
++                _active.add(temp)
++        yield str(temp) if temp else None
++        completed = True
++    finally:
++        if temp:
++            with _lock:
++                if completed:
++                    try:
++                        # Keep legitimate session refreshes, but never recreate a
++                        # removed login or overwrite a file the user has replaced.
++                        current = _read(_path())
++                        updated, _, _ = _clean(_read(temp))
++                        stat = _path().stat()
++                        if ((stat.st_mtime_ns, stat.st_ino) == generation and
++                                hashlib.sha256(current).digest() == revision and updated != current):
++                            save(updated)
++                    except (OSError, ValueError):
++                        pass
++                _active.discard(temp)
++                try:
++                    temp.unlink(missing_ok=True)
++                except OSError:
++                    # Kept in the same private folder, never in a public cache.
++                    # The Remove button can clean it once its reader releases it.
++                    pass
 diff --git a/tests/fixtures/scouting_blind_ru.json b/tests/fixtures/scouting_blind_ru.json
 new file mode 100644
 index 0000000..2857a02
@@ -7557,7 +8017,7 @@ index 0000000..c20cf9e
 +  ]
 +}
 diff --git a/tests/run.py b/tests/run.py
-index d9a0e48..f7e0d22 100644
+index d9a0e48..2430aa6 100644
 --- a/tests/run.py
 +++ b/tests/run.py
 @@ -27,6 +27,7 @@ def main() -> int:
@@ -7604,7 +8064,15 @@ index d9a0e48..f7e0d22 100644
                  ("podcast split screen: two people stacked, one full, switching with the camera", ["tests/test_split.py"]),
                  ("Twitch ads are left out of recordings", ["tests/test_adskip.py"]),
                  ("a YouTube post is posted once YouTube has processed it", ["tests/test_youtube_processing.py"]),
-@@ -113,6 +131,12 @@ def main() -> int:
+@@ -102,6 +120,7 @@ def main() -> int:
+                 ("live now: find a streamer, clip 24/7", ["tests/test_discover.py"]),
+                 ("clip anyway when nothing was found", ["tests/test_clip_anyway.py"]),
+                 ("yt-dlp errors in plain words", ["tests/test_friendly_errors.py"]),
++                ("private YouTube sessions and age-restriction guidance", ["tests/test_youtube_access.py"]),
+                 ("live clips keep their footage while waiting", ["tests/test_live_buffer.py"]),
+                 ("the recorder service runs ffmpeg apart from the app", ["tests/test_recorder.py"]),
+                 ("a live recording carries on through an app restart", ["tests/test_recorder_restart.py"]),
+@@ -113,6 +132,12 @@ def main() -> int:
                  ("YouTube keeps working when it refuses this server", ["tests/test_youtube_routes.py"]),
                  ("cancelling a video while it is being made", ["tests/test_cancel.py"]),
                  ("the speech machine starts fresh when its memory fills", ["tests/test_asr_worker.py"]),
@@ -11772,10 +12240,10 @@ index 0000000..063aabd
 +} finally {Remove-Item -LiteralPath $root -Recurse -Force}
 diff --git a/tests/test_windows_upgrade.ps1 b/tests/test_windows_upgrade.ps1
 new file mode 100644
-index 0000000..0827769
+index 0000000..0d76aca
 --- /dev/null
 +++ b/tests/test_windows_upgrade.ps1
-@@ -0,0 +1,307 @@
+@@ -0,0 +1,356 @@
 +﻿param([string]$Root = (Join-Path $PSScriptRoot '..'))
 +$ErrorActionPreference='Stop'
 +$Root=[IO.Path]::GetFullPath($Root)
@@ -11800,7 +12268,8 @@ index 0000000..0827769
 +    $previous040=Join-Path $Root 'previous-v040-ru.patch';$delta040=Join-Path $Root 'upgrade-v040-ru.patch'
 +    $previous050=Join-Path $Root 'previous-v050-ru.patch';$delta050=Join-Path $Root 'upgrade-v050-ru.patch'
 +    $previous060=Join-Path $Root 'previous-v060-ru.patch';$delta060=Join-Path $Root 'upgrade-v060-ru.patch'
-+    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030,$previous031,$previous040,$previous050,$previous060);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030,$delta031,$delta040,$delta050,$delta060)
++    $previous070=Join-Path $Root 'previous-v070-ru.patch';$delta070=Join-Path $Root 'upgrade-v070-ru.patch'
++    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030,$previous031,$previous040,$previous050,$previous060,$previous070);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030,$delta031,$delta040,$delta050,$delta060,$delta070)
 +    $fresh=Join-Path $testRoot 'fresh'
 +    Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'applied') 'Fresh installation receives latest full patch'
 +    Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated latest installation is idempotent'
@@ -12075,6 +12544,54 @@ index 0000000..0827769
 +    foreach($file in $afterFiles060){if(-not $hashes060.ContainsKey($file.FullName) -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne $hashes060[$file.FullName]){$unchanged060=$false}}
 +    Check $unchanged060 'Refused clear style previews and source framing upgrade retains every checkout file byte for byte'
 +    Check ((Assert-PeakCutGit $git @('-C',$edited060,'ls-files','--stage')) -eq $indexEntries060) 'Refused clear style previews and source framing upgrade retains all original staged file contents'
++    $from070=Join-Path $testRoot 'from070'
++    Initialize-PeakCutCheckout $git $from070 $source $base $previous070 | Out-Null
++    foreach($folder in @('data/clips','data/sources','data/ollama','data/users/fixture/secrets')){New-Item -ItemType Directory (Join-Path $from070 $folder) -Force | Out-Null}
++    $saved070=@{
++        'data/users/fixture/secrets/youtube-cookies.txt'='# Netscape HTTP Cookie File: synthetic preservation fixture';
++        '.env'="PEAKCUT_DATA=data`nPEAKCUT_LANG=ru`nPEAKCUT_AI_MODELS=gemma3:4b`n";
++        'storage.json'='{"data":"data"}';
++        'data/ai.json'='{"models":["gemma3:4b"],"key":"private-styles-fixture"}';
++        'data/creators.json'='[{"name":"saved-streamer","lang":"ru"}]'
++    }
++    foreach($name in $saved070.Keys){[IO.File]::WriteAllText((Join-Path $from070 $name),$saved070[$name])}
++    $binary070=@{
++        'data/clips/existing.mp4'=[byte[]]@(0,255,1,128,16,32,64,0);
++        'data/sources/original.mp4'=[byte[]]@(255,0,128,127,2,3,5,8,13,21);
++        'data/app.db'=[byte[]]@(83,81,76,105,116,101,0,255,128);
++        'data/ollama/model-cache'=[byte[]]@(1,2,0,255,128,64)
++    }
++    $binaryHashes070=@{};foreach($name in $binary070.Keys){
++        [IO.File]::WriteAllBytes((Join-Path $from070 $name),$binary070[$name])
++        $binaryHashes070[$name]=(Get-FileHash (Join-Path $from070 $name)).Hash
++    }
++    $personal070=Join-Path $from070 'README.md';[IO.File]::AppendAllText($personal070,"`nMy 0.7.0 personal note`n")
++    $personalHash070=(Get-FileHash $personal070).Hash
++    Check ((Initialize-PeakCutCheckout $git $from070 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.7.0 receives YouTube access'
++    foreach($name in @('studio/youtube_access.py','studio/media.py','studio/preview.py','studio/safe.py','tests/test_youtube_access.py','studio/server.py','studio/render.py','studio/templates.py','studio/style_preview.py','tests/test_style_previews.py','web/index.html','tools/install_ru.ps1')) {
++        Check ((Get-FileHash (Join-Path $from070 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "Styles upgrade installs current $name"
++    }
++    foreach($name in $saved070.Keys){Check ([IO.File]::ReadAllText((Join-Path $from070 $name)) -eq $saved070[$name]) "Saved $name survives 0.7.0 upgrade"}
++    foreach($name in $binaryHashes070.Keys){Check ((Get-FileHash (Join-Path $from070 $name)).Hash -eq $binaryHashes070[$name]) "Existing binary $name survives 0.7.0 upgrade byte for byte"}
++    Check ((Get-FileHash $personal070).Hash -eq $personalHash070) 'Unrelated personal edit survives 0.7.0 upgrade'
++    Check ((Initialize-PeakCutCheckout $git $from070 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.7.0 upgrade is idempotent'
++    $edited070=Join-Path $testRoot 'edited070'
++    Initialize-PeakCutCheckout $git $edited070 $source $base $previous070 | Out-Null
++    foreach($folder in @('data/clips','data/sources','data/ollama','data/users/fixture/secrets')){New-Item -ItemType Directory (Join-Path $edited070 $folder) -Force | Out-Null}
++    foreach($name in $saved070.Keys){[IO.File]::WriteAllText((Join-Path $edited070 $name),$saved070[$name])}
++    foreach($name in $binary070.Keys){[IO.File]::WriteAllBytes((Join-Path $edited070 $name),$binary070[$name])}
++    [IO.File]::AppendAllText((Join-Path $edited070 'web/index.html'),"`n<!-- Personal style editor customization -->`n")
++    $hashes070=@{};foreach($file in Get-ChildItem -LiteralPath $edited070 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]'){
++        $hashes070[$file.FullName]=(Get-FileHash -LiteralPath $file.FullName).Hash
++    }
++    $indexEntries070=Assert-PeakCutGit $git @('-C',$edited070,'ls-files','--stage')
++    $refused070=$false;try{Initialize-PeakCutCheckout $git $edited070 $source $base $patch $previousPatches $deltas|Out-Null}catch{$refused070=$true}
++    Check $refused070 'Edited 0.7.0 style editor is refused without overwriting it'
++    $afterFiles070=@(Get-ChildItem -LiteralPath $edited070 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]')
++    $unchanged070=$afterFiles070.Count -eq $hashes070.Count
++    foreach($file in $afterFiles070){if(-not $hashes070.ContainsKey($file.FullName) -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne $hashes070[$file.FullName]){$unchanged070=$false}}
++    Check $unchanged070 'Refused YouTube access upgrade retains every checkout file byte for byte'
++    Check ((Assert-PeakCutGit $git @('-C',$edited070,'ls-files','--stage')) -eq $indexEntries070) 'Refused YouTube access upgrade retains all original staged file contents'
 +    $edited=Join-Path $testRoot 'edited';Initialize-PeakCutCheckout $git $edited $source $base $previous | Out-Null
 +    $target=Join-Path $edited 'tools/start_ru.ps1';[IO.File]::AppendAllText($target,"`n# Personal launcher edit`n")
 +    $hashes=@{};foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')){$hashes[$name]=(Get-FileHash (Join-Path $edited "tools/$name")).Hash}
@@ -12157,6 +12674,177 @@ index 0000000..7e82186
 +Check ($pulls.Count -eq 1 -and $warnings.Count -eq 1 -and $warnings[0] -match 'Обновите Ollama' -and $warnings[0] -notmatch 'private diagnostic') 'An unsupported text model gives an actionable warning and allows fallback setup'
 +$launcher = [IO.File]::ReadAllText((Join-Path $Root 'tools/start_ru.ps1'))
 +Check ($launcher.IndexOf("@('pull', 'gemma3:4b')") -lt $textBlock.Extent.StartOffset) 'The mandatory Gemma fallback is installed before optional Qwen'
+diff --git a/tests/test_youtube_access.py b/tests/test_youtube_access.py
+new file mode 100644
+index 0000000..ff2fc16
+--- /dev/null
++++ b/tests/test_youtube_access.py
+@@ -0,0 +1,165 @@
++"""Explicit YouTube login files remain private, scoped and disposable. No real account or network."""
++import hashlib
++import io
++import json
++import os
++from pathlib import Path
++import sys
++import tempfile
++import traceback
++from types import SimpleNamespace
++from unittest.mock import patch
++
++sys.path.insert(0, '.')
++COUNT = 0
++
++
++def check(name, condition):
++    global COUNT
++    assert condition, name
++    COUNT += 1
++    print('PASS ' + name)
++
++
++def main(folder):
++    os.environ.update(PEAKCUT_DATA=str(folder / 'data'), DATABASE_URL='', PEAKCUT_PROFILE='ru',
++                      PEAKCUT_ACCOUNTS='0', PEAKCUT_FETCH_MODEL='0', PEAKCUT_UPDATE_CHECK='0')
++    from fastapi.testclient import TestClient
++    from studio import auth, config, ctx, db, media, preview, safe, server, youtube_access as access
++    db.init()
++    owner = auth.local_user()
++    client = TestClient(server.app, base_url=config.PUBLIC_URL, headers={'Origin': config.PUBLIC_URL})
++    url = 'https://www.youtube.com/watch?v=testfixture'
++    token = 'synthetic-session-value'
++    raw = ('# Netscape HTTP Cookie File\n'
++           '#HttpOnly_.youtube.com\tTRUE\t/\tTRUE\t9999999999\tSID\t' + token + '\n'
++           '.unrelated.example\tTRUE\t/\tTRUE\t9999999999\tOTHER\tunrelated-private-marker\n').encode()
++    try:
++        initial = client.get('/api/youtube/access')
++        check('status starts disconnected and never returns a cookie value', initial.status_code == 200 and initial.json()['configured'] is False and token not in initial.text)
++        saved = client.put('/api/youtube/access', content=raw, headers={'Content-Type': 'application/octet-stream'})
++        check('explicit upload stores a YouTube cookie file', saved.status_code == 200 and saved.json()['configured'] and saved.json()['cookies'] == 1)
++        check('unrelated browser sites are removed', saved.json()['ignored'] == 1)
++        check('status is private no-store and has no values or filesystem paths', token not in saved.text and str(folder) not in saved.text and 'no-store' in saved.headers['cache-control'])
++        with ctx.as_user(owner.id):
++            source = access._path()
++            stored = source.read_bytes()
++            digest = hashlib.sha256(stored).hexdigest()
++            check('only YouTube session data is persisted', token.encode() in stored and b'unrelated-private-marker' not in stored)
++            if os.name != 'nt':
++                check('private files have owner-only permissions on POSIX', source.stat().st_mode & 0o777 == 0o600)
++            with access.snapshot(url) as cookie:
++                copy = Path(cookie)
++                check('downloader receives a separate private snapshot', copy != source and copy.read_bytes() == stored)
++                # Exercise the real yt-dlp Netscape reader without contacting YouTube.
++                with media._ydl({'cookiefile': cookie}) as downloader:
++                    loaded = list(downloader.cookiejar)
++                    check('real yt-dlp cookie parser accepts the imported HttpOnly session', any(c.name == 'SID' and c.value == token for c in loaded))
++            check('snapshot is removed and the session remains usable after yt-dlp normalizes it', not copy.exists() and token.encode() in source.read_bytes() and b'unrelated-private-marker' not in source.read_bytes())
++            stored = source.read_bytes()
++            with access.snapshot(url) as cookie:
++                Path(cookie).write_bytes(stored.replace(token.encode(), b'rotated-synthetic-session'))
++            check('legitimate downloader cookie refreshes are retained', b'rotated-synthetic-session' in source.read_bytes())
++            access.save(raw)
++            with access.snapshot(url) as cookie:
++                access.save(raw.replace(token.encode(), b'new-upload-session'))
++                Path(cookie).write_bytes(stored.replace(token.encode(), b'old-download-session'))
++            check('an older download cannot overwrite newly uploaded credentials', b'new-upload-session' in source.read_bytes())
++            access.save(raw)
++            stored = source.read_bytes()
++            digest = hashlib.sha256(stored).hexdigest()
++        for value in (b'not cookies', b'\0', b'x' * (access.MAX_BYTES + 1), raw.replace(b'.youtube.com', b'.youtube.com.evil.invalid')):
++            result = client.put('/api/youtube/access', content=value)
++            check('malformed, oversized or unrelated files cannot replace a login', result.status_code == 400)
++        blocked = client.put('/api/youtube/access', content=raw, headers={'Origin': 'https://untrusted.example'})
++        check('cross-site uploads are denied', blocked.status_code == 403)
++        with ctx.as_user(owner.id):
++            check('rejected uploads preserve the original file byte for byte', hashlib.sha256(source.read_bytes()).hexdigest() == digest)
++        other, _ = auth._create('youtube-other@example.com', 'Other owner', password_hash='x')
++        auth.mark_verified(other.id)
++        with patch.object(auth, '_local', other):
++            check('another owner cannot see or remove the session', client.get('/api/youtube/access').json()['configured'] is False and client.delete('/api/youtube/access').status_code == 200)
++        with ctx.as_user(owner.id):
++            check('another owner deletion leaves this owner unchanged', source.read_bytes() == stored)
++            def details(link):
++                return {'title': ctx.uid(), 'uploader': 'fixture', 'duration': 10, 'kind': 'video', 'is_live': False}
++            with patch.object(media, '_oembed', return_value={}), patch.object(media, 'info', side_effect=details):
++                own_preview = media.preview(url)
++                with ctx.as_user(other.id):
++                    other_preview = media.preview(url)
++                check('private video titles cannot leak through the shared preview cache', own_preview['title'] == owner.id and other_preview['title'] == other.id)
++            seen = []
++            check('ordinary public videos remain anonymous', media._yt(url, lambda options: seen.append(options) or 'public') == 'public' and seen == [{}])
++            attempts = []
++
++            def work(options):
++                attempts.append(dict(options))
++                if not options.get('cookiefile'):
++                    raise RuntimeError('ERROR: [youtube] fixture: Sign in to confirm your age. This video may be inappropriate for some users.')
++                path = Path(options['cookiefile'])
++                check('authenticated download gets only a local cookie file, no proxy or alternate client', set(options) == {'cookiefile'} and token in path.read_text())
++                return 'authenticated'
++
++            media._yt_refused_until = 0
++            check('a real login requirement triggers one owner-scoped retry', media._yt(url, work) == 'authenticated' and len(attempts) == 2)
++            check('completed auth attempt leaves no cookie snapshot', not Path(attempts[-1]['cookiefile']).exists())
++            attempts.clear()
++            media._yt_refused_until = 10**12
++            check('known protected video uses its session without anonymous route cooldown', media._yt(url, work) == 'authenticated' and len(attempts) == 1)
++            check('cookies never go to other platforms', media._yt('https://kick.com/example', lambda options: options) == {})
++
++            def failed(options):
++                raise RuntimeError('Cookie: ' + token + ' Sign in to confirm your age. D:\\private\\cookies.txt')
++
++            try:
++                media._yt(url, failed)
++            except RuntimeError as error:
++                text = str(error)
++                trace = traceback.format_exc()
++            check('authenticated downloader failures never expose cookie contents or original diagnostics', token not in text and token not in trace and 'D:\\private' not in text and 'Загрузка видео' in text)
++            directory = folder / 'preview'
++            directory.mkdir()
++            (directory / 'preview.mp4').write_bytes(b'test-video')
++            proc = SimpleNamespace(returncode=0, stderr=io.BytesIO())
++
++            def communicate(timeout):
++                cookie_path = Path(command[command.index('--cookies') + 1])
++                check('visual preview receives the same owner-scoped session', cookie_path.exists() and token in cookie_path.read_text())
++                return None, b''
++
++            proc.communicate = communicate
++            command = []
++
++            def launch(args, **kwargs):
++                command.extend(args)
++                return proc
++
++            with patch.object(preview.subprocess, 'Popen', side_effect=launch):
++                result = preview.download(url, directory, 0, 10)
++            check('visual preview cleans its private cookie copy', result.name == 'preview.mp4' and not Path(command[command.index('--cookies') + 1]).exists())
++
++            def finish_after_remove(options):
++                path = Path(options['cookiefile'])
++                access.remove()
++                path.write_bytes(stored)  # yt-dlp may save its own jar at the end
++                return 'done'
++
++            check('an in-flight request cannot resurrect a removed login', media._yt(url, finish_after_remove) == 'done' and not source.exists())
++            check('all disposable copies are gone after removal', not list(source.parent.glob('yt-session-*.txt')))
++            media._yt_refused_until = 0
++            calls = []
++            check('after removal ordinary downloads remain anonymous', media._yt(url, lambda options: calls.append(options) or True) and calls == [{}])
++        plain = safe.friendly('ERROR: [youtube] fixture: Sign in to confirm your age. Use --cookies-from-browser or --cookies. See https://example.com/export')
++        check('age restriction becomes Russian instructions, not masked developer links', 'подтверждения возраста' in plain and 'Загрузка видео' in plain and '[file]' not in plain and '--cookies' not in plain)
++        check('age requirement does not count as a bot refusal', not media.note_refusal(url, 'Sign in to confirm your age'))
++        check('other platforms are not mislabelled as a YouTube age error', 'YouTube' not in safe.friendly('ERROR: [twitch] fixture: This video is age-restricted'))
++        check('removing an already absent session is idempotent', client.delete('/api/youtube/access').json()['configured'] is False)
++        print(f'{COUNT} checks passed')
++    finally:
++        client.close()
++        db.engine.dispose()
++
++
++if __name__ == '__main__':
++    with tempfile.TemporaryDirectory(prefix='pc-youtube-access-') as folder:
++        main(Path(folder))
 diff --git a/tools/benchmark_ru.py b/tools/benchmark_ru.py
 index 306777b..bd38aa1 100644
 --- a/tools/benchmark_ru.py
@@ -12554,10 +13242,10 @@ index 0000000..c8f4e46
 +if __name__ == '__main__':
 +    raise SystemExit(main())
 diff --git a/tools/install_ru.ps1 b/tools/install_ru.ps1
-index 3a159b0..e02c9d2 100644
+index 3a159b0..fc92915 100644
 --- a/tools/install_ru.ps1
 +++ b/tools/install_ru.ps1
-@@ -13,7 +13,39 @@ if (-not $manifest -or $manifest.base_commit -ne $baseCommit -or $manifest.repos
+@@ -13,7 +13,42 @@ if (-not $manifest -or $manifest.base_commit -ne $baseCommit -or $manifest.repos
  if ((Get-FileHash -Algorithm SHA256 -LiteralPath $patchFile).Hash.ToLowerInvariant() -ne $manifest.patch_sha256) { throw 'Patch checksum mismatch. No projects were changed.' }
  $previousPatch = Join-Path $PackagePath 'previous-ru.patch'
  $upgradePatch = Join-Path $PackagePath 'upgrade-ru.patch'
@@ -12582,8 +13270,10 @@ index 3a159b0..e02c9d2 100644
 +$upgradeV050 = Join-Path $PackagePath 'upgrade-v050-ru.patch'
 +$previousV060 = Join-Path $PackagePath 'previous-v060-ru.patch'
 +$upgradeV060 = Join-Path $PackagePath 'upgrade-v060-ru.patch'
-+$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021,$previousV022,$previousV030,$previousV031,$previousV040,$previousV050,$previousV060)
-+$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021,$upgradeV022,$upgradeV030,$upgradeV031,$upgradeV040,$upgradeV050,$upgradeV060)
++$previousV070 = Join-Path $PackagePath 'previous-v070-ru.patch'
++$upgradeV070 = Join-Path $PackagePath 'upgrade-v070-ru.patch'
++$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021,$previousV022,$previousV030,$previousV031,$previousV040,$previousV050,$previousV060,$previousV070)
++$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021,$upgradeV022,$upgradeV030,$upgradeV031,$upgradeV040,$upgradeV050,$upgradeV060,$upgradeV070)
 +foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256),
 +    @($previousV012,$manifest.previous_v012_sha256),@($upgradeV012,$manifest.upgrade_v012_sha256),
 +    @($previousV013,$manifest.previous_v013_sha256),@($upgradeV013,$manifest.upgrade_v013_sha256),
@@ -12594,11 +13284,12 @@ index 3a159b0..e02c9d2 100644
 +    @($previousV031,$manifest.previous_v031_sha256),@($upgradeV031,$manifest.upgrade_v031_sha256),
 +    @($previousV040,$manifest.previous_v040_sha256),@($upgradeV040,$manifest.upgrade_v040_sha256),
 +    @($previousV050,$manifest.previous_v050_sha256),@($upgradeV050,$manifest.upgrade_v050_sha256),
-+    @($previousV060,$manifest.previous_v060_sha256),@($upgradeV060,$manifest.upgrade_v060_sha256))) {
++    @($previousV060,$manifest.previous_v060_sha256),@($upgradeV060,$manifest.upgrade_v060_sha256),
++    @($previousV070,$manifest.previous_v070_sha256),@($upgradeV070,$manifest.upgrade_v070_sha256))) {
      if (-not (Test-Path -LiteralPath $entry[0] -PathType Leaf) -or
          (Get-FileHash -Algorithm SHA256 -LiteralPath $entry[0]).Hash.ToLowerInvariant() -ne $entry[1]) {
          throw 'Upgrade package checksum mismatch. Existing projects were retained.'
-@@ -59,7 +91,11 @@ $disk = @($drives | Where-Object DeviceID -eq $driveName)
+@@ -59,7 +94,11 @@ $disk = @($drives | Where-Object DeviceID -eq $driveName)
  $minimum = if ($isOwned) { 3GB } else { 20GB }
  if (-not $disk.Count -or [long]$disk[0].FreeSpace -lt $minimum) { throw 'The selected disk has insufficient free space. No model download started.' }
  $installationLock = Enter-PeakCutMutex $InstallPath 'installation'
@@ -12610,7 +13301,7 @@ index 3a159b0..e02c9d2 100644
      if (-not $isOwned) {
          $toolsRoot = $InstallPath + '-Tools-' + [guid]::NewGuid().ToString('N').Substring(0,8)
          $marker = @{schema=1; root=$InstallPath; repository=$repository; base_commit=$baseCommit; tools=$toolsRoot}
-@@ -84,7 +120,7 @@ try {
+@@ -84,7 +123,7 @@ try {
      }
      Install-PeakCutTool 'git' 'Git.Git' 'Git'
      Invoke-PeakCutChecked 'git' @('--version')
@@ -12619,7 +13310,7 @@ index 3a159b0..e02c9d2 100644
      $dataPath = Join-Path $InstallPath 'data'
      $env:PEAKCUT_DATA = $dataPath
      $env:OLLAMA_MODELS = Join-Path $dataPath 'ollama'
-@@ -109,9 +145,10 @@ try {
+@@ -109,9 +148,10 @@ try {
      $dotenv = Join-Path $InstallPath '.env'
      if (-not (Test-Path -LiteralPath $dotenv)) {
          $lines = @('PEAKCUT_PROFILE=ru','PEAKCUT_HOST=127.0.0.1','PEAKCUT_UPDATE_CHECK=0',
@@ -12632,7 +13323,7 @@ index 3a159b0..e02c9d2 100644
          Write-PeakCutUtf8 $dotenv (($lines -join [Environment]::NewLine) + [Environment]::NewLine)
      }
      # Honor a user's chosen data path in an existing .env; other process overrides remain explicit.
-@@ -122,9 +159,10 @@ try {
+@@ -122,9 +162,10 @@ try {
      if ($SkipBenchmark) { $launchArgs += '-SkipBenchmark' }
      if ($NoStart) { $launchArgs += '-SetupOnly' }
      Write-Host "Preparing $InstallPath. No changes are pushed or published."
@@ -19635,8 +20326,86 @@ index 0000000..c00e151
 +    "No user settings, source videos, existing models or recordings were deleted. Only isolated model caches created for these probes were cleaned."
 +  ]
 +}
+diff --git a/verification/youtube-access-v071.json b/verification/youtube-access-v071.json
+new file mode 100644
+index 0000000..54ee3e6
+--- /dev/null
++++ b/verification/youtube-access-v071.json
+@@ -0,0 +1,72 @@
++{
++  "version": "0.7.1-ru",
++  "checked_on": "2026-12-09",
++  "status": "passed",
++  "environment": "Linux cloud, isolated fixture accounts and synthetic cookies only",
++  "baseline": {
++    "groups": 94,
++    "status": "passed",
++    "log_sha256": "d21e3b0ea424e19ed4a519fbf96417340d66aeab73f11ed03dc85d7cc77a3cb1"
++  },
++  "final_suite": {
++    "groups": 95,
++    "status": "passed",
++    "log_sha256": "95c7848fb89d0869e4e46b984897abc4527a53048b4376e6ff294a0c51733ad6"
++  },
++  "targeted": {
++    "checks": 37,
++    "real_ytdlp_cookie_parser": true,
++    "real_network": false,
++    "log_sha256": "850a7f4dc7f92b797bdd2aeb378f58cab0ac66616da2b0b0dc49421dceb3456b"
++  },
++  "browser": {
++    "checks": [
++      "old English age errors show an actionable local-login card",
++      "expected age restriction is not offered as an application bug report",
++      "error action opens the new download settings",
++      "official export instructions are linked",
++      "real API upload updates status without claiming account validation",
++      "session values never appear in the page",
++      "status returns only scoped metadata",
++      "login-file status survives reload",
++      "mobile settings do not overflow",
++      "remove button disconnects the session",
++      "no uncaught browser errors"
++    ],
++    "errors": [],
++    "realYouTubeAccountUsed": false,
++    "status": "passed"
++  },
++  "unchanged_from_v070": {
++    "studio/brain.py": "a5ae4cc9c50c5f654b7ef26c9006e961b67b54e533d58090543abc4595b8bbc3",
++    "studio/ai.py": "d9b759585cffbc7ecf2f9f393f95bb82c6a27aa5e799d5e044ffe21e936171f1",
++    "studio/jobs.py": "ba992ddb2037ca16c16a9711e89a0a82b98e638fcd00be1ab8d5f115b5e8218e",
++    "studio/live.py": "fe3ebf6cd8cbdaaf39fe8986bf3a6e6f8b4cfbe0bbb959e71939e0a510f1fdc6",
++    "studio/vision.py": "0af115a3993273872c0ea51f501cff488a9938da0be0dd0777ce58257ae07317",
++    "studio/transcribe.py": "4779945283c0af845f43b60b46d5e1c7eeff0255a7a1939a3981549a81966328",
++    "studio/asr_worker.py": "60d2ff9d798c8f309ba06cafc55fa0c6647ec26d4bb10cb47b86532f7f1797e2",
++    "studio/render.py": "b5410f0255ab3cfb7c34bd2abe93e6eefe13f3a296ab253fd488756b167fca38",
++    "studio/templates.py": "cb6ee7b796aa29d8f4375dbacfefa9bed82c379dd0724180e160c0e4121a2863"
++  },
++  "source_sha256": {
++    "studio/youtube_access.py": "c1f972dbd345b300e13174c81c7f3e4a68582a4b42a3269828f03a2b8cadcb59",
++    "studio/media.py": "087a4e915ebc38b108fedb86e13a7c18024d7fdc1b93f2e7e48972e5d6a5dd87",
++    "studio/preview.py": "ac2c8cf543f5e930f22dab90def5c132c98611dfa6f7ce107dd5892fdf3f0f13",
++    "studio/safe.py": "c6b4b20de0fce8d8c714c1dc69e8427d15fb0f9ac2ac71d8615955968795ed63",
++    "studio/server.py": "3db4420725f252d27b7edc2ac999ac9b26a1bb83322d1453749146afadd041f5",
++    "studio/config.py": "5fa6a1fa9328165e8c3ba0fe5e300f54473e538199a74bf4006c0a6cfca68b8a",
++    "web/index.html": "c9581de5b4e783f479d405bb99367e2dce7ecfb1b745149344395b42b34538bc",
++    "tests/test_youtube_access.py": "49ea7d1c63f1bb2bab610f13c754984625fe8f8c6e383b7d8113b6f10ca085ba",
++    "tests/run.py": "210ef9e276d7d11355f4c361b73a37a35b5048af42134beb53d86d38cdf913e5"
++  },
++  "native_windows_execution": false,
++  "real_authenticated_youtube_download_tested": false,
++  "real_user_credentials_used": false,
++  "official_export_instructions": "https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies",
++  "limits": [
++    "A saved file is not proof that YouTube accepts the account or grants access.",
++    "Account, age, region, membership, rate and platform restrictions still apply.",
++    "Direct YouTube Live recording is unchanged; Twitch and Kick never receive these cookies.",
++    "An active request can finish with its snapshot after removal; it cannot recreate the saved login."
++  ]
++}
 diff --git a/web/index.html b/web/index.html
-index a5ae52d..d6e0376 100644
+index a5ae52d..f3e5478 100644
 --- a/web/index.html
 +++ b/web/index.html
 @@ -3,7 +3,7 @@
@@ -19964,9 +20733,12 @@ index a5ae52d..d6e0376 100644
    if (k === "youtube") return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(e)}?autoplay=1&mute=1&playsinline=1&controls=0&disablekb=1&modestbranding=1&rel=0&iv_load_policy=3`;
    if (k === "kick") return `https://player.kick.com/${encodeURIComponent(e)}?muted=true&autoplay=true`;
    return "";
-@@ -2589,19 +2683,20 @@ const ytId = u => { try { const x = new URL(u); return x.hostname.endsWith("yout
+@@ -2588,20 +2682,23 @@ function playerSrc(k, e) {
+ const ytId = u => { try { const x = new URL(u); return x.hostname.endsWith("youtu.be") ? x.pathname.slice(1).split("/")[0]
    : x.searchParams.get("v") || (x.pathname.match(/^\/(?:live|shorts|embed)\/([\w-]{6,})/) || [])[1] || ""; } catch { return ""; } };
  const ssLink = u => { const id = ytId(u); return id ? `https://www.ssyoutube.com/watch?v=${encodeURIComponent(id)}` : u.replace(/\/\/(www\.|m\.)?youtube\.com/, "//www.ssyoutube.com"); };
++const needsYtAccess = j => {if(j.source?.type!=='url')return false;try{const h=new URL(j.source.url).hostname.toLowerCase();return (h==='youtube.com'||h.endsWith('.youtube.com')||h==='youtu.be')&&/confirm your age|age[ -]restricted|inappropriate for some users|YouTube требует подтверждения возраста|YouTube не принял сохранённую сессию/i.test(j.error||'');}catch{return false;}};
++const ytAccessBox = j => `<div class="getvid"><span class="nc-ic">${ic('lock')}</span><div><b>Проверьте доступ к видео YouTube</b><span>Проверьте доступ в своём аккаунте и подключите cookies в настройках загрузки. Это ограничение YouTube.</span></div><button class="btn primary" data-act="go" data-v="settings" data-t="downloads">Подключить YouTube</button></div>`;
  const isYtRefused = j => /^YouTube (didn't hand|isn't letting)/.test(j.error || "") && j.source?.type === "url";
 -const getVid = j => `<div class="getvid"><span class="nc-ic">${ic("down")}</span><div><b>One quick step to get this video</b>
 +const getVid = j => ruLocal() ? `<div class="getvid"><span class="nc-ic">${ic("up")}</span><div><b>Не удалось скачать видео</b><span>Загрузите доступный вам видеофайл. Настройки обработки сохранятся.</span></div><button class="btn primary" data-act="regetfile" data-j="${esc(j.id)}">${ic("up")}Загрузить файл</button></div>` : `<div class="getvid"><span class="nc-ic">${ic("down")}</span><div><b>One quick step to get this video</b>
@@ -19989,7 +20761,7 @@ index a5ae52d..d6e0376 100644
    let on = liveOn(c);
    // One live check that misses the stream must not tear the player down: while recording, or for a few minutes
    // after the stream was last seen, the last stream keeps playing. It only goes when the stream has really ended.
-@@ -2612,33 +2707,38 @@ function drawStream() {
+@@ -2612,33 +2709,38 @@ function drawStream() {
    const [k, p] = on.find(([x]) => x === S.spick[c.id]);
    if (liveOn(c).length) S.slast[c.id] = {k, p, at: Date.now()};
    if (!box.querySelector(".stream")) box.innerHTML = `<div class="stream"><div class="player"></div><div class="sinfo"></div></div>`;
@@ -20042,7 +20814,7 @@ index a5ae52d..d6e0376 100644
  }
  const cav = c => { const r = c.live_job || liveOn(c).length ? " ring" : "";
    return c.profile?.pic && c.profile.channel === c.channel ? `<img class="avatar${r}" src="${avatarUrl(c)}" alt="">` : `<span class="avatar${r}">${esc((c.name || "?")[0].toUpperCase())}</span>`; };
-@@ -2651,7 +2751,7 @@ function meAvatar(u) {
+@@ -2651,7 +2753,7 @@ function meAvatar(u) {
    return `<span class="avatar me-pic" style="background:linear-gradient(135deg,${a},${b});color:#fff">${esc((u.name || "?")[0].toUpperCase())}</span>`;
  }
  const NT_ICON = {live: "radio", clips: "scissors", post: "warn", fail: "warn", account: "user", feedback: "chat"};
@@ -20051,7 +20823,7 @@ index a5ae52d..d6e0376 100644
  function closePops(except) { ["bellpop", "acctpop"].forEach(id => { const p = $("#" + id); if (p !== except && !p.hidden) { p.classList.remove("open"); setTimeout(() => { if (!p.classList.contains("open")) p.hidden = true; }, 180); } });
    $$('[data-act="acctmenu"]').forEach(b => b.setAttribute("aria-expanded", String(except?.id === "acctpop"))); }
  function openPop(p, anchor) {
-@@ -2665,16 +2765,16 @@ function openPop(p, anchor) {
+@@ -2665,16 +2767,16 @@ function openPop(p, anchor) {
  async function openBell() {
    const p = $("#bellpop");
    if (!p.hidden) return closePops();
@@ -20072,7 +20844,7 @@ index a5ae52d..d6e0376 100644
  }
  async function markRead() { try { await send("/api/notifications/read"); S.status.unread = 0; drawShell(); } catch {} }
  function openAcct() {
-@@ -2683,8 +2783,8 @@ function openAcct() {
+@@ -2683,8 +2785,8 @@ function openAcct() {
    const u = S.status.user;
    const on = S.status.accounts !== false;
    p.innerHTML = `${on ? `<div class="who2"><b>${esc(u.name)}</b><span>${esc(u.email)}</span></div>` : ""}
@@ -20083,7 +20855,7 @@ index a5ae52d..d6e0376 100644
    openPop(p, $("[data-act=acctmenu]"));
  }
  document.addEventListener("click", e => { if (!e.target.closest(".pop, [data-act=bell], [data-act=acctmenu]")) closePops(); });
-@@ -2728,12 +2828,11 @@ async function checkNew(first) {
+@@ -2728,12 +2830,11 @@ async function checkNew(first) {
      lastNotice = Math.max(lastNotice, top); localStorage.setItem("lastNotice", lastNotice);
    } catch {}
  }
@@ -20101,7 +20873,7 @@ index a5ae52d..d6e0376 100644
  }
  // while PeakCut updates itself: say what it is doing, and load the page again once the new version answers
  function updShow(doing, pct) {
-@@ -2768,17 +2867,17 @@ function updWatch() {
+@@ -2768,17 +2869,17 @@ function updWatch() {
  function updateHow() {
    const up = S.status?.update, d = $("#formdlg"); if (!up || d.open) return;
    const ai = "Update this PeakCut folder to the latest version from GitHub (git pull), keep my .env and data folder as they are, install any new requirements, and restart PeakCut. Read AGENTS.md first: if this folder's path is long or inside a temporary or assistant workspace, ask me before moving it to a short folder like C:\\peakcut, and never delete anything without asking.";
@@ -20122,7 +20894,7 @@ index a5ae52d..d6e0376 100644
  let lastInd = null;
  addEventListener("resize", () => { lastInd = null; const i = $("#utabs .ind"); if (i) i.remove(); moveInd(); });   // where the orange pill was, so it can slide from there to the new tab
  function moveInd() {
-@@ -2803,44 +2902,44 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
+@@ -2803,44 +2904,44 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
              w = making + rec + redo;
        const tip = [making && `${making} video${making > 1 ? "s" : ""} being made`, rec && `${rec} stream${rec > 1 ? "s" : ""} recording`,
                     redo && `clips being made again in ${redo} video${redo > 1 ? "s" : ""}`].filter(Boolean).join(", ");
@@ -20186,7 +20958,7 @@ index a5ae52d..d6e0376 100644
        `<button class="tabbtn ${on === k ? "on" : ""}" data-act="go" data-v="campaigns" data-t="${k}" role="tab" aria-selected="${on === k}">${ic(i)}${l}${x ? `<span class="n">${x}</span>` : ""}</button>`).join("");
    }
    if (c) {
-@@ -2848,16 +2947,16 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
+@@ -2848,16 +2949,16 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
      pic = cav(c);
      subHtml = statusBadge(c);
      const nJobs = S.jobs.filter(j => j.creator === c.id).length, nLog = (c.log || []).length;
@@ -20206,7 +20978,7 @@ index a5ae52d..d6e0376 100644
    const me = S.status.user;
    const kk = S.status.ai;
    const up = S.status.update;
-@@ -2868,12 +2967,12 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
+@@ -2868,12 +2969,12 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
    const done = S.status.updated;
    let doneSeen = "";
    try { doneSeen = localStorage.getItem("peakcut_updated_seen") || ""; } catch {}
@@ -20223,7 +20995,7 @@ index a5ae52d..d6e0376 100644
    put($("#vbanner"), toolBar ? toolBar : diskBar ? diskBar : aiBar ? aiBar : upBar ? upBar : me && me.verified === false ? `<div class="vb" role="status">${ic("warn")}<span>Confirm your email to start clipping. We sent a link to <b>${esc(me.email)}</b>.</span><button class="btn sm" data-act="resendverify">Send a new link</button></div>`
      : kk && kk.ready === false && S.view !== "usage" ? `<div class="vb" role="status">${ic("bolt")}<span>${me?.is_admin ? "Настройте ИИ: выберите Ollama и установленную локальную модель." : "Модель ИИ ещё не настроена. Откройте настройки ИИ."}</span>${me?.is_admin && S.view !== "settings" ? `<button class="btn sm primary" data-act="go" data-v="usage">${ic("plus")}Настроить ИИ</button>` : ""}</div>` : "");
    put($("#tpic"), pic); $("#tpic").classList.toggle("live", !!(c && (c.live_job || liveOn(c).length)));
-@@ -2881,14 +2980,14 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
+@@ -2881,14 +2982,14 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
    put($("#title"), `<span>${esc(title)}</span>`); put($("#subtitle"), subHtml ?? esc(sub)); put($("#actions"), act);
  }
  
@@ -20240,7 +21012,7 @@ index a5ae52d..d6e0376 100644
  const dzKey = u => String(u || "").replace(/\/+$/, "").toLowerCase();
  function dzMine(r) {
    const want = new Set(Object.values(r?.channels || {}).map(dzKey));
-@@ -2900,11 +2999,11 @@ const dzAv = (r, cls) => r.pic ? `<img class="${cls}" src="${esc(r.pic)}" alt=""
+@@ -2900,11 +3001,11 @@ const dzAv = (r, cls) => r.pic ? `<img class="${cls}" src="${esc(r.pic)}" alt=""
  function dzBtn(r) {
    const c = dzMine(r);
    if (c && c.auto_watch) {
@@ -20256,7 +21028,7 @@ index a5ae52d..d6e0376 100644
  }
  // where their live stream can be played in the page: Twitch and Kick by channel, YouTube by the live video's id
  function dzEmbed(r) {
-@@ -2916,10 +3015,10 @@ function dzLiveCard(r) {
+@@ -2916,10 +3017,10 @@ function dzLiveCard(r) {
    S.dz.index.set(r.key, r);
    const lv = r.live, on = !!dzMine(r)?.auto_watch;
    return `<article class="lc${on ? " on" : ""}">
@@ -20270,7 +21042,7 @@ index a5ae52d..d6e0376 100644
      <div class="lc-foot"><span class="lc-title" title="${esc(lv.title || "")}">${esc(lv.title || " ")}</span>${dzBtn(r)}</div></article>`;
  }
  function dzFamCard(r) {
-@@ -2927,7 +3026,7 @@ function dzFamCard(r) {
+@@ -2927,7 +3028,7 @@ function dzFamCard(r) {
    const on = !!dzMine(r)?.auto_watch;
    return `<article class="fc${on ? " on" : ""}">
      <div class="fc-cover">${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy">` : `<span class="sc-none"></span>`}<span class="sc-pls">${Object.keys(r.channels || {}).map(dzPl).join("")}</span></div>
@@ -20279,7 +21051,7 @@ index a5ae52d..d6e0376 100644
        ${dzBtn(r)}</div></article>`;
  }
  const dzCard = r => r.live ? dzLiveCard(r) : dzFamCard(r);
-@@ -2940,9 +3039,9 @@ function dzTrending() {
+@@ -2940,9 +3041,9 @@ function dzTrending() {
    return [...fam, ...top];
  }
  const dzOffline = () => Array.isArray(S.dz.fam) ? S.dz.fam.filter(r => !r.live) : [];
@@ -20291,7 +21063,7 @@ index a5ae52d..d6e0376 100644
    const fam = (Array.isArray(S.dz.fam) ? S.dz.fam : []).filter(r => !dzMine(r)).slice(0, 5);
    if (!fam.length) return "";
    return `<p class="sug-hint">${S.creators.length ? "Suggested for you" : "Popular streamers: tap a name to watch, + to add"}</p>` + fam.map(r => {
-@@ -2958,15 +3057,14 @@ function dzPeek(k) {
+@@ -2958,15 +3059,14 @@ function dzPeek(k) {
    const d = $("#formdlg"), lv = r.live, emb = lv ? dzEmbed(r) : "", [pk, ph] = emb ? emb.split(":") : [], src = emb ? playerSrc(pk, ph) : "";
    const mine = dzMine(r), link = r.channels?.[lv?.platform] || Object.values(r.channels || {})[0] || "", art = lv?.thumb || r.cover;
    d.innerHTML = `<form method="dialog" class="dlg peek">
@@ -20312,7 +21084,7 @@ index a5ae52d..d6e0376 100644
  }
  // + only adds the streamer. Recording is asked about once, straight after, with the choice to always record them.
  async function dzAdd(b, k) {      // add the streamer, then ask once: record now, and always when they go live (ticked)
-@@ -2985,23 +3083,23 @@ function firstAsk(c, r, existed) {
+@@ -2985,23 +3085,23 @@ function firstAsk(c, r, existed) {
    return new Promise(res => {
      const d = $("#formdlg"), lv = r.live;
      d.innerHTML = `<form method="dialog" class="dlg first">
@@ -20343,17 +21115,18 @@ index a5ae52d..d6e0376 100644
        } catch (e) { toast(e.message, "bad"); } finally { res(); }
      };
      d.returnValue = "no"; d.showModal();
-@@ -3014,12 +3112,14 @@ document.addEventListener("keydown", e => {      // the suggestion rows are not
+@@ -3014,12 +3114,15 @@ document.addEventListener("keydown", e => {      // the suggestion rows are not
  /* ---------------------------------------------------------------- What's new
     The updates of this release: a card above the Home heading, the Updates page with all of them, and a pop-up shown
     once per release. Plain and formal. */
 -const WN_VER = "2026-11-26";                 // the same string as config.RELEASE on the server
-+const WN_VER = "2026-12-08-styles";                 // the same string as config.RELEASE on the server
++const WN_VER = "2026-12-09-youtube-access";                 // the same string as config.RELEASE on the server
  const WN_TITLE = "PeakCut RU";
  // post: only shown to people who can post from PeakCut yet
  const WN = [
 -  {ic: "bolt", t: "Локальный ИИ", tag: "ИИ", d: "Gemma 3 4B работает через Ollama на этом компьютере. Платный API-ключ не нужен. Модель можно сменить на странице ИИ."},
 -  {ic: "sliders", t: "Русская речь", tag: "RU", d: "Для новых видео и стримеров выбран русский язык. Субтитры со словными тайм-кодами можно отключить перед рендером."},
++  {ic: "lock", t: "Доступ к видео YouTube", tag: "0.7.1", d: "Если видео требует входа, подключите свой cookies.txt в настройках загрузки. Обычные видео скачиваются без аккаунта. Сообщение о возрасте теперь объясняет следующий шаг; ограничения аккаунта сохраняются."},
 +  {ic: "sliders", t: "Понятные стили клипов", tag: "0.7.0", d: "Схемы показывают, где будет весь кадр, обрезка и камера. Сравнивайте исходник и результат на одном видео, выделяйте камеру вручную и проверяйте пять секунд настоящего MP4. Безопасные поля видны только в просмотре."},
 +  {ic: "bolt", t: "Поиск по речи и изображению", tag: "0.5.0", d: "Прежний отбор по речи сохранён. Визуальная модель отдельно проверяет восемь кадров по порядку и предлагает моменты для просмотра. На странице ИИ для нового режима рекомендуются Qwen 3.5 4B для изображения и его отбора. Сохранённая модель речи остаётся вашей."},
 +  {ic: "sliders", t: "Границы клипов", tag: "Редактор", d: "Откройте «Исходник и границы», уточните начало и конец на шкале и пересоберите MP4. Визуальные предложения имеют приблизительные границы."},
@@ -20361,7 +21134,7 @@ index a5ae52d..d6e0376 100644
    {ic: "user", t: "Клипы из эфира", tag: "Twitch", d: "Запишите эфир и сохраните последние 30 секунд. Автоматический отбор использует расшифровку, чат и громкость; результат зависит от содержания эфира."},
    {ic: "bell", t: "Уведомления в Telegram", tag: "Настройки", d: "Введите токен и Chat ID только в локальных настройках, сохраните и отправьте тест. Автопубликация по умолчанию выключена."},
  ];
-@@ -3035,6 +3135,7 @@ const updRows = () => wnList().map(x => x.art
+@@ -3035,6 +3138,7 @@ const updRows = () => wnList().map(x => x.art
    : `<div class="wn-tile"><span class="wn-ic">${ic(x.ic)}</span><div><h3>${esc(x.t)}${x.tag ? `<em>${esc(x.tag)}</em>` : ""}</h3><p>${esc(x.d)}</p></div></div>`).join("");
  // the pills above the Home heading: GTA live now, and connecting a posting account
  const updCard = () => {
@@ -20369,7 +21142,7 @@ index a5ae52d..d6e0376 100644
    const ok = S.status?.open || {}, has = p => (S.accounts || []).some(a => a.platform === p);
    const pills = [];
    pills.push(`<button class="upd-card" data-act="gta"><span class="upd-tag live"><i></i>GTA VI</span><span class="upd-txt">Clip GTA streams live right now</span>${ic("arrowr")}</button>`);
-@@ -3053,14 +3154,14 @@ async function gtaOpen() {
+@@ -3053,14 +3157,14 @@ async function gtaOpen() {
        const act = c?.live_job || STARTING.has(c?.id) ? `<button type="button" class="btn sm on" data-act="gtaopen" data-c="${esc(c.id)}"><span class="live-dot"></span>Clipping</button>`
          : `<button type="button" class="btn sm primary" data-act="gtago" data-k="${esc(r.key)}"><span class="rdot"></span>Start clipping</button>`;
        const pic = lv.thumb || r.cover || r.pic || "";      // Kick streams come without a picture of the stream: their cover or photo instead
@@ -20386,7 +21159,7 @@ index a5ae52d..d6e0376 100644
      <div class="gta-list" id="gtaList">${draw()}</div></form>`;
    d.onclose = () => { if (!d.open) d.innerHTML = ""; };
    d.showModal();
-@@ -3073,7 +3174,7 @@ async function gtaOpen() {
+@@ -3073,7 +3177,7 @@ async function gtaOpen() {
  }
  async function gtaGo(b, k) {           // one click: add them, record now and every time they go live
    const r = S.dz.index.get(k); if (!r) return;
@@ -20395,7 +21168,7 @@ index a5ae52d..d6e0376 100644
    try {
      const out = await send("/api/discover/follow", {name: r.name, channels: r.channels, live_on: r.live?.platform || ""});
      const c = out.creator, had = S.creators.find(x => x.id === c.id);
-@@ -3116,7 +3217,7 @@ function whatsNewOnce(force, after) {   // the pop-up, once per release; `after`
+@@ -3116,7 +3220,7 @@ function whatsNewOnce(force, after) {   // the pop-up, once per release; `after`
    if (!force) { try { if (localStorage.getItem("wn_seen") === WN_VER) return then(); } catch { return then(); } }
    const d = $("#formdlg"); if (d.open) return;
    d.innerHTML = `<form method="dialog" class="dlg wn-dlg"><div class="wn-hero"><span class="wn-k">${ic("bolt")}${esc(WN_TITLE)}</span><h2>Что нового в PeakCut RU</h2>
@@ -20404,7 +21177,7 @@ index a5ae52d..d6e0376 100644
      <div class="wn-body"><div class="wn-grid">${updRows()}</div></div>
      <div class="dlg-foot wn-foot"><button class="btn ghost sm" value="see">Подробнее ${ic("arrowr")}</button><button class="btn primary" value="ok" autofocus>Понятно</button></div></form>`;
    d.onclose = () => { if (d.open) return; const v = d.returnValue; d.innerHTML = ""; try { localStorage.setItem("wn_seen", WN_VER); } catch {}
-@@ -3124,13 +3225,13 @@ function whatsNewOnce(force, after) {   // the pop-up, once per release; `after`
+@@ -3124,13 +3228,13 @@ function whatsNewOnce(force, after) {   // the pop-up, once per release; `after`
    d.returnValue = "ok"; d.showModal();
  }
  // a page opened before an update: say a new version is out, once, and reload onto it
@@ -20420,7 +21193,7 @@ index a5ae52d..d6e0376 100644
    d.onclose = () => { if (d.open) return; const v = d.returnValue; d.innerHTML = ""; if (v === "go") location.href = "/app/updates"; };
    d.returnValue = "later"; d.showModal();
  }
-@@ -3154,14 +3255,13 @@ function dzFill(root, list) {
+@@ -3154,14 +3258,13 @@ function dzFill(root, list) {
      const [k, h] = emb ? emb.split(":") : [];
      const src = emb ? playerSrc(k, h) : "";
      pl.innerHTML = src ? `<iframe${gated(r) ? ` class="gate"` : ""} src="${src}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(r.name)} live"></iframe>`
@@ -20438,7 +21211,7 @@ index a5ae52d..d6e0376 100644
      <span class="fp-rw"><b>${esc(x.name)}</b></span></button>`; };
    root.querySelector(".fp-rail").hidden = !shown.length;
    put(root.querySelector(".fp-rows"), shown.map(row).join(""));
-@@ -3169,6 +3269,7 @@ function dzFill(root, list) {
+@@ -3169,6 +3272,7 @@ function dzFill(root, list) {
      ? `<span class="sub">${rest.length - shown.length} more live below</span>` : `<button class="btn sm" data-act="go" data-v="discover">All ${rest.length + 1} live ${ic("arrowr")}</button>`) : "");
  }
  function dzPlay(k) {
@@ -20446,7 +21219,7 @@ index a5ae52d..d6e0376 100644
    S.dz.playing = k;
    if (S.view === "overview") drawHomeLive(); else drawDiscover();
    const fp = $(S.view === "overview" ? "#fp_home" : "#fp_page");
-@@ -3177,47 +3278,44 @@ function dzPlay(k) {
+@@ -3177,47 +3281,44 @@ function dzPlay(k) {
  
  function myStreamers() {
    const cs = [...S.creators].sort((a, b) => (!!b.live_job - !!a.live_job) || (liveOn(b).length - liveOn(a).length) || a.name.localeCompare(b.name));
@@ -20511,7 +21284,7 @@ index a5ae52d..d6e0376 100644
    try { const r = await api("/api/discover/famous"); S.dz.fam = r.streamers; S.dz.groups = r.groups; S.dz.max = r.max_live; S.dz.famAt = Date.now(); }
    catch (e) { S.dz.fam = S.dz.fam || {err: e.message}; }
  }
-@@ -3233,12 +3331,12 @@ async function loadDiscover(liveOnly) {
+@@ -3233,12 +3334,12 @@ async function loadDiscover(liveOnly) {
    drawDiscover();
    window._dzT = setTimeout(() => { if (S.view === "discover" && !document.hidden) loadDiscover(); }, 120000);   // live state changes; look again every 2 minutes
  }
@@ -20526,7 +21299,7 @@ index a5ae52d..d6e0376 100644
    const box = $("#homeLive"); if (!box) return;
    if (!box.querySelector("#fp_home")) box.innerHTML = `<section class="hl"><div class="dz-head"><div><h3><span class="live-dot"></span>Trending live now</h3></div>
        <button class="btn sm" data-act="go" data-v="discover">All live streams ${ic("arrowr")}</button></div>${dzStage("fp_home")}<div class="hl-sk"></div></section>
-@@ -3250,20 +3348,21 @@ function drawHomeLive() {
+@@ -3250,20 +3351,21 @@ function drawHomeLive() {
    put(box.querySelector(".hl-fam"), !ready ? dzSk(5, "fc-grid") : `<div class="fc-grid">${dzOffline().slice(0, 10).map(dzFamCard).join("")}</div>`);
  }
  function drawDiscover() {
@@ -20556,7 +21329,7 @@ index a5ae52d..d6e0376 100644
    dzFill($("#fp_page"), trend);
    put($("#dz_live"), !trend.length ? (lv ? "" : dzSk(6, "lc-grid")) : `<div class="lc-grid">${trend.map(dzLiveCard).join("")}</div>`);
    const groups = [["all", "All"], ...Object.entries(S.dz.groups || {})];
-@@ -3276,7 +3375,7 @@ function drawDiscover() {
+@@ -3276,7 +3378,7 @@ function drawDiscover() {
      put($("#dz_fam"), rows.length ? `<div class="fc-grid">${rows.map(dzFamCard).join("")}</div>` : `<div class="dz-empty">Everyone in this group is live right now. They're in Trending live now above.</div>`);
    }
  }
@@ -20565,7 +21338,7 @@ index a5ae52d..d6e0376 100644
    return dzAdd(b, k);
  }
  // a picture the platform no longer has: the plain cover, or the first letter, instead of a broken-image icon
-@@ -3310,25 +3409,25 @@ const cpgLook = e => { const d = S.cpg[e.key]; if (!d) return e;      // the cam
+@@ -3310,25 +3412,25 @@ const cpgLook = e => { const d = S.cpg[e.key]; if (!d) return e;      // the cam
    if (typeof out.hashtags === "string") out.hashtags = out.hashtags.split(/[\s,]+/).map(t => t.replace(/^#/, "")).filter(Boolean);
    return out; };
  // Auto-post for one campaign: on or off, where to, which clips, how far apart, how many a day
@@ -20604,7 +21377,7 @@ index a5ae52d..d6e0376 100644
      </div>`;
  }
  function cpgApSet(key, patch) {
-@@ -3348,46 +3447,46 @@ function campPage(e, u) {
+@@ -3348,46 +3450,46 @@ function campPage(e, u) {
    const saved = e; e = cpgLook(e);
    const k = esc(e.key), r = campRules(LIBC, e), need = campNeeds(saved), left = need.filter(x => !x.done);
    const brand = !e.logo && e.id && Array.isArray(S.cp.rows) ? S.cp.rows.find(x => x.id === e.id) : null;
@@ -20675,7 +21448,7 @@ index a5ae52d..d6e0376 100644
    }).join("");
  }
  function campaignsWire() { drawCampView(); }
-@@ -3397,8 +3496,8 @@ function drawCampView() {
+@@ -3397,8 +3499,8 @@ function drawCampView() {
    const tabs = "";
    if (v === "find") {
      const flow = campFlow();
@@ -20686,7 +21459,7 @@ index a5ae52d..d6e0376 100644
        <span class="cp-note" id="cp_note"></span></div><div id="cp_grid"></div>`;
      $("#cp_q").value = S.cp.q; $("#cp_sort").value = S.cp.sort;
      $("#cp_q").addEventListener("input", e => { S.cp.q = e.target.value; drawCampaigns(); });
-@@ -3407,23 +3506,23 @@ function drawCampView() {
+@@ -3407,23 +3509,23 @@ function drawCampView() {
    }
    if (v === "mine") {
      const U = S.mc.usage || {};
@@ -20720,7 +21493,7 @@ index a5ae52d..d6e0376 100644
    const u = (S.mc.usage || {})[e.key] || {streamers: [], videos: 0, clips: 0, posted: 0, planned: 0};
    box.innerHTML = campPage(e, u);
    loadCampDetail(e.id);
-@@ -3438,17 +3537,17 @@ async function loadCampaigns() {
+@@ -3438,17 +3540,17 @@ async function loadCampaigns() {
  function cpCard(r, forC, has) {
    // the creator list is drawn when the menu opens, so a creator added a moment ago is always in it
    const mine = S.mc.list.find(e => e.id === r.id);
@@ -20743,7 +21516,7 @@ index a5ae52d..d6e0376 100644
  }
  function drawCampaigns() {
    const box = $("#cp_grid"); if (!box) return;
-@@ -3458,8 +3557,8 @@ function drawCampaigns() {
+@@ -3458,8 +3560,8 @@ function drawCampaigns() {
    let rows = all.filter(r => !q || (r.title + " " + r.brand + " " + r.category + " " + r.about).toLowerCase().includes(q));
    const by = {rate: (a, b) => b.rate - a.rate, left: (a, b) => b.left - a.left, new: (a, b) => b.launched - a.launched}[S.cp.sort];
    if (by) rows = [...rows].sort(by);
@@ -20754,7 +21527,7 @@ index a5ae52d..d6e0376 100644
  }
  // Home: the four most popular campaigns, under the live streams
  function drawHomeCamps() {
-@@ -3473,9 +3572,9 @@ function drawHomeCamps() {
+@@ -3473,9 +3575,9 @@ function drawHomeCamps() {
  function cpMenu(id) {           // the creators a campaign can go to, as they are right now
    const av = c => c.profile?.pic && c.profile.channel === c.channel ? `<img class="av" src="${avatarUrl(c)}" alt="">` : `<span class="av">${esc((c.name || "?").trim().slice(0, 1).toUpperCase())}</span>`;
    const rows = S.creators.map(c => camps(c).some(e => e.id === id)
@@ -20766,7 +21539,7 @@ index a5ae52d..d6e0376 100644
      + `<button type="button" class="pick-new" data-act="newcreator"><span class="av">${ic("plus")}</span>Добавить стримера</button>`;
  }
  document.addEventListener("click", e => {      // before the menu opens (capture): fill it, and open it upwards near the bottom
-@@ -3487,12 +3586,12 @@ document.addEventListener("click", e => {      // before the menu opens (capture
+@@ -3487,12 +3589,12 @@ document.addEventListener("click", e => {      // before the menu opens (capture
  document.addEventListener("change", async e => {
    const t = e.target; if (!t.dataset?.cpto || !t.value) return;
    const id = t.dataset.cpto, cid = t.value, p = t.closest(".cp-pick"), b = $(".pick-btn", p);
@@ -20782,7 +21555,16 @@ index a5ae52d..d6e0376 100644
  function pathFor(v, tab) {
    if (v.startsWith("c:")) return `/app/creators/${encodeURIComponent(v.slice(2))}${tab && tab !== "clips" ? "/" + tab : ""}`;
    if (v === "settings") return "/app/settings" + (tab ? "/" + tab : "");
-@@ -3523,8 +3622,13 @@ function remember(v, tab, how = "push") {
+@@ -3508,7 +3610,7 @@ function fromPath(path) {
+   const sty = path.match(/^\/app\/styles(?:\/([\w-]{1,40}))?\/?$/);       // the list, a new style, or one being edited
+   if (sty) return ["styles", sty[1] || ""];
+   if (/^\/app\/(settings\/ai|usage)\/?$/.test(path)) return ["usage"];      // where the key and AI usage used to be
+-  const st = path.match(/^\/app\/settings(?:\/(profile|security|apps|alerts|speech|storage|updates|app))?\/?$/);
++  const st = path.match(/^\/app\/settings(?:\/(profile|security|apps|alerts|downloads|speech|storage|updates|app))?\/?$/);
+   if (st) return ["settings", st[1] || null];
+   if (/^\/app\/live\/mine\/?$/.test(path)) return ["discover", "mine"];
+   const cpm = path.match(/^\/app\/campaigns\/([\w-]{1,40})\/?$/);
+@@ -3523,8 +3625,13 @@ function remember(v, tab, how = "push") {
  addEventListener("popstate", e => {
    const [v, tab] = fromPath(location.pathname); go(v, tab, true);
  });
@@ -20797,7 +21579,7 @@ index a5ae52d..d6e0376 100644
    S.view = v; if (tab) S.ctab = tab; else if (!v.startsWith("c:")) S.ctab = "clips";
    if (v === "settings" && tab === "templates") v = "styles";                  // old links
    if (v === "settings") S.stab = setTabs().some(x => x[0] === tab) ? tab : setTabs()[0][0];
-@@ -3538,12 +3642,14 @@ function go(v, tab, fromHistory) {
+@@ -3538,12 +3645,14 @@ function go(v, tab, fromHistory) {
    const view = $("#view");
    if (window._gaStop) { window._gaStop(); window._gaStop = null; }
    $("#heroSlot").innerHTML = v === "overview" ? `<section class="hero"><div class="ga-bg" id="appAscii" aria-hidden="true"></div>${updCard()}<h2>Какое видео нарезаем?</h2>
@@ -20815,7 +21597,7 @@ index a5ae52d..d6e0376 100644
    else if (v === "discover" && S.dzv === "mine") view.innerHTML = myStreamers();
    else if (v === "discover") { view.innerHTML = discoverPage(); discoverWire(); loadDiscover(); }
    else if (v === "campaigns") { view.innerHTML = campaignsPage(); campaignsWire(); loadCampaigns(); loadMyCamps().then(drawCampView); }
-@@ -3559,6 +3665,7 @@ function go(v, tab, fromHistory) {
+@@ -3559,6 +3668,7 @@ function go(v, tab, fromHistory) {
    if (v === "overview") loadOverview();
  }
  function setTab(t) {
@@ -20823,7 +21605,7 @@ index a5ae52d..d6e0376 100644
    S.ctab = t;
    if (S.view.startsWith("c:")) remember(S.view, t, "replace");
    drawShell();
-@@ -3569,43 +3676,61 @@ function setTab(t) {
+@@ -3569,43 +3679,61 @@ function setTab(t) {
    render();
  }
  
@@ -20907,7 +21689,7 @@ index a5ae52d..d6e0376 100644
  /* The language spoken in the video picks which speech model writes the transcript. Languages other than English
     need their model downloaded once (Settings → Модели речи). */
  const LANG_NATIVE = {ar:"العربية"};
-@@ -3634,13 +3759,13 @@ function picker(id, aria, items, val) {
+@@ -3634,13 +3762,13 @@ function picker(id, aria, items, val) {
    const av = x => x.img ? `<img class="av" src="${x.img}" alt="">` : `<span class="av">${x.icon ? ic(x.icon) : esc((x.label || "?").trim().slice(0, 1).toUpperCase())}</span>`;
    return `<div class="pick"><input type="hidden" id="${id}" value="${esc(cur.v)}">
      <button type="button" class="chip pick-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(aria)}">${cur.prev ? `<span class="tpm">${cur.prev}</span>` : ic(cur.icon || "user")}<span class="pv">${esc(cur.label)}</span>${ic("caret").replace("<svg", '<svg class="car"')}</button>
@@ -20924,7 +21706,7 @@ index a5ae52d..d6e0376 100644
  }
  function choice(id, items, val, disabled = false) {
    const captions = id === "o_style";
-@@ -3696,16 +3821,21 @@ function hqNote() {
+@@ -3696,16 +3824,21 @@ function hqNote() {
  const langItems = () => [{v: "", label: "Как в оригинале", icon: "chat"}, ...Object.entries(S.status.cap_langs || {}).map(([k, l]) => ({v: k, label: l, icon: "chat"}))];
  function jobOptions() {
    const n = id => { const v = $(id)?.value ?? ""; return v === "" ? null : Number(v); };     // a streamer's page has no options here
@@ -20948,7 +21730,7 @@ index a5ae52d..d6e0376 100644
    return o;
  }
  /* ---------- attachments: nothing starts until Make clips is pressed.
-@@ -3716,7 +3846,7 @@ const draftKey = () => creatorId() ? "c:" + creatorId() : S.view;
+@@ -3716,7 +3849,7 @@ const draftKey = () => creatorId() ? "c:" + creatorId() : S.view;
  const att = () => DRAFTS[draftKey()] ||= {files: [], links: [], note: null, busy: false, queued: false};
  const VIDEO_EXT = /\.(mp4|mov|mkv|webm|m4v|ts|flv)$/i;
  const fmtLen = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
@@ -20957,7 +21739,7 @@ index a5ae52d..d6e0376 100644
  const isChannel = u => /^(https?:\/\/)?(www\.)?(twitch\.tv|kick\.com)\/[A-Za-z0-9_]+\/?$/.test(u) || /youtube\.com\/(@[^/]+|channel\/[^/]+)\/?(live|videos|streams)?\/?$/.test(u);
  const looksLink = u => /^https?:\/\/([\w-]+\.)*(youtube\.com|youtu\.be|twitch\.tv|kick\.com)\//i.test(u);
  // People paste "youtu.be/...", "www.youtube.com/..." or a whole share message with the link somewhere inside it:
-@@ -3734,13 +3864,13 @@ function attach(list) {
+@@ -3734,13 +3867,13 @@ function attach(list) {
    const A = att(), max = (S.status.max_upload_mb || 2048) * 1024 * 1024;
    let full = false;
    for (const f of list || []) {
@@ -20974,7 +21756,7 @@ index a5ae52d..d6e0376 100644
    drawAtt();
  }
  function canGo(A = att()) { return !A.busy && (A.files.length > 0 || A.links.some(l => l.state === "ok")); }
-@@ -3758,22 +3888,22 @@ function drawAtt() {
+@@ -3758,22 +3891,22 @@ function drawAtt() {
    let h = A.note ? `<div class="lp bad">${ic("warn")}<span>${esc(A.note)}</span></div>` : "";
    h += A.links.map(l => {
      if (l.state === "wait") return `<div class="lp wait" data-row="${l.id}"><div class="th"></div><div class="tx"><span class="sk" style="width:62%"></span><span class="sk" style="width:34%"></span></div>
@@ -21004,7 +21786,7 @@ index a5ae52d..d6e0376 100644
    // compare with what was last built, not box.innerHTML: the browser writes attributes back differently
    // (muted -> muted=""), so that check always failed and every redraw rebuilt the video previews
    if (box._built !== h) {
-@@ -3784,12 +3914,12 @@ function drawAtt() {
+@@ -3784,12 +3917,12 @@ function drawAtt() {
      }, {once: true}));
    }
    $("#att")?.classList.toggle("has", !!h);
@@ -21019,7 +21801,7 @@ index a5ae52d..d6e0376 100644
  }
  
  async function lookUp(u) {
-@@ -3798,14 +3928,14 @@ async function lookUp(u) {
+@@ -3798,14 +3931,14 @@ async function lookUp(u) {
      if (e instanceof TypeError) {           // the request itself dropped (network blip): try once more quietly
        await new Promise(r => setTimeout(r, 800));
        try { return await api("/api/preview?url=" + encodeURIComponent(u)); }
@@ -21036,7 +21818,7 @@ index a5ae52d..d6e0376 100644
    const l = {id: newId(), url: u, state: "wait"};
    A.links.push(l); A.note = null;
    if (input) input.value = "";            // the box is free for the next link straight away
-@@ -3814,7 +3944,7 @@ function takeLink(A, u, input) {
+@@ -3814,7 +3947,7 @@ function takeLink(A, u, input) {
      drawAtt();
      if (A.queued && !A.links.some(x => x.state === "wait")) {
        A.queued = false;
@@ -21045,7 +21827,7 @@ index a5ae52d..d6e0376 100644
      }
    });
  }
-@@ -3823,8 +3953,8 @@ function onLink(input) {
+@@ -3823,8 +3956,8 @@ function onLink(input) {
    clearTimeout(linkTimer);
    const A = att(), raw = input.value.trim(), u = pickLink(raw) || raw;
    if (!u) { A.note = null; return drawAtt(); }
@@ -21056,7 +21838,7 @@ index a5ae52d..d6e0376 100644
    A.note = null; drawAtt();
    if (fullLink(u)) return takeLink(A, u, input);
    linkTimer = setTimeout(() => { if (input.value.trim() === u) takeLink(A, u, input); }, 900);   // other link shapes: take it once typing stops
-@@ -3847,10 +3977,10 @@ function paintUp(f) {
+@@ -3847,10 +3980,10 @@ function paintUp(f) {
    const row = document.querySelector(`#attIn [data-row="${f.id}"]`);
    const tag = row?.querySelector(".ok.up"), bar = row?.querySelector(".pbar");
    if (!tag || !bar) return drawAtt();
@@ -21069,7 +21851,7 @@ index a5ae52d..d6e0376 100644
    bar.style.width = f.pct + "%";
  }
  
-@@ -3869,10 +3999,10 @@ async function sendBig(f, who, opts = jobOptions()) {
+@@ -3869,10 +4002,10 @@ async function sendBig(f, who, opts = jobOptions()) {
      x.onload = () => {
        if (x.status === 401) { location.href = "/login"; return; }
        if (x.status >= 200 && x.status < 300) { sent[i] = Math.min(s.part, file.size - i * s.part); show(); return ok(); }
@@ -21083,7 +21865,7 @@ index a5ae52d..d6e0376 100644
      x.send(file.slice(i * s.part, Math.min(file.size, (i + 1) * s.part)));
    });
    let next = 0;
-@@ -3905,10 +4035,10 @@ function sendFile(f, who, opts = jobOptions()) {
+@@ -3905,10 +4038,10 @@ function sendFile(f, who, opts = jobOptions()) {
      x.onload = () => {
        if (x.status === 401) { location.href = "/login"; return; }
        if (x.status >= 200 && x.status < 300) return ok();
@@ -21097,7 +21879,7 @@ index a5ae52d..d6e0376 100644
      x.send(fd);
    });
  }
-@@ -3917,18 +4047,18 @@ function langNote(A, lang) {
+@@ -3917,18 +4050,18 @@ function langNote(A, lang) {
    const onlyYT = !A.files.length && A.links.length && A.links.every(l => /youtu\.?be/i.test(l.url));
    $("#langnote")?.remove();
    $("#addform .composer-bar").insertAdjacentHTML("afterend", `<div class="note" id="langnote" style="margin:12px 0 0">${ic("down")}<span>
@@ -21122,7 +21904,7 @@ index a5ae52d..d6e0376 100644
    }
  }
  async function makeClipsRun() {
-@@ -3938,12 +4068,12 @@ async function makeClipsRun() {
+@@ -3938,12 +4071,12 @@ async function makeClipsRun() {
    if (typed && looksLink(typed) && !isChannel(typed)) { clearTimeout(linkTimer); takeLink(A, typed, $("#url")); }
    if (A.links.some(l => l.state === "wait")) {   // still looking a link up: start as soon as it is found
      A.queued = true; drawAtt();
@@ -21137,7 +21919,7 @@ index a5ae52d..d6e0376 100644
      $("#url")?.focus();
      return;
    }
-@@ -3962,10 +4092,10 @@ async function makeClipsRun() {
+@@ -3962,10 +4095,10 @@ async function makeClipsRun() {
    };
    const who = targetCreator(), opts = jobOptions();
    const links = A.links.filter(x => x.state === "ok"), files = [...A.files];
@@ -21150,7 +21932,7 @@ index a5ae52d..d6e0376 100644
    const files2 = files.map(f => ({f, ph: hold(fname(f), {title: fname(f).replace(/\.[^.]+$/, ""), source: {type: "file", name: fname(f)}, stage: "Uploading"})}));
    if (S.view === "overview") go("library"); else render();     // to All videos straight away, not after it's sent
    const first = links2[0]?.ph || files2[0]?.ph;
-@@ -3984,8 +4114,8 @@ async function makeClipsRun() {
+@@ -3984,8 +4117,8 @@ async function makeClipsRun() {
    }
    for (const {f, ph} of files2) {
      f.state = "up"; f.pct = 0; drawAtt();
@@ -21161,7 +21943,7 @@ index a5ae52d..d6e0376 100644
      catch (e) { clearInterval(up); f.state = "error"; f.err = e.message; failed++; done(ph); }
      drawAtt();
    }
-@@ -3993,12 +4123,12 @@ async function makeClipsRun() {
+@@ -3993,12 +4126,12 @@ async function makeClipsRun() {
    A.files = A.files.filter(f => { if (f.state === "done") { URL.revokeObjectURL(f.src); return false; } return true; });
    A.busy = false; drawAtt();
    if (started) {
@@ -21176,7 +21958,7 @@ index a5ae52d..d6e0376 100644
    }
  }
  
-@@ -4013,11 +4143,11 @@ function postPills(c) {
+@@ -4013,11 +4146,11 @@ function postPills(c) {
  }
  function clipWhere(c, full) {      // where a clip went; `full` (the clip window) also says what went wrong and offers to retry
    const ps = Object.entries(c.posts || {}).map(([id, p]) => ({...p, id})).filter(p => p.status !== "cancelled").sort((a, b) => (a.due_at || 0) - (b.due_at || 0));
@@ -21190,7 +21972,7 @@ index a5ae52d..d6e0376 100644
        : retry ? ["warn", `Failed · retry ${clock(p.due_at)}`] : ["wait", `${clock(p.due_at)}`];
      const inner = `${schPlat(p.platform)}<span class="cw-a">${esc(p.account_name)}</span><span class="cw-s ${k}">${k === "run" ? `<i class="cw-spin"></i>` : ""}${esc(l)}</span>${p.url ? ic("upright") : ""}`;
      const row = p.url ? `<a class="cw-r ${k}" href="${esc(p.url)}" target="_blank" rel="noopener" title="Open on ${esc(APPS_BAR[p.platform]?.[0] || "")}">${inner}</a>`
-@@ -4025,7 +4155,7 @@ function clipWhere(c, full) {      // where a clip went; `full` (the clip window
+@@ -4025,7 +4158,7 @@ function clipWhere(c, full) {      // where a clip went; `full` (the clip window
      if (!full || !p.error || p.status === "posted") return row;
      const [h, t] = schWhy(p);
      return row + `<div class="cw-why ${k}"><b>${esc(h)}</b><span>${esc(t)}</span>
@@ -21199,7 +21981,7 @@ index a5ae52d..d6e0376 100644
    }).join("")}</div>`;
  }
  const clipDots = c => {
-@@ -4033,25 +4163,66 @@ const clipDots = c => {
+@@ -4033,25 +4166,66 @@ const clipDots = c => {
    Object.values(c.posts || {}).filter(p => p.status !== "cancelled").forEach(p => { if (!by[p.platform] || (rank[p.status] || 0) > (rank[by[p.platform].status] || 0)) by[p.platform] = p; });
    const ps = Object.values(by); if (!ps.length) return "";
    return `<span class="cdots">${ps.map(p => `<span class="cpb ${p.status === "posted" ? "ok" : p.status === "failed" ? "bad" : "wait"}" title="${esc(`${APPS_BAR[p.platform]?.[0] || ""} · ${p.status}`)}">${schPlat(p.platform)}</span>`).join("")}</span>`; };
@@ -21277,7 +22059,7 @@ index a5ae52d..d6e0376 100644
        </div>
      </div></article>`;
  }
-@@ -4075,11 +4246,11 @@ setInterval(() => $$("[data-lel]").forEach(b => {
+@@ -4075,11 +4249,11 @@ setInterval(() => $$("[data-lel]").forEach(b => {
    const v = Math.floor(Math.min(t.base + (Date.now() - t.at) / 1000, t.base + 8));
    if (v > t.shown) { t.shown = v; b.textContent = fmt(v); }
  }), 250);
@@ -21291,7 +22073,7 @@ index a5ae52d..d6e0376 100644
      <div class="pick-menu" role="listbox">${EVERY.map(([k, l, h]) => `<button type="button" class="pick-opt" role="option" data-v="${k}" aria-selected="${k === cur[0]}"><span class="pl">${l}</span>${h ? `<small class="ph">${h}</small>` : ""}${ic("check").replace("<svg", '<svg class="tick"')}</button>`).join("")}</div></div>`;
  }
  const liveOf = j => j.live || {elapsed:0, lines:[], level:[], chat:null, checks:0, buffer_sec:0, pending_clips:0};
-@@ -4100,29 +4271,34 @@ function liveFill(top, j) {
+@@ -4100,29 +4274,34 @@ function liveFill(top, j) {
    if (!t || base < t.shown - 10) LIVE_T.set(j.id, {base, at: Date.now(), shown: base});
    else { t.base = base; t.at = Date.now(); if (base > t.shown) t.shown = base; }
    set("el", fmt(LIVE_T.get(j.id).shown));
@@ -21335,7 +22117,7 @@ index a5ae52d..d6e0376 100644
        ${L.pending_clips ? `<div class="stat"><b data-l="pend"></b><span>Ручной клип в обработке</span></div>` : ""}</div>
      <p class="sub" data-l="chatstatus"></p>
      <div class="meters">
-@@ -4150,13 +4326,87 @@ function putClips(box, j, list) {
+@@ -4150,13 +4329,87 @@ function putClips(box, j, list) {
    });
    [...box.children].forEach(x => { if (!keep.has(x.dataset.k)) x.remove(); });
  }
@@ -21424,7 +22206,7 @@ index a5ae52d..d6e0376 100644
    const g = el.querySelector(":scope > .grid"); g.classList.toggle("lgrid", live);
    putClips(g, j, live ? [...j.clips].reverse() : j.clips);
  }
-@@ -4177,20 +4427,21 @@ setInterval(() => {
+@@ -4177,20 +4430,21 @@ setInterval(() => {
  function jobHtml(j) {
    const busy = j.status === "queued" || j.status === "running";
    const who = !creatorId() && j.creator ? S.creators.find(c => c.id === j.creator)?.name : "";
@@ -21452,11 +22234,11 @@ index a5ae52d..d6e0376 100644
 +          <button class="btn primary" data-act="clipanyway" data-j="${esc(j.id)}">${ic("scissors")}Создать всё равно</button></div>`
 +      : j.status === "done" && !j.clips.length ? `<p class="sub">${esc(ruStage(j.stage))}</p>` : ""}
 +    ${j.kind!=="live" && (j.clip_count || j.selection_report) ? `<details class="job-analysis"><summary>Результат отбора · ${j.clips.length} клипов</summary>${clipCountReport(j)}${selectionReport(j)}</details>` : ""}
-+    ${j.error && isYtRefused(j) ? getVid(j) : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Сообщить об ошибке</button></div>` : ""}${j.ai?.note ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}`;
++    ${j.error && needsYtAccess(j) ? ytAccessBox(j) : j.error && isYtRefused(j) ? getVid(j) : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Сообщить об ошибке</button></div>` : ""}${j.ai?.note ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}`;
  }
  /* ---- selecting several videos and clips: delete or download them together */
  const sel = () => (S.sel = S.sel || new Set());
-@@ -4207,7 +4458,7 @@ function selClips() {          // every finished clip the selection covers, for
+@@ -4207,7 +4461,7 @@ function selClips() {          // every finished clip the selection covers, for
  }
  function drawSelBar() {
    let bar = $("#selbar");
@@ -21465,7 +22247,7 @@ index a5ae52d..d6e0376 100644
    for (const k of [...sel()]) {   // forget what is no longer there
      const p = k.split(":"), j = jobOf(p[1]);
      if (!j || (p[0] === "c" && !j.clips.some(c => c.id === p[2]))) sel().delete(k);
-@@ -4215,24 +4466,24 @@ function drawSelBar() {
+@@ -4215,24 +4469,24 @@ function drawSelBar() {
    const n = sel().size, dl = selClips().length, shown = $("#jobs");
    bar.classList.toggle("on", n > 0 && !!shown);
    if (!n) return;
@@ -21499,7 +22281,7 @@ index a5ae52d..d6e0376 100644
      const i = $("#typedconfirm");
      i.addEventListener("input", () => { $("#typedok").disabled = i.value.trim().toLowerCase() !== mustType.toLowerCase(); });
      d.onclose = () => res(d.returnValue === "yes" ? i.value.trim() : null); d.returnValue = "no"; d.showModal(); i.focus();
-@@ -4249,7 +4500,7 @@ function drawJobs() {
+@@ -4249,7 +4503,7 @@ function drawJobs() {
      list = list.filter(j => j.status !== "live"); }
    if (!list.length) {
      root.querySelectorAll("section").forEach(e => e.remove());
@@ -21508,7 +22290,7 @@ index a5ae52d..d6e0376 100644
      return;
    }
    $(".empty", root)?.remove();
-@@ -4266,20 +4517,20 @@ function drawJobs() {
+@@ -4266,20 +4520,20 @@ function drawJobs() {
  /* ============================================================ creator pages */
  function costHint(every) {
    every = Number(every) || 1;
@@ -21536,7 +22318,7 @@ index a5ae52d..d6e0376 100644
    }).join("");
  }
  async function saveChannels(chs, main) {
-@@ -4289,55 +4540,56 @@ async function saveChannels(chs, main) {
+@@ -4289,55 +4543,56 @@ async function saveChannels(chs, main) {
  }
  function drawCreatorForm() {
    const c = creator(), box = $("#cform"); if (!c || !box) return;
@@ -21632,7 +22414,7 @@ index a5ae52d..d6e0376 100644
  S.mc ||= {list: [], usage: {}, at: 0};
  const camps = c => c === LIBC || !c ? S.mc.list : (c.campaign_keys || []).map(k => S.mc.list.find(e => e.key === k)).filter(Boolean);
  async function loadMyCamps() {
-@@ -4351,30 +4603,30 @@ const usd = n => "$" + (Number.isInteger(Number(n)) ? Number(n) : Number(n).toFi
+@@ -4351,30 +4606,30 @@ const usd = n => "$" + (Number.isInteger(Number(n)) ? Number(n) : Number(n).toFi
  function drawCampBar() {
    const box = $("#campbar"), c = creator(); if (!box) return;
    if (!c) return put(box, "");
@@ -21678,7 +22460,7 @@ index a5ae52d..d6e0376 100644
  }
  async function loadCampDetail(id) {
    if (!id || S.cpd[id]) return;
-@@ -4382,11 +4634,11 @@ async function loadCampDetail(id) {
+@@ -4382,11 +4637,11 @@ async function loadCampDetail(id) {
    try { S.cpd[id] = await api("/api/campaigns/" + encodeURIComponent(id)); } catch (e) { S.cpd[id] = {err: e.message}; }
    $$(`[data-more="${id}"]`).forEach(el => put(el, campMore(id)));
  }
@@ -21692,7 +22474,7 @@ index a5ae52d..d6e0376 100644
  // Where the renderer puts things on a 1080x1920 clip, for a 16:9 stream: the video, the heading and the captions.
  function campGeo(layout) {
    if (layout === "zoom") return {top: 460, h: 1000, hook: 270, cap: 1640};
-@@ -4396,82 +4648,82 @@ function campGeo(layout) {
+@@ -4396,82 +4651,82 @@ function campGeo(layout) {
  }
  function campPreview(c, e) {
    const r = campRules(c, e), g = campGeo(r.layout), y = v => (v / 19.2).toFixed(2) + "%", look = CAP_LOOK[r.style] || CAP_LOOK.bounce;
@@ -21811,7 +22593,7 @@ index a5ae52d..d6e0376 100644
  }
  function campRedraw(c, key) {      // after one campaign changed: its row, without closing it or losing focus elsewhere
    const e = camps(c).find(x => x.key === key), row = $(`.cmp-row[data-key="${key}"]`);
-@@ -4489,7 +4741,7 @@ function campRedraw(c, key) {      // after one campaign changed: its row, witho
+@@ -4489,7 +4744,7 @@ function campRedraw(c, key) {      // after one campaign changed: its row, witho
  }
  function syncAddOpts(c) {          // the composer's options follow the campaign in use
    const e = camps(c).find(x => x.key === c.campaign_use), r = campRules(c, e);
@@ -21820,7 +22602,7 @@ index a5ae52d..d6e0376 100644
  }
  async function campSave(c, key, body) {
    const out = await send(`/api/my-campaigns/${key}`, body, "PUT");
-@@ -4503,24 +4755,24 @@ async function campSave(c, key, body) {
+@@ -4503,24 +4758,24 @@ async function campSave(c, key, body) {
  function campStartDlg(c, e) {
    const r = campRules(c, e), live = liveOn(c).length > 0, rec = !!c.live_job, src = c.channel ? (live && !rec ? "live" : rec ? "link" : "wait") : "link";
    const opt = (v, title, sub, extra = "", off = false) => `<label class="st-opt${off ? " off" : ""}"><input type="radio" name="st_src" value="${v}"${v === src ? " checked" : ""}${off ? " disabled" : ""}><span><b>${title}</b><small>${sub}</small>${extra}</span></label>`;
@@ -21860,7 +22642,7 @@ index a5ae52d..d6e0376 100644
    return new Promise(res => {
      d.onclose = () => {
        if (d.open) return;
-@@ -4529,7 +4781,7 @@ function campStartDlg(c, e) {
+@@ -4529,7 +4784,7 @@ function campStartDlg(c, e) {
      };
      $("form", d).addEventListener("submit", ev => {
        const s = $("input[name=st_src]:checked", d)?.value;
@@ -21869,7 +22651,7 @@ index a5ae52d..d6e0376 100644
      });
      $$("input[name=st_src]", d).forEach(i => i.addEventListener("change", () => { if (i.value === "link") setTimeout(() => $("#st_url")?.focus(), 0); }));
      d.returnValue = "no"; d.showModal();
-@@ -4545,27 +4797,27 @@ function campFlow(c, e) {
+@@ -4545,27 +4800,27 @@ function campFlow(c, e) {
    const one = c && e, t = one ? campStats(c, e) : null, all = S.mc.list.map(y => ({x: LIBC, y}));
    const tot = one ? t : all.reduce((a, {x, y}) => { const k = campStats(x, y); return {made: a.made + k.made, planned: a.planned + k.planned, posted: a.posted + k.posted}; }, {made: 0, planned: 0, posted: 0});
    const steps = [
@@ -21907,7 +22689,7 @@ index a5ae52d..d6e0376 100644
  }
  function campPick(c) {
    const all = S.cp.rows;
-@@ -4573,20 +4825,20 @@ function campPick(c) {
+@@ -4573,20 +4828,20 @@ function campPick(c) {
    const q = (S.cp.cq || "").trim().toLowerCase(), have = new Set(camps(c).map(e => e.id).filter(Boolean));
    const rows = all.filter(r => !q || (r.title + " " + r.brand + " " + r.category + " " + r.about).toLowerCase().includes(q));
    const show = S.cp.call || q ? rows : rows.slice(0, 6);
@@ -21935,7 +22717,7 @@ index a5ae52d..d6e0376 100644
  }
  function campRefresh() {       // after a campaign was added, changed or removed
    drawShell(); drawCampBar(); drawJobs();
-@@ -4601,20 +4853,20 @@ async function campSend(method, tail, body, cid) {
+@@ -4601,20 +4856,20 @@ async function campSend(method, tail, body, cid) {
    if (out.campaigns) S.mc.list = out.campaigns;
    S.campOpen = method === "DELETE" ? null : out.campaign?.key;
    await loadMyCamps(); campRefresh();
@@ -21965,7 +22747,7 @@ index a5ae52d..d6e0376 100644
      d.onclose = () => {
        if (d.open) return;
        const f = d.returnValue === "yes" ? {name: $("#cd_name").value, rate: $("#cd_rate").value || 0, url: $("#cd_url").value, brief: $("#cd_brief").value} : null;
-@@ -4625,7 +4877,7 @@ function campDlg(e) {       // set a campaign up by hand, or change one
+@@ -4625,7 +4880,7 @@ function campDlg(e) {       // set a campaign up by hand, or change one
  }
  function campMark(key, busy) {     // the line beside Save: saving… / all changes saved
    const m = $(`[data-saved="${key}"]`); if (!m) return;
@@ -21974,7 +22756,7 @@ index a5ae52d..d6e0376 100644
  }
  const campTimers = {};
  document.addEventListener("input", e => {
-@@ -4648,7 +4900,7 @@ document.addEventListener("change", async e => {
+@@ -4648,7 +4903,7 @@ document.addEventListener("change", async e => {
      if (t.id === "camp_use") {             // Clips page: the campaign new clips are for
        Object.assign(c, await send(`/api/creators/${encodeURIComponent(c.id)}`, {campaign_use: t.value}, "PUT"));
        const cur = camps(c).find(x => x.key === c.campaign_use);
@@ -21983,7 +22765,7 @@ index a5ae52d..d6e0376 100644
      } else if (t.dataset.ck) {             // a campaign's own look and rules: saved as soon as they are changed
        clearTimeout(campTimers[t.dataset.ck + (t.dataset.f || t.dataset.r)]);
        if (t.dataset.lastSaved === t.value) return campMark(t.dataset.ck, false);
-@@ -4659,24 +4911,24 @@ document.addEventListener("change", async e => {
+@@ -4659,24 +4914,24 @@ document.addEventListener("change", async e => {
        if (t.dataset.f === "hashtags") t.value = out.campaign.hashtags.map(x => "#" + x).join(" ");
        if (t.dataset.r && t.dataset.r !== "focus") t.value = out.campaign.rules[t.dataset.r];
        if (t.dataset.r === "min_len" || t.dataset.r === "max_len") $$(`[data-ck="${t.dataset.ck}"][data-r$="_len"]`).forEach(i => i.value = out.campaign.rules[i.dataset.r]);
@@ -22013,7 +22795,7 @@ index a5ae52d..d6e0376 100644
  function barChart(daily) {
    const W = 720, H = 230, pl = 30, pb = 28, pt = 12, n = daily.length, ch = H - pt - pb;
    const peak = Math.max(1, ...daily.map(d => Math.max(d.clips, d.posted)));
-@@ -4685,7 +4937,7 @@ function barChart(daily) {
+@@ -4685,7 +4940,7 @@ function barChart(daily) {
    let g = "";
    for (let i = 0; i <= 4; i++) g += `<line class="gl" x1="${pl}" x2="${W}" y1="${y(i * step)}" y2="${y(i * step)}"/><text x="${pl - 8}" y="${y(i * step) + 4}" text-anchor="end">${i * step}</text>`;
    daily.forEach((d, i) => {
@@ -22022,7 +22804,7 @@ index a5ae52d..d6e0376 100644
      g += `<g><title>${lab}: ${d.clips} clips made, ${d.posted} posted${d.views ? ", " + d.views.toLocaleString() + " views" : ""}</title>
        <rect class="b1" x="${cx - bw - 1}" y="${y(d.clips)}" width="${bw}" height="${Math.max(0, ch * d.clips / top)}" rx="3"/>
        <rect class="b2" x="${cx + 1}" y="${y(d.posted)}" width="${bw}" height="${Math.max(0, ch * d.posted / top)}" rx="3"/>
-@@ -4703,11 +4955,11 @@ function nextSteps(o) {
+@@ -4703,11 +4958,11 @@ function nextSteps(o) {
    if (S.creators.length && !S.creators.some(c => c.auto_watch)) st.push(["Turn on auto-record", "Record by itself whenever a streamer goes live.", "go:c:" + S.creators[0].id + ":setup"]);
    return st;
  }
@@ -22036,7 +22818,7 @@ index a5ae52d..d6e0376 100644
    const pst = p => p.status === "posted" ? `<span class="pill ok">Posted</span>` : p.status === "failed" ? `<span class="pill bad">Failed</span>` : p.status === "posting" ? `<span class="pill warn">Posting now</span>` : `<span class="pill warn">${clock(p.due_at)}</span>`;
    const steps = nextSteps(o);
    put(box, `<div class="tiles">
-@@ -4728,12 +4980,12 @@ function drawOverview() {
+@@ -4728,12 +4983,12 @@ function drawOverview() {
      <div class="card"><div class="card-head"><div><h2>Streamers</h2></div></div>
        ${o.creators.length ? `<div class="scroll"><table><tr><th>Streamer</th><th>Status</th><th>Auto-post</th><th class="num">Clips today</th><th class="num">Posted today</th><th class="num">Waiting</th><th class="num">Failed</th><th class="num">Views</th><th class="num">Est. $</th></tr>
        ${o.creators.map(r => `<tr><td><a class="lnk" href="#" data-act="go" data-v="c:${esc(r.id)}">${esc(r.name)}</a></td><td>${state(r)}</td><td>${r.autopost ? `<span class="pill ok">On</span>` : `<span class="pill">Off</span>`}</td><td class="num">${r.clips_today} <span class="sub">/ ${r.clips_total}</span></td><td class="num">${r.posted_today} <span class="sub">/ ${r.posted_total}</span></td><td class="num">${r.queued}</td><td class="num">${r.failed}</td><td class="num">${r.views.toLocaleString()}</td><td class="num">${r.earnings.toFixed(2)}</td></tr>`).join("")}</table></div>`
@@ -22051,7 +22833,7 @@ index a5ae52d..d6e0376 100644
        : `<p class="help">Nothing queued or posted yet.</p>`}</div>`);
  }
  
-@@ -4748,8 +5000,8 @@ function schMarkSeen() { try { localStorage.setItem("schSeen", JSON.stringify({w
+@@ -4748,8 +5003,8 @@ function schMarkSeen() { try { localStorage.setItem("schSeen", JSON.stringify({w
  function schDot() {
    const w = S.status.waiting_posts || 0, p = S.status.posted_posts || 0, seen = schSeen() || {w: 0, p: 0};
    if (S.view === "schedule") return "";
@@ -22062,7 +22844,7 @@ index a5ae52d..d6e0376 100644
    return "";
  }
  function schMonday(t = Date.now()) { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); }
-@@ -4758,9 +5010,9 @@ const schKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String
+@@ -4758,9 +5013,9 @@ const schKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String
  const schTime = t => new Date(t * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
  const schPlat = (k, big) => { const a = APPS_BAR[k]; return a ? `<span class="sch-plat${big ? " big" : ""}" style="background:${a[1]}" title="${esc(a[0])}">${a[2]}</span>` : ""; };
  const schShort = t => { const d = new Date(t * 1000), h = d.getHours(); return `${h % 12 || 12}${d.getMinutes() ? ":" + String(d.getMinutes()).padStart(2, "0") : ""}${h < 12 ? "a" : "p"}`; };
@@ -22075,7 +22857,7 @@ index a5ae52d..d6e0376 100644
  const schPill = p => { const [k, l] = schStat(p); return `<span class="pill ${{ok: "ok", bad: "bad", warn: "warn", run: "warn", wait: ""}[k] || ""}">${esc(l)}</span>`; };
  // The planner, in the spirit of Meta's: a Week view (seven columns, posts stacked by time, nothing to scroll inside)
  // and a Month view (the whole month in one screen). On the right, the campaigns: what each has ready, planned, posted.
-@@ -4793,7 +5045,7 @@ function schCampaigns() { return S.mc.list.map(e => ({e, c: null, use: false}));
+@@ -4793,7 +5048,7 @@ function schCampaigns() { return S.mc.list.map(e => ({e, c: null, use: false}));
  function schCard(g) {       // one video at one time, with a badge per platform it goes to
    const RANK = {run: 5, bad: 4, warn: 3, wait: 2, ok: 1, off: 0}, p0 = g[0], cp = schCamp(p0);
    const st = g.map(p => schStat(p)[0]).sort((x, y) => RANK[y] - RANK[x])[0], drag = g.every(p => p.status === "scheduled");
@@ -22084,7 +22866,7 @@ index a5ae52d..d6e0376 100644
    return `<div class="sch-card ${st}" role="button" tabindex="0" data-act="schopen" data-id="${esc(p0.id)}"${drag ? ` draggable="true" data-drag="${esc(g.map(p => p.id).join(","))}"` : ""} title="${esc(`${schTime(p0.at)} · ${p0.title}`)}">
      <div class="sch-ct"><time>${esc(schTime(p0.at))}</time><em>${st === "run" ? `<i class="cw-spin"></i>` : ""}${label}</em></div>
      <div class="sch-cm">${p0.cover ? `<img src="${esc(p0.cover)}" alt="" loading="lazy" draggable="false">` : `<span class="noimg">${ic("film")}</span>`}
-@@ -4806,23 +5058,23 @@ function schGroups(list) {
+@@ -4806,23 +5061,23 @@ function schGroups(list) {
  }
  function drawSchedule() {
    const box = $("#sched"), s = schState(), d = s.data; if (!box || !d) return;
@@ -22118,7 +22900,7 @@ index a5ae52d..d6e0376 100644
    }
    const today = schKey(Date.now()), by = {}, plats = [...new Set(accs.map(a => a.platform))], cnt = {};
    posts.forEach(p => (by[schKey(p.at * 1000)] ||= []).push(p));
-@@ -4834,19 +5086,19 @@ function drawSchedule() {
+@@ -4834,19 +5089,19 @@ function drawSchedule() {
    if (s.mode === "month") {
      grid = `<div class="sch-mh">${days.slice(0, 7).map(x => `<span>${f(x.t, {weekday: "long"})}</span>`).join("")}</div><div class="sch-mg" style="grid-template-rows:repeat(${n / 7},minmax(0,1fr))">${days.map(x => {
        const gs = schGroups(x.list), more = gs.length - 3, open = !x.past && !x.full;
@@ -22142,7 +22924,7 @@ index a5ae52d..d6e0376 100644
    }
    const keep = window.scrollY;
    put(box, `<div class="sch-wrap">${tools}${note}<div class="sch-main"><div class="sch-cal">${grid}</div></div></div>`);
-@@ -4856,9 +5108,9 @@ function drawSchedule() {
+@@ -4856,9 +5111,9 @@ function drawSchedule() {
  }
  function schActs(p, small) {
    const b = small ? "btn sm" : "btn";      // type=button: inside the post's dialog they must not close it before acting
@@ -22155,7 +22937,7 @@ index a5ae52d..d6e0376 100644
    return "";
  }
  // Add a video to a day: on the left every finished clip, narrowed by streamer, video or campaign and sorted;
-@@ -4866,26 +5118,26 @@ function schActs(p, small) {
+@@ -4866,26 +5121,26 @@ function schActs(p, small) {
  const schClips = () => S.jobs.flatMap(j => j.clips.filter(c => c.status === "done").map(c => ({j, c, cp: campOf(j)})));
  function schAddOpen(t, hh) {
    const s = schState(), d = $("#schdlg"), accs = s.data?.accounts || [], day = new Date(+t);
@@ -22191,7 +22973,7 @@ index a5ae52d..d6e0376 100644
        </div></div></form>`;
    schPick(); schSel(); schTp();
    if (!d.open) d.showModal();
-@@ -4896,10 +5148,10 @@ function schPick() {      // the filters and the clip grid
+@@ -4896,10 +5151,10 @@ function schPick() {      // the filters and the clip grid
    const cps = [...new Map(all.filter(x => x.cp).map(x => [x.cp.key, x.cp])).values()];
    if (f.job && !jobsIn.some(j => j.id === f.job)) f.job = "";
    const opt = (k, first, list) => `<select data-sf="${k}" aria-label="${esc(first)}"><option value="">${esc(first)}</option>${list.map(([v, l]) => `<option value="${esc(v)}"${f[k] === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
@@ -22206,7 +22988,7 @@ index a5ae52d..d6e0376 100644
    const busy = new Set((schState().data?.posts || []).filter(p => p.status !== "cancelled" && p.status !== "failed").map(p => p.job + "/" + p.clip));
    const q = f.q.trim().toLowerCase();
    let list = all.filter(({j, c, cp}) => (!f.cr || j.creator === f.cr) && (!f.job || j.id === f.job)
-@@ -4909,14 +5161,14 @@ function schPick() {      // the filters and the clip grid
+@@ -4909,14 +5164,14 @@ function schPick() {      // the filters and the clip grid
    if (f.sort === "fresh") list.sort((x, y) => busy.has(x.j.id + "/" + x.c.id) - busy.has(y.j.id + "/" + y.c.id));
    put($("#schpick"), list.length ? list.map(({j, c, cp}) => { const on = a.j === j.id && a.c === c.id, used = busy.has(j.id + "/" + c.id);
      return `<button type="button" class="sch-pc${on ? " on" : ""}" data-act="schpick" data-j="${esc(j.id)}" data-c="${esc(c.id)}">
@@ -22226,7 +23008,7 @@ index a5ae52d..d6e0376 100644
  }
  const schHl = h => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
  function schTp() {     // time picker: quick picks, then an hour column and a minute column that scroll
-@@ -4924,25 +5176,25 @@ function schTp() {     // time picker: quick picks, then an hour column and a mi
+@@ -4924,25 +5179,25 @@ function schTp() {     // time picker: quick picks, then an hour column and a mi
    const nowMin = schKey(a.t) === schKey(Date.now()) ? new Date().getHours() * 60 + new Date().getMinutes() : -1;
    const gone = (h, m) => h * 60 + m <= nowMin;
    if (gone(a.h, a.m)) { const n = Math.ceil((nowMin + 1) / 5) * 5; a.h = Math.min(23, Math.floor(n / 60)); a.m = n >= 1440 ? 55 : n % 60; }
@@ -22258,7 +23040,7 @@ index a5ae52d..d6e0376 100644
    } catch (e) { toast(e.message, "bad"); }
  }
  function schCloseDlg() { const d = $("#schdlg"); if (d.open) d.close(); }   // its own dialog: closing it never answers the next question
-@@ -4950,69 +5202,69 @@ const schFind = id => (schState().data?.posts || []).find(p => p.id === id);
+@@ -4950,69 +5205,69 @@ const schFind = id => (schState().data?.posts || []).find(p => p.id === id);
  // What went wrong with a post, in plain words, and what to do about it: [headline, explanation, the fix to offer]
  const schLocalCopy = /^(localhost|127\.0\.0\.1|\[::1\])$|\.(local|test|localhost)$/.test(location.hostname);
  function schWhy(p) {
@@ -22358,7 +23140,7 @@ index a5ae52d..d6e0376 100644
    catch (e) { toast(e.message, "bad"); }
    loadSchedule();
  }
-@@ -5030,7 +5282,7 @@ document.addEventListener("change", e => {
+@@ -5030,7 +5285,7 @@ document.addEventListener("change", e => {
    if (e.target.name === "cuse" && creator()) {
      const c = creator(), k = e.target.value;
      send(`/api/creators/${encodeURIComponent(c.id)}`, {campaign_use: k, campaign_keys: k ? [...new Set([...(c.campaign_keys || []), k])] : c.campaign_keys}, "PUT")
@@ -22367,7 +23149,7 @@ index a5ae52d..d6e0376 100644
      return;
    }
    if (e.target.dataset?.sf && S.schAdd) { S.schAdd.f[e.target.dataset.sf] = e.target.value; return schPick(); }
-@@ -5061,7 +5313,7 @@ document.addEventListener("drop", e => {
+@@ -5061,7 +5316,7 @@ document.addEventListener("drop", e => {
    const old = new Date(p.at * 1000), t = new Date(Number(day.dataset.day));
    t.setHours(day.dataset.h != null ? +day.dataset.h : old.getHours(), old.getMinutes(), 0, 0);
    if (t.getTime() === old.getTime()) return;
@@ -22376,7 +23158,7 @@ index a5ae52d..d6e0376 100644
    ids.split(",").forEach(id => schMove(id, t.getTime() / 1000));
  });
  
-@@ -5075,7 +5327,7 @@ async function drawAiKey() {
+@@ -5075,7 +5330,7 @@ async function drawAiKey() {
    if (!S.status.user?.is_admin) { box.innerHTML = ""; return; }
    let k;
    try { k = S.ai = await api("/api/ai"); } catch { return; }
@@ -22385,7 +23167,7 @@ index a5ae52d..d6e0376 100644
             busy: false, typing: false, gone: "", q: ""};
    aiFormDraw();
    aiFind();
-@@ -5086,30 +5338,35 @@ document.addEventListener("input", e => {
+@@ -5086,30 +5341,35 @@ document.addEventListener("input", e => {
    const t = e.target; if (!S.aiF || !t.id?.startsWith("ai_")) return;
    if (t.id === "ai_key" || t.id === "ai_base") return aiFindSoon();          // a pasted key is checked by itself
    if (t.id === "ai_model_type") { S.aiF.main = t.value.trim(); const mv = $("#ai_model"); if (mv) mv.value = [S.aiF.main, S.aiF.backup].filter(Boolean).join(", "); }
@@ -22433,7 +23215,7 @@ index a5ae52d..d6e0376 100644
    d.onclose = () => { if (!d.open) d.innerHTML = ""; };
    d.showModal();
  }
-@@ -5131,22 +5388,28 @@ document.addEventListener("keydown", e => {
+@@ -5131,22 +5391,28 @@ document.addEventListener("keydown", e => {
    const opts = [...d.querySelectorAll(".dd-opt")], at = opts.indexOf(document.activeElement);
    opts[Math.max(0, Math.min(opts.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)))]?.focus();
  });
@@ -22467,7 +23249,7 @@ index a5ae52d..d6e0376 100644
      <div id="ai_check" class="ai-check" aria-live="polite"></div></div>`;
    aiPickDraw();
  }
-@@ -5163,8 +5426,9 @@ function aiPickDraw() {
+@@ -5163,8 +5429,9 @@ function aiPickDraw() {
    box.innerHTML = typing
      ? `<span>Модель${f.list?.length ? ` <button type="button" class="ai-link" data-act="aitype" data-v="0">Показать список</button>` : ""}</span><input id="ai_model_type" value="${esc(f.main)}" placeholder="Имя модели" spellcheck="false">`
      : `<span>Модель</span>${aiDrop("model", f.main || (f.busy ? "Проверка…" : f.list ? "Выбери модель" : "Проверка подключения…"),
@@ -22478,7 +23260,7 @@ index a5ae52d..d6e0376 100644
  }
  let aiFindTimer = 0, aiFindN = 0;
  function aiFindSoon() { clearTimeout(aiFindTimer); aiFindTimer = setTimeout(aiFind, 600); }
-@@ -5186,8 +5450,8 @@ async function aiFind() {
+@@ -5186,8 +5453,8 @@ async function aiFind() {
    } catch (e) {
      if (n !== aiFindN) return;
      f.list = null;
@@ -22489,7 +23271,7 @@ index a5ae52d..d6e0376 100644
    } finally { if (n === aiFindN) { f.busy = false; aiPickDraw(); } }
  }
  async function loadUsage() {
-@@ -5202,36 +5466,37 @@ function tokenChart(daily) {
+@@ -5202,36 +5469,37 @@ function tokenChart(daily) {
    let g = "";
    for (let i = 0; i <= 3; i++) { const v = top * i / 3; g += `<line class="gl" x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end">${fmtK(Math.round(v))}</text>`; }
    daily.forEach((d, i) => {
@@ -22546,7 +23328,7 @@ index a5ae52d..d6e0376 100644
  }
  
  
-@@ -5243,18 +5508,25 @@ S.tpl ||= {builtin: [], own: [], default: "b-bounce", fonts: {}, em: {}, anims:
+@@ -5243,18 +5511,25 @@ S.tpl ||= {builtin: [], own: [], default: "b-bounce", fonts: {}, em: {}, anims:
  async function loadTpls() { try { S.tpl = await api("/api/templates"); tplFonts(); } catch {} }
  const tplAll = () => [...S.tpl.own, ...S.tpl.builtin];
  const tplOf = id => tplAll().find(t => t.id === id) || null;
@@ -22574,7 +23356,7 @@ index a5ae52d..d6e0376 100644
    if (!m || look.layout === "podcast") return g;
    const stack = m.w >= 99.6 && (m.y <= 0.3 || m.y + m.h >= 99.7);
    if (!stack) return g;
-@@ -5266,7 +5538,7 @@ const TPL_STEP = .34;
+@@ -5266,7 +5541,7 @@ const TPL_STEP = .34;
  const tplSrc = n => `/api/templates/sample.${n}?v=${S.tpl.sample_v || 0}`;
  const tplFrame = () => tplSrc("jpg");
  (function presetDrift() {
@@ -22583,7 +23365,7 @@ index a5ae52d..d6e0376 100644
      const max = el.scrollWidth - el.clientWidth;
      if (max <= 2 || el.matches(":hover") || el.contains(document.activeElement)) { el._x = el.scrollLeft; return; }
      el._dir ||= 1; el._x ??= el.scrollLeft;
-@@ -5284,6 +5556,7 @@ const tplPx = v => (v / 10.8).toFixed(3) + "cqw";
+@@ -5284,6 +5559,7 @@ const tplPx = v => (v / 10.8).toFixed(3) + "cqw";
  S.tplPlay ||= {};          // what each playing preview shows, by its key
  // The captions of a style. `o.t` (a word counter) plays them: the words move on one at a time, a group at a time.
  function tplCap(look, o = {}) {
@@ -22591,7 +23373,7 @@ index a5ae52d..d6e0376 100644
    if (look.cap.show === false) return "";
    const c = look.cap, g = tplGeo(look), capY = c.y != null ? c.y * 19.2 : g.cap;
    const z = look._zoom || 1, em = c.size * (S.tpl.em?.[c.font] || .72) * z, n = Math.max(1, Math.min(c.per, 5));
-@@ -5302,7 +5575,7 @@ function tplCap(look, o = {}) {
+@@ -5302,7 +5578,7 @@ function tplCap(look, o = {}) {
      return `<span data-i="${i}"${key ? " data-key" : ""}${act && c.anim === "box" ? ' class="bx"' : ""} style="${st.join(";")}">${esc(w)}</span>`;
    };
    const inner = words.map(word).join(" ");
@@ -22600,7 +23382,7 @@ index a5ae52d..d6e0376 100644
  }
  // The words of a playing preview, every frame, the way the clip draws them (render.build_ass): the word being said
  // grows to its pop size in 90 ms and settles in the next 110 ms, then shrinks back once said; Fill colours each word
-@@ -5332,29 +5605,38 @@ function tplAnim(cap, c, within) {
+@@ -5332,29 +5608,38 @@ function tplAnim(cap, c, within) {
  // same code draws the big previews and the tiny one on a chip. `o.play` (a key) keeps its captions moving;
  // `o.video` plays the account's sample video in it (every preview on one clock, so they all move together).
  function tplPrev(look, o = {}) {
@@ -22648,7 +23430,7 @@ index a5ae52d..d6e0376 100644
    if (o.play) S.tplPlay[o.play] = look;
    const n = Math.max(1, Math.min(look.cap.per, 5)), group = o.play ? Math.floor(performance.now() / 1000 / TPL_STEP / n) : null;
    return `<div class="tp9${o.mini ? " mini" : ""}${o.focus ? " f-" + o.focus : ""}"${o.play ? ` data-play="${esc(o.play)}"` : ""}>${band}${cam}${hook}${tplCap(look, {...o, group})}${o.edit ? `<div class="tp9-guide" hidden></div>` : ""}</div>`;
-@@ -5365,10 +5647,11 @@ S.tplVis ||= new Set();
+@@ -5365,10 +5650,11 @@ S.tplVis ||= new Set();
  const tplIO = new IntersectionObserver(es => es.forEach(e => {
    const el = e.target;
    if (el.tagName === "VIDEO") {
@@ -22661,7 +23443,7 @@ index a5ae52d..d6e0376 100644
  // One clock for every preview on screen: the words move every frame, and the videos are kept at the same point,
  // so a page of styles plays as one. Previews scrolled out of sight cost nothing.
  (function tplLoop() {
-@@ -5388,7 +5671,7 @@ function tplWatch() { $$(".tp9[data-play]:not([data-io]),video.tpv:not([data-io]
+@@ -5388,7 +5674,7 @@ function tplWatch() { $$(".tp9[data-play]:not([data-io]),video.tpv:not([data-io]
    if (tick !== S.tplK) {                           // four times a second: new previews, and the videos kept together
      S.tplK = tick; tplWatch();
      if (tick % 2 === 0) $$("video.tpv[src]").forEach(v => {
@@ -22670,7 +23452,7 @@ index a5ae52d..d6e0376 100644
        const d = v.duration; if (!d || !isFinite(d)) return;
        const want = T % d, off = Math.abs(v.currentTime - want);
        if (off > .25 && off < d - .25) v.currentTime = want;
-@@ -5399,16 +5682,16 @@ function tplWatch() { $$(".tp9[data-play]:not([data-io]),video.tpv:not([data-io]
+@@ -5399,16 +5685,16 @@ function tplWatch() { $$(".tp9[data-play]:not([data-io]),video.tpv:not([data-io]
  // The style of a video, streamer or clip: a chip showing the style; it opens the big picker.
  function tplChip(id, val, o = {}) {
    const t = tplOf(val), def = tplOf(S.tpl.default);
@@ -22690,7 +23472,7 @@ index a5ae52d..d6e0376 100644
    const r = btn.getBoundingClientRect(), w = 200, h = w * 16 / 9 + 40;
    const up = r.top > h + 16;
    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
-@@ -5427,14 +5710,14 @@ function tplPickDlg(id, made) {
+@@ -5427,14 +5713,14 @@ function tplPickDlg(id, made) {
      <span class="tpd-n"><b title="${esc(name)}">${esc(name)}</b>${tag ? `<em>${tag}</em>` : ""}</span></button>`;
    S.tpdArgs = [id, made];
    const f = S.tpdF || "all";
@@ -22712,7 +23494,7 @@ index a5ae52d..d6e0376 100644
    const filter = k => { S.tpdF = k; $$(".tpd-f button", d).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === k)));
      $$(".tpd-card", d).forEach(c => c.hidden = k !== "all" && c.dataset.kind !== k && c.dataset.kind !== "made"); };
    d.onclick = e => { const fb = e.target.closest("[data-f]"); if (fb) return filter(fb.dataset.f);
-@@ -5447,27 +5730,28 @@ function tplPickDlg(id, made) {
+@@ -5447,27 +5733,28 @@ function tplPickDlg(id, made) {
  async function tplVideoDlg() {
    let d = $("#tpvdlg");
    if (!d) { d = document.createElement("dialog"); d.id = "tpvdlg"; d.className = "tpd tpv-dlg"; document.body.append(d); }
@@ -22748,7 +23530,7 @@ index a5ae52d..d6e0376 100644
    if (S.view === "styles") drawTplTab();
    if ($("#tpldlg")?.open && S.tpdArgs) tplPickDlg(...S.tpdArgs);
  }
-@@ -5479,65 +5763,66 @@ function tplChoose(id, v) {
+@@ -5479,65 +5766,66 @@ function tplChoose(id, v) {
  }
  function tplCard(t) {
    const def = t.id === S.tpl.default, id = esc(t.id);
@@ -22852,7 +23634,7 @@ index a5ae52d..d6e0376 100644
    S.styv = copy ? "new" : t.id;
    if (!quiet) remember("styles", S.styv);
    drawTplTab();
-@@ -5559,19 +5844,114 @@ function tplRoute() {
+@@ -5559,19 +5847,114 @@ function tplRoute() {
    const d = tplDraft(), t = k === "new" ? null : tplOf(k);
    if (k !== "new" && (!t || t.builtin)) { S.styv = ""; remember("styles", "", "replace"); return drawTplTab(); }
    if (d && d.key === k && Date.now() - d.t < 7 * 864e5) {
@@ -22975,7 +23757,7 @@ index a5ae52d..d6e0376 100644
          `<button type="button" role="tab" data-act="tpltab" data-k="${k}" aria-pressed="${E.tab === k}">${l}</button>`).join("")}</div><div id="tpectl"></div></div></div></div>`;
    tplPaint(); tplCtl();
  }
-@@ -5587,23 +5967,27 @@ function tplPaint() {
+@@ -5587,23 +5970,27 @@ function tplPaint() {
      old.className = n.className;
      for (const sel of [".tp9-hook", ".tp9-cap"]) { const a = old.querySelector(":scope > " + sel), b = n.querySelector(":scope > " + sel);
        if (a && b) a.replaceWith(b); else if (a) a.remove(); else if (b) old.querySelector(":scope > .tp9-guide").before(b); }
@@ -23006,7 +23788,7 @@ index a5ae52d..d6e0376 100644
      `<button type="button" class="tpe-opt${same(part, v) ? " on" : ""}" data-act="tplpre" data-k="${E.tab}" data-i="${i}">${E.tab === "heading" ? hookSample(v) : E.tab === "captions" ? capSample(v, i) : tplPrev(look(v), {mini: true, play: `pre-${E.tab}-${i}`, video: false})}<em>${esc(name)}</em></button>`).join("")}</div></div>`;
    // a caption preset as its captions alone, as big as the tile allows (fewer words at a time, bigger), still moving
    const capSample = (v, i) => {
-@@ -5615,47 +5999,47 @@ function tplCtl() {
+@@ -5615,47 +6002,47 @@ function tplCtl() {
      return `<div class="tp9 cps" data-play="${key}" style="background-image:url('${tplSrc("blur.jpg")}')">${tplCap(L, {group: Math.floor(performance.now() / 1000 / TPL_STEP / per)})}</div>`;
    };
    // a heading preset as the heading itself, big enough to read, on a picture of the video
@@ -23082,7 +23864,7 @@ index a5ae52d..d6e0376 100644
    }
  }
  function tplSet(path, v) {
-@@ -5672,9 +6056,9 @@ document.addEventListener("input", e => {
+@@ -5672,9 +6059,9 @@ document.addEventListener("input", e => {
    const t = e.target; if (!S.tplEdit) return;
    if (t.id === "tpe_name") { S.tplEdit.name = t.value; S.tplEdit.dirty = true; return; }
    if (t.dataset.tr === "cam_style.bw" && (Number(t.value) > 0) !== (S.tplEdit.look.cam_style?.bw > 0)) { tplSet(t.dataset.tr, Number(t.value)); return tplCtl(); }
@@ -23095,7 +23877,7 @@ index a5ae52d..d6e0376 100644
    if (t.dataset.tc) { tplSet(t.dataset.tc, t.value.slice(1).toUpperCase()); }
  });
  document.addEventListener("change", e => {
-@@ -5683,15 +6067,15 @@ document.addEventListener("change", e => {
+@@ -5683,15 +6070,15 @@ document.addEventListener("change", e => {
    if (t.dataset.tc) tplCtl();
  });
  // Where the streamer's camera is in their stream: a picture of it with the box on top, to move and resize.
@@ -23117,7 +23899,7 @@ index a5ae52d..d6e0376 100644
  }
  document.addEventListener("pointerdown", e => {
    const el = e.target.closest("#camcard .camf-box"); if (!el) return;
-@@ -5702,31 +6086,33 @@ document.addEventListener("pointerdown", e => {
+@@ -5702,31 +6089,33 @@ document.addEventListener("pointerdown", e => {
  // Where a drawn part of the video lands in the clip (in 1080x1920 pixels): the cam's box, or the game's area.
  function tplDest(kind, look, b) {
    if (kind === "cam") { const m = look.cam || {w: 100, h: 40}; return [m.w * 10.8, m.h * 19.2]; }
@@ -23163,7 +23945,7 @@ index a5ae52d..d6e0376 100644
  }
  // the handles on a box's four corners (nw, ne, sw, se): pull one to resize from that corner
  const RS = ["nw", "ne", "sw", "se"].map(k => `<i class="rs ${k}" data-rs="${k}"></i>`).join("");
-@@ -5771,7 +6157,7 @@ document.addEventListener("pointerdown", e => {
+@@ -5771,7 +6160,7 @@ document.addEventListener("pointerdown", e => {
      const cb = $(".tpe-src .camf-box.cam"), f = cb?.querySelector(".fit");
      if (f && S.tplEdit.look.cam_src) f.style.cssText = fitStyle(tplFit("cam", S.tplEdit.look, S.tplEdit.look.cam_src)); }});
  }, true);
@@ -23172,7 +23954,7 @@ index a5ae52d..d6e0376 100644
  document.addEventListener("click", e => {
    const el = e.target.closest("#tpestage [data-pick=video]"); if (!el || !S.tplEdit) return;
    if (S.tplEdit.tab !== "layout") { S.tplEdit.tab = "layout"; $$(".tpe-tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === "layout"))); tplCtl(); tplPaint(); }
-@@ -5796,7 +6182,9 @@ document.addEventListener("pointerdown", e => {
+@@ -5796,7 +6185,9 @@ document.addEventListener("pointerdown", e => {
    el.addEventListener("pointermove", move); el.addEventListener("pointerup", up);
  });
  async function tplAct(a, d) {
@@ -23183,7 +23965,7 @@ index a5ae52d..d6e0376 100644
    if (a === "tplcopy") return tplOpen(tplOf(d.id), true);
    if (a === "tpledit") return tplOpen(tplOf(d.id), false);
    if (a === "tpltab") { S.tplEdit.tab = d.k; $$(".tpe-tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === d.k))); tplPaint(); return tplCtl(); }
-@@ -5811,38 +6199,39 @@ async function tplAct(a, d) {
+@@ -5811,38 +6202,39 @@ async function tplAct(a, d) {
    if (a === "tplaicam") {
      S.tplAiBusy = true; tplCtl();
      try { const out = await send("/api/templates/sample/cam", {}); S.tpl = out;
@@ -23233,7 +24015,7 @@ index a5ae52d..d6e0376 100644
    }
    if (a === "tplvideo") return tplVideoDlg();
    if (a === "gotpls") { closePicks(); for (const x of ["#tpldlg", "#clipdlg"]) if ($(x)?.open) $(x).close(); return go("styles"); }
-@@ -5854,13 +6243,13 @@ document.addEventListener("change", async e => {
+@@ -5854,13 +6246,13 @@ document.addEventListener("change", async e => {
      if (t.id === "camp_lang") {
        const c = creator(); if (!c) return;
        Object.assign(c, await send(`/api/creators/${encodeURIComponent(c.id)}`, {cap_lang: t.value}, "PUT"));
@@ -23249,7 +24031,7 @@ index a5ae52d..d6e0376 100644
      }
      if (t.id === "cd_tpl" || t.id === "cd_captions") {
        const j = jobOf(D.jid), c = j?.clips.find(x => x.id === D.cid), b = $("#clipdlg [data-act=cdremake]");
-@@ -5874,86 +6263,89 @@ document.addEventListener("change", async e => {
+@@ -5874,86 +6266,101 @@ document.addEventListener("change", async e => {
  // With sign-in off there is no profile or password to manage. The AI section is for whoever runs the server.
  // The AI service, model and key are set on the AI page itself (next to what the AI has been used for), not here.
  const setTabs = () => [
@@ -23263,6 +24045,7 @@ index a5ae52d..d6e0376 100644
 -                                 ["storage", "Хранилище", "folder", "Where videos and clips are kept"],
 -                                 ["updates", "Updates", "up", "Get new versions"]] : []),
 -  ...(S.status.user?.is_admin && S.status.accounts === false ? [["app", "App", "plug", "Open PeakCut from an icon"]] : [])];
++  ["downloads", "Загрузка видео", "down", "Доступ к видео YouTube"],
 +  ...(!personalMode() ? [["apps", "Соцсети", "plug", "Аккаунты для публикации клипов"]] : []),
 +  ...(S.status.user?.is_admin ? [["speech", "Модели речи", "chat", "Языки распознавания речи"],
 +                                 ["storage", "Хранилище", "folder", "Папка видео, записей и клипов"],
@@ -23279,6 +24062,17 @@ index a5ae52d..d6e0376 100644
 +    <div class="set-body" id="setbody"><div class="set-load">Загрузка…</div></div></div>`;
    const body = $("#setbody");
    try {
++    if (tab === "downloads") {
++      const access = await api("/api/youtube/access"); if(!body.isConnected)return;
++      body.innerHTML = `<section class="set-sec"><h2>Доступ к видео YouTube</h2><p class="help">Некоторым роликам нужен вход в аккаунт с подтверждённым возрастом. Вход в браузере не передаётся загрузчику автоматически.</p>
++        <p class="help">Обычные видео скачиваются без аккаунта. Подключённые cookies используются только когда YouTube запросил вход. Другим сайтам они не передаются.</p>
++        <div class="row" style="margin:16px 0"><span class="pill ${access.configured?'ok':''}" id="ytaccess_status">${access.configured?'Файл cookies подключён':'Без авторизации'}</span></div>
++        <p class="help">${access.configured?'Файл сохранён локально. Это не подтверждение, что YouTube разрешит конкретный ролик. Если сессия истекла, загрузите свежий файл.':'Подключите cookies.txt своего аккаунта, только если видео требует входа.'}</p>
++        <div class="row" style="margin:16px 0;flex-wrap:wrap"><button class="btn primary" data-act="ytcookiespick">${ic('up')}${access.configured?'Заменить cookies.txt':'Подключить cookies.txt'}</button>${access.configured?'<button class="btn" data-act="ytcookiesremove">Удалить авторизацию</button>':''}</div>
++        <h3>Как получить файл</h3><ol class="help"><li>Откройте YouTube в своём браузере, войдите и проверьте, что нужный ролик доступен вашему аккаунту.</li><li>Экспортируйте cookies только сайта youtube.com в текстовый файл формата Netscape. Подробности — в официальной инструкции загрузчика.</li><li>Нажмите «Подключить cookies.txt», выберите файл и повторите загрузку видео в PeakCut.</li></ol>
++        <p class="help"><a href="https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies" target="_blank" rel="noopener noreferrer">Официальная инструкция по экспорту cookies YouTube</a></p>
++        <p class="help">Файл содержит данные входа: не отправляйте его в чат и не публикуйте. PeakCut сохраняет только cookies YouTube в вашей папке данных, без вывода содержимого в интерфейс и логи. Подключение не отменяет ограничения аккаунта. Не запускайте много скачиваний одновременно: YouTube может ограничить сессию.</p></section>`;
++    }
      if (tab === "app") {
 -      body.innerHTML = `<section class="set-sec"><h2>PeakCut as an app</h2><p class="help">Put a PeakCut icon on your desktop and in the Start menu. Clicking it starts PeakCut and opens it in its own window, so you never have to run a command again.</p>
 -        <div class="row" style="margin:14px 0"><img src="/brand/peakcut.ico" alt="" width="40" height="40"><button class="btn primary" data-act="mkicon">${ic("down")}Create the PeakCut icon</button></div>
@@ -23290,11 +24084,11 @@ index a5ae52d..d6e0376 100644
 +        <p class="help">Чтобы закрепить PeakCut на панели задач, найдите его в меню «Пуск», нажмите правой кнопкой и выберите <b>Закрепить на панели задач</b>. После перемещения папки программы создайте ярлык заново.</p>
 +        <h2 style="margin-top:28px">Закрыть PeakCut</h2><p class="help">После запуска через ярлык PeakCut работает в фоне. Здесь можно завершить его работу.</p>
 +        <div class="row" style="margin-top:12px"><button class="btn" data-act="quitapp">Закрыть PeakCut</button></div></section>`;
-     }
--    if (tab === "updates") {
++    }
 +    if (tab === "updates" && ruLocal()) {
 +      body.innerHTML = `<section class="set-sec"><h2>Обновления PeakCut RU</h2><p class="help">Скачайте новый установщик со страницы выпусков PeakCut RU и откройте его. Не удаляйте рабочую папку: там находятся ваши записи, клипы и настройки.</p><div class="row"><a class="btn primary" href="https://github.com/codeineboss/PeakCutRU/releases/latest" target="_blank" rel="noopener">Открыть выпуски PeakCut RU</a></div><p class="help" style="margin-top:16px">Автоматическое обновление исходного PeakCut выключено. После обновления интерфейса перезагрузите старую вкладку сочетанием Ctrl+F5.</p></section>`;
-+    }
+     }
+-    if (tab === "updates") {
 +    if (tab === "updates" && !ruLocal()) {
        const u = await api("/api/update");
 -      body.innerHTML = `<section class="set-sec"><h2>Updates</h2><p class="help">PeakCut looks for a new version on GitHub every minute. Updating keeps your settings, keys, videos and clips.</p>
@@ -23392,7 +24186,7 @@ index a5ae52d..d6e0376 100644
      }
      if (tab === "alerts") {
        const [a, delivery] = await Promise.all([api("/api/settings"), api("/api/alerts/status")]);
-@@ -5976,8 +6368,8 @@ async function drawSettings() {
+@@ -5976,8 +6383,8 @@ async function drawSettings() {
            <div class="apptx"><b>${name}</b><span>${desc}</span>${list}</div><div class="appact">${action}</div></div>`;
        const mine = plat => conn.filter(a => (a.platform || a.label || "").toLowerCase().includes(plat));
        const listOf = arr => arr.length ? `<div class="applist">${arr.map(a => `<div class="accrow"><span class="accav" aria-hidden="true">${esc((a.name || "?").replace(/^@/, "").charAt(0))}</span>
@@ -23403,7 +24197,7 @@ index a5ae52d..d6e0376 100644
        const yt = '<svg viewBox="0 0 28 20" aria-hidden="true"><path fill="#FF0000" d="M27.4 3.12A3.52 3.52 0 0 0 24.92.64C22.73 0 14 0 14 0S5.27 0 3.08.64A3.52 3.52 0 0 0 .6 3.12C0 5.33 0 10 0 10s0 4.67.6 6.88a3.52 3.52 0 0 0 2.48 2.48C5.27 20 14 20 14 20s8.73 0 10.92-.64a3.52 3.52 0 0 0 2.48-2.48C28 14.67 28 10 28 10s0-4.67-.6-6.88z"/><path fill="#fff" d="M11.2 14.29 18.47 10 11.2 5.71z"/></svg>';
        const ig = '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="pcIgGrad" cx="28%" cy="108%" r="140%"><stop offset="0" stop-color="#FFDD55"/><stop offset=".1" stop-color="#FFDD55"/><stop offset=".5" stop-color="#FF543E"/><stop offset=".7" stop-color="#C837AB"/><stop offset="1" stop-color="#3771C8"/></radialGradient></defs><path fill="url(#pcIgGrad)" d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23a3.7 3.7 0 0 1-.9 1.38c-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16zM12 5.84a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32zm0 10.16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.85a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88z"/></svg>';
        const tt = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#25F4EE" transform="translate(-.7 -.7)" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.3 0 .59.04.86.13v-3.5a6.37 6.37 0 0 0-.86-.05A6.34 6.34 0 0 0 3.15 15.7a6.34 6.34 0 0 0 10.86 4.43 6.3 6.3 0 0 0 1.81-4.43V8.73a8.2 8.2 0 0 0 4.77 1.52V6.8a4.85 4.85 0 0 1-1-.11z"/><path fill="#FE2C55" transform="translate(.7 .7)" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.3 0 .59.04.86.13v-3.5a6.37 6.37 0 0 0-.86-.05A6.34 6.34 0 0 0 3.15 15.7a6.34 6.34 0 0 0 10.86 4.43 6.3 6.3 0 0 0 1.81-4.43V8.73a8.2 8.2 0 0 0 4.77 1.52V6.8a4.85 4.85 0 0 1-1-.11z"/><path fill="#000" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.3 0 .59.04.86.13v-3.5a6.37 6.37 0 0 0-.86-.05A6.34 6.34 0 0 0 3.15 15.7a6.34 6.34 0 0 0 10.86 4.43 6.3 6.3 0 0 0 1.81-4.43V8.73a8.2 8.2 0 0 0 4.77 1.52V6.8a4.85 4.85 0 0 1-1-.11z"/></svg>';
-@@ -6000,28 +6392,28 @@ async function drawSettings() {
+@@ -6000,28 +6407,28 @@ async function drawSettings() {
            "Until TikTok reviews your app, clips are posted as private: only the account owner sees them."]};
        const card = (pf, name, logo, bg, desc) => {
          const accs = mine(pf), st = setup?.[pf], open = S.setupOpen === pf, g = GUIDE[pf];
@@ -23448,7 +24242,7 @@ index a5ae52d..d6e0376 100644
          </div></section>`;
      }
    } catch (e) { body.innerHTML = `<div class="set-load">${esc(e.message)}</div>`; }
-@@ -6029,23 +6421,23 @@ async function drawSettings() {
+@@ -6029,23 +6436,23 @@ async function drawSettings() {
  async function saveSettings() { const d = {}; $$("#sform [data-s]").forEach(i => d[i.dataset.s] = i.value); await send("/api/settings", d, "PUT"); }
  
  /* ============================================================ clip editor */
@@ -23480,7 +24274,7 @@ index a5ae52d..d6e0376 100644
      const cr = S.creators.find(x => x.id === j.creator), cp = campOf(j), accs = S.accounts || [];
      const done = Object.values(c.posts || {}).filter(p => ["posted", "scheduled", "posting"].includes(p.status));
      const gone = a => done.some(p => p.account ? p.account === a.id : p.account_name === a.name && p.platform === a.platform);
-@@ -6054,35 +6446,207 @@ function drawClipDlg(full) {
+@@ -6054,35 +6461,207 @@ function drawClipDlg(full) {
      S.schAdd = {t: day0.getTime(), h: soon.getHours(), m: soon.getMinutes(), j: j.id, c: c.id, f: {}};
      D.cal = schMonth();
      dlg.innerHTML = `<div class="ce2 ce3">
@@ -23708,7 +24502,7 @@ index a5ae52d..d6e0376 100644
  // The clip as it will look with the changes, drawn over its own cover frame: the video band where the layout puts it,
  // the big text, the captions in their style, and the campaign's logo. Same geometry the server draws with.
  function cdVal(c, k) { return D.draft[k] ?? c[k]; }
-@@ -6091,7 +6655,7 @@ function cdPaint() {
+@@ -6091,7 +6670,7 @@ function cdPaint() {
    const cr = S.creators.find(x => x.id === j.creator), e = campOf(j), m = `/media/${j.id}/`;
    const lay = cdVal(c, "layout"), sty = cdVal(c, "style"), g = campGeo(lay), o = campGeo(c.layout), look = CAP_LOOK[sty] || CAP_LOOK.bounce;
    const y = v => (v / 19.2).toFixed(2) + "%", k = g.h / o.h;
@@ -23717,7 +24511,7 @@ index a5ae52d..d6e0376 100644
    const cap = (look.up ? words.map(w => w.toUpperCase()) : words);
    const cover = `${m}${esc(c.cover)}?v=${c.version}`;
    let logo = "";
-@@ -6104,7 +6668,7 @@ function cdPaint() {
+@@ -6104,7 +6683,7 @@ function cdPaint() {
    put($("#cdprev"), `<div class="cp9">
      <img class="cp9-fill" src="${cover}" alt="">
      <div class="cp9-band" style="top:${y(g.top)};height:${y(g.h)}"><img src="${cover}" alt="" style="width:${(k * 100).toFixed(1)}%;top:${(-o.top / o.h * 100).toFixed(2)}%"></div>
@@ -23726,7 +24520,7 @@ index a5ae52d..d6e0376 100644
      ${e?.overlay_text ? `<div class="cp9-note" style="top:${y(g.hook + 120)}">${esc(e.overlay_text)}</div>` : ""}
      <div class="cp9-cap" style="top:${y(g.cap)};font-family:${look.font},sans-serif;font-weight:${look.w || 400}">${cap.slice(0, -1).map(esc).join(" ")} <span style="color:${look.hl}">${esc(cap.at(-1) || "")}</span></div>
      ${logo}</div>`);
-@@ -6121,9 +6685,11 @@ function cdSync() {        // the controls and the draft bar follow the draft
+@@ -6121,9 +6700,11 @@ function cdSync() {        // the controls and the draft bar follow the draft
  }
  function cdSave(kind) {    // saved a moment after the last change: the post text, or the draft of the look
    clearTimeout(D["t" + kind]);
@@ -23740,7 +24534,7 @@ index a5ae52d..d6e0376 100644
      catch (e) { toast(e.message, "bad"); }
    }, 600);
  }
-@@ -6162,22 +6728,22 @@ function cdCal() {
+@@ -6162,22 +6743,22 @@ function cdCal() {
    const box = $("#cdcal"); if (!box) return;
    const m = D.cal, [g0, n] = schGrid(m, "month"), today = schKey(Date.now()), sel = schKey(S.schAdd.t), mon = new Date(m).getMonth();
    const first = schMonth(), last = schMonth(Date.now() + 365 * SCH_DAY);
@@ -23768,7 +24562,7 @@ index a5ae52d..d6e0376 100644
  $("#clipdlg").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
  
  /* ============================================================ render + polling */
-@@ -6195,7 +6761,7 @@ async function tick() {
+@@ -6195,7 +6776,7 @@ async function tick() {
      const fresh = !!got.jobs, stale = Date.now() - (S.ovAt || 0) > 20000;
      S.syncV = got.v;
      if (!fresh) {                                   // nothing of ours changed on the server
@@ -23777,7 +24571,7 @@ index a5ae52d..d6e0376 100644
        return;
      }
      const {jobs, creators, accounts} = got;
-@@ -6210,23 +6776,13 @@ async function tick() {
+@@ -6210,23 +6791,13 @@ async function tick() {
      });
      if (got.ai) S.status.ai = got.ai;
      if (got.unread != null) { const more = got.unread > (S.status.unread || 0); S.status.unread = got.unread; if (more) checkNew(); }
@@ -23804,7 +24598,7 @@ index a5ae52d..d6e0376 100644
  window.addEventListener("focus", () => { if (!document.hidden) tick(); });
  function loop() {
    const active = S.jobs.some(j => ["queued", "running", "live"].includes(j.status) || j.clips.some(c => c.status === "queued" || c.status === "rendering"
-@@ -6249,11 +6805,14 @@ document.addEventListener("change", async e => {
+@@ -6249,11 +6820,14 @@ document.addEventListener("change", async e => {
    const t = e.target;
    if (t.id === "o_creator") {
      const toggle = $("#o_captions"), c = S.creators.find(c => c.id === t.value);
@@ -23819,7 +24613,7 @@ index a5ae52d..d6e0376 100644
    if (t.id === "o_hook" || t.id === "o_desc") t.dataset.typed = "1";
    if (t.hasAttribute("data-caption-toggle")) {
      if (t.id === "o_captions") t.dataset.overridden = "true";
-@@ -6262,7 +6821,7 @@ document.addEventListener("change", async e => {
+@@ -6262,7 +6836,7 @@ document.addEventListener("change", async e => {
    if (t.id === "upd_auto") {
      try {
        const st = await send("/api/update/auto", {on: t.checked}, "PUT");
@@ -23828,7 +24622,7 @@ index a5ae52d..d6e0376 100644
        if (t.checked && (await api("/api/update")).found && st.can) updWatch();      // one is waiting: it starts now
      }
      catch (err) { t.checked = !t.checked; toast(err.message, "bad"); }
-@@ -6275,8 +6834,8 @@ document.addEventListener("change", async e => {
+@@ -6275,8 +6849,8 @@ document.addEventListener("change", async e => {
      return render();
    }
    if (t.dataset.every !== undefined) {
@@ -23839,7 +24633,7 @@ index a5ae52d..d6e0376 100644
      catch (err) { toast(err.message, "bad"); }
      return;
    }
-@@ -6284,7 +6843,7 @@ document.addEventListener("change", async e => {
+@@ -6284,7 +6858,7 @@ document.addEventListener("change", async e => {
    if (t.name === "mainch") return;  // saved by its own click handler
    if (t.closest("#cform") && t.type === "radio") { $$("#cform .plan").forEach(l => l.classList.toggle("on", l.contains(t))); return saveCreator(true); }
    if (!t.closest("#cform") || t.type !== "checkbox") return;
@@ -23848,7 +24642,7 @@ index a5ae52d..d6e0376 100644
    saveCreator(true);
  });
  
-@@ -6294,15 +6853,15 @@ document.addEventListener("click", async e => {
+@@ -6294,15 +6868,15 @@ document.addEventListener("click", async e => {
    if (b.tagName === "A") e.preventDefault();
    try {
      if (a === "go") { closePops();
@@ -23867,7 +24661,7 @@ index a5ae52d..d6e0376 100644
      }
      if (a === "aifree") return aiFreeOpen();
      if (a === "aiuse") {                            // chosen in the pop-up: set the card to that service
-@@ -6336,13 +6895,13 @@ document.addEventListener("click", async e => {
+@@ -6336,13 +6910,13 @@ document.addEventListener("click", async e => {
      if (a === "aisave" || a === "aitest") {
        b.disabled = true;
        try {
@@ -23885,7 +24679,7 @@ index a5ae52d..d6e0376 100644
        } finally { b.disabled = false; }
        return;
      }
-@@ -6361,7 +6920,7 @@ document.addEventListener("click", async e => {
+@@ -6361,7 +6935,7 @@ document.addEventListener("click", async e => {
        return;
      }
      if (a === "speechget" || a === "speechdel") {
@@ -23894,7 +24688,7 @@ index a5ae52d..d6e0376 100644
        b.disabled = true;
        try { await send("/api/speech/" + encodeURIComponent(d.v), {}, a === "speechget" ? "POST" : "DELETE"); }
        finally { S.status = await api("/api/status"); await drawSettings(); }
-@@ -6391,19 +6950,19 @@ document.addEventListener("click", async e => {
+@@ -6391,19 +6965,19 @@ document.addEventListener("click", async e => {
      if (a === "regetfile") {            // the file of a video YouTube would not hand over: into the box on Home
  
        if (S.view !== "overview") go("overview");
@@ -23918,7 +24712,7 @@ index a5ae52d..d6e0376 100644
        dlg.onclose = async () => {
          if (dlg.returnValue !== "yes") return;
          try { const c = await send("/api/creators", {name:$("#nc_name").value, channel:$("#nc_chan").value}); await tick(); go("c:" + c.id, c.channel ? "clips" : "setup"); toast("Стример добавлен", "ok"); }
-@@ -6430,18 +6989,18 @@ document.addEventListener("click", async e => {
+@@ -6430,18 +7004,18 @@ document.addEventListener("click", async e => {
        const foot = S.creators.find(x => x.id === jobOf(d.j).creator)?.post_footer;
        // A description the person wrote is copied as written; otherwise only the tags it does not already end with are added.
        const tags = saved.fixed_description ? "" : (c.hashtags || []).filter(h => !(c.description || "").includes("#" + h)).map(h => "#" + h).join(" ");
@@ -23941,7 +24735,7 @@ index a5ae52d..d6e0376 100644
      }
      if (a === "dlall") return zipDownload((jobOf(d.j)?.clips || []).filter(c => c.status === "done").map(c => d.j + "." + c.id));
      if (a === "seldl") return zipDownload(selClips());
-@@ -6454,48 +7013,58 @@ document.addEventListener("click", async e => {
+@@ -6454,48 +7028,58 @@ document.addEventListener("click", async e => {
      if (a === "seldel") {
        const {jobsSel, clipsSel} = selParts();
        const inVids = jobsSel.reduce((t, id) => t + nClips(jobOf(id)), 0);
@@ -24012,7 +24806,7 @@ index a5ae52d..d6e0376 100644
      if (a === "spick") { S.spick = {...S.spick, [creatorId()]: d.p}; return drawStream(); }
      if (a === "chmain") return saveChannels(creator().channels, creator().channels[d.p]);
      if (a === "dzfollow") return dzFollow(b, d.k);
-@@ -6504,11 +7073,11 @@ document.addEventListener("click", async e => {
+@@ -6504,11 +7088,11 @@ document.addEventListener("click", async e => {
      if (a === "cpopen") { $("#formdlg").open && $("#formdlg").close(); return go("campaigns", d.k); }
      if (a === "cpmine") {
        b.disabled = true;
@@ -24026,7 +24820,7 @@ index a5ae52d..d6e0376 100644
      }
      if (a === "campfix") {       // jump to the field that's missing
        const row = $(`.cmp-row[data-key="${d.key}"]`); if (row) row.open = true;
-@@ -6525,7 +7094,7 @@ document.addEventListener("click", async e => {
+@@ -6525,7 +7109,7 @@ document.addEventListener("click", async e => {
      if (a === "campdrop") {
        const e = S.mc.list.find(x => x.key === d.key); if (!e) return;
        const u = (S.mc.usage || {})[e.key] || {videos: 0, clips: 0};
@@ -24035,7 +24829,7 @@ index a5ae52d..d6e0376 100644
        await campSend("DELETE", "/" + e.key); return go("campaigns", "mine");
      }
      if (a === "campcolor") { const c = LIBC; await campSave(c, d.key, {color: Number(d.n)}); drawCampBar(); drawJobs(); return; }
-@@ -6538,7 +7107,7 @@ document.addEventListener("click", async e => {
+@@ -6538,7 +7122,7 @@ document.addEventListener("click", async e => {
        const out = await campSave(c, d.key, body);
        const h = $(`[data-ck="${d.key}"][data-f="hashtags"]`, row); if (h) h.value = out.campaign.hashtags.map(x => "#" + x).join(" ");
        campMark(d.key, false);
@@ -24044,7 +24838,7 @@ index a5ae52d..d6e0376 100644
      }
      if ((a === "camplook" || a === "camprule") && $(".cpg")) {     // on a campaign's page: kept until Save
        cpgDraft(d.key, a === "camprule" ? {rules: {[d.r]: d.v}} : {[d.f]: d.v});
-@@ -6548,9 +7117,9 @@ document.addEventListener("click", async e => {
+@@ -6548,9 +7132,9 @@ document.addEventListener("click", async e => {
      if (a === "cpgap") return cpgApSet(d.key, {[d.f]: Number(d.v)});
      if (a === "cpgsave") {
        const body = S.cpg[d.key] || {}; if (!Object.keys(body.rules || {}).length) delete body.rules;
@@ -24056,7 +24850,7 @@ index a5ae52d..d6e0376 100644
      if (a === "camplook" || a === "camprule") {      // logo place and size, caption style and layout: one click, saved
        const c = LIBC;
        await campSave(c, d.key, a === "camprule" ? {rules: {[d.r]: d.v}} : {[d.f]: d.v});
-@@ -6568,21 +7137,21 @@ document.addEventListener("click", async e => {
+@@ -6568,21 +7152,21 @@ document.addEventListener("click", async e => {
        if (pick.src === "live") {
          const j = await send(`/api/creators/${encodeURIComponent(c.id)}/live`, {});
          if (j?.id) { c.live_job = j.id; if (!jobOf(j.id)) S.jobs.unshift(j); }
@@ -24082,7 +24876,7 @@ index a5ae52d..d6e0376 100644
        } finally { b.disabled = false; }
        return;
      }
-@@ -6591,17 +7160,17 @@ document.addEventListener("click", async e => {
+@@ -6591,17 +7175,17 @@ document.addEventListener("click", async e => {
      if (a === "gtago") return gtaGo(b, d.k);
      if (a === "gtaopen") { $("#formdlg").close(); return go("c:" + d.c, "clips"); }
      if (a === "canceljob") {
@@ -24104,7 +24898,7 @@ index a5ae52d..d6e0376 100644
        } catch (e) { b.disabled = false; b.innerHTML = was; throw e; }
        return tick();
      }
-@@ -6609,58 +7178,64 @@ document.addEventListener("click", async e => {
+@@ -6609,58 +7193,64 @@ document.addEventListener("click", async e => {
      if (a === "dzgroup") { S.dz.group = d.g; return drawDiscover(); }
      if (a === "dzkind") { S.dz.kind = d.g; S.dz.live = null; drawDiscover(); return loadDiscover(true); }
      if (a === "golive") {
@@ -24184,7 +24978,7 @@ index a5ae52d..d6e0376 100644
        return;
      }
      if (a === "updhow") return updateHow();
-@@ -6680,14 +7255,14 @@ document.addEventListener("click", async e => {
+@@ -6680,16 +7270,23 @@ document.addEventListener("click", async e => {
      }
      if (a === "storsave") {
        const s = await send("/api/storage", {path: $("#stor_new").value, move: $("#stor_move").checked}, "PUT");
@@ -24202,8 +24996,17 @@ index a5ae52d..d6e0376 100644
 +      S.setupOpen = ""; S.status = await api("/api/status"); toast("Сохранено. Подключение аккаунтов доступно.", "ok"); return drawSettings();
      }
      if (a === "bell") return openBell();
++    if (a === "ytcookiespick") {
++      const pick=document.createElement('input');pick.type='file';pick.accept='.txt,text/plain';
++      pick.onchange=async()=>{const f=pick.files[0];if(!f)return;if(f.size>200*1024)return toast('Выберите cookies.txt до 200 КиБ, экспортированный только для YouTube.','warn');
++        b.disabled=true;try{await api('/api/youtube/access',{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:f});if(S.view==='settings'&&S.stab==='downloads')await drawSettings();toast('Файл cookies подключён. Повторите загрузку нужного видео.','ok');}catch(error){toast(error.message,'warn');}finally{if(b.isConnected)b.disabled=false;}};
++      return pick.click();
++    }
++    if (a === "ytcookiesremove") {b.disabled=true;try{await api('/api/youtube/access',{method:'DELETE'});if(S.view==='settings'&&S.stab==='downloads')await drawSettings();toast('Авторизация YouTube удалена для новых запросов.','ok');}catch(error){toast(error.message,'warn');}finally{if(b.isConnected)b.disabled=false;}return;}
      if (a === "feedback") return openFeedback("bug");
-@@ -6698,9 +7273,9 @@ document.addEventListener("click", async e => {
+     if (a === "report") return openFeedback("bug", d.ctx);
+     if (a === "acctmenu") return openAcct();
+@@ -6698,9 +7295,9 @@ document.addEventListener("click", async e => {
      if (a === "csave") return void await saveCreator();
      if (a === "camfind" || a === "camnone" || a === "camset") {
        const c = creator(); if (!c) return;
@@ -24215,7 +25018,7 @@ index a5ae52d..d6e0376 100644
          finally { b.disabled = false; } }
        else if (a === "camnone") Object.assign(c, await send(`/api/creators/${encodeURIComponent(c.id)}`, {cam: null, cam_auto: false, cam_none: true}, "PUT"));
        else { $("#camcard [data-k=cam]").value = JSON.stringify({x: 0, y: 0.35, w: 0.25, h: 0.25}); c.cam = {x: 0, y: 0.35, w: 0.25, h: 0.25}; c.cam_auto = false; dirty(true); }
-@@ -6711,13 +7286,13 @@ document.addEventListener("click", async e => {
+@@ -6711,13 +7308,13 @@ document.addEventListener("click", async e => {
        pick.type = "file"; pick.accept = "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/quicktime,video/webm";
        pick.onchange = async () => {
          const f = pick.files[0]; if (!f) return;
@@ -24231,7 +25034,7 @@ index a5ae52d..d6e0376 100644
          } catch (e2) { b.disabled = false; toast(e2.message, "bad"); }
        };
        return pick.click();
-@@ -6725,9 +7300,9 @@ document.addEventListener("click", async e => {
+@@ -6725,9 +7322,9 @@ document.addEventListener("click", async e => {
      if (a === "logoremove") {
        await api(`/api/my-campaigns/${d.key}/logo`, {method: "DELETE"});
        await loadMyCamps(); S.logoV = Date.now(); S.campOpen = d.key;
@@ -24243,7 +25046,7 @@ index a5ae52d..d6e0376 100644
      if (a === "schadd") return schAddOpen(d.t, d.hh);
      if (a === "schaddgo") return schAddGo();
      if (a === "schgo") { schCloseDlg(); return go("settings", "apps"); }
-@@ -6748,30 +7323,30 @@ document.addEventListener("click", async e => {
+@@ -6748,30 +7345,30 @@ document.addEventListener("click", async e => {
      if (a === "schmove") {
        const p = schFind(d.id); if (!p) return;
        schCloseDlg();
@@ -24282,7 +25085,7 @@ index a5ae52d..d6e0376 100644
        await api(`/api/accounts/${d.id}`, {method:"DELETE"}); await tick(); return drawSettings();
      }
      if (a === "cdview") return cdView(d.k);
-@@ -6781,12 +7356,12 @@ document.addEventListener("click", async e => {
+@@ -6781,12 +7378,12 @@ document.addEventListener("click", async e => {
      if (a === "cdupdate" || a === "cdcopy") {
        const j = jobOf(D.jid), c = j?.clips.find(x => x.id === D.cid), body = {};
        ["hook", "style", "layout", "start", "end"].forEach(k => body[k] = cdVal(c, k));
@@ -24299,7 +25102,7 @@ index a5ae52d..d6e0376 100644
      if (a === "cdtab") { D.tab = d.k; $$("#clipdlg [data-pane]").forEach(x => x.hidden = x.dataset.pane !== d.k); $$("#clipdlg .ce-tabs button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.k === d.k))); return; }
      if (a === "cdwhen") { D.when = d.k; $("#cdlater").hidden = d.k !== "later"; $$("#clipdlg .ce-when button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.k === d.k))); if (d.k === "later") schTp(); return cdLabel(); }
      if (a === "cdday") { S.schAdd.t = +d.t; cdCal(); return schTp(); }
-@@ -6797,24 +7372,24 @@ document.addEventListener("click", async e => {
+@@ -6797,24 +7394,24 @@ document.addEventListener("click", async e => {
      if (a === "cdcamp") { $("#clipdlg").close(); S.campOpen = d.k; return go("c:" + d.c, "campaign"); }
      if (a === "cdtext") {
        const body = {}; $$("#clipdlg [data-t]").forEach(i => body[i.dataset.f] = i.value);
@@ -24330,7 +25133,7 @@ index a5ae52d..d6e0376 100644
        }
        return tick();
      }
-@@ -6822,35 +7397,35 @@ document.addEventListener("click", async e => {
+@@ -6822,35 +7419,35 @@ document.addEventListener("click", async e => {
        const body = {}; $$("#clipdlg [data-f]").forEach(i => {
          body[i.dataset.f] = i.type === "checkbox" ? i.checked : i.type === "number" ? Number(i.value) : i.value;
        });
@@ -24376,7 +25179,7 @@ index a5ae52d..d6e0376 100644
        return tick();
      }
    } catch (err) { b.disabled = false; toast(err.message, "bad"); }
-@@ -6865,28 +7440,28 @@ $("#main").addEventListener("scroll", () => $(".topbar").classList.toggle("stuck
+@@ -6865,28 +7462,28 @@ $("#main").addEventListener("scroll", () => $(".topbar").classList.toggle("stuck
    if (q.get("connected") || q.get("connect_error")) {
      const ok = q.get("connected"), err = q.get("connect_error"), nm = q.get("name");
      history.replaceState(null, "", location.pathname);

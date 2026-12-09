@@ -22,7 +22,8 @@ try {
     $previous040=Join-Path $Root 'previous-v040-ru.patch';$delta040=Join-Path $Root 'upgrade-v040-ru.patch'
     $previous050=Join-Path $Root 'previous-v050-ru.patch';$delta050=Join-Path $Root 'upgrade-v050-ru.patch'
     $previous060=Join-Path $Root 'previous-v060-ru.patch';$delta060=Join-Path $Root 'upgrade-v060-ru.patch'
-    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030,$previous031,$previous040,$previous050,$previous060);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030,$delta031,$delta040,$delta050,$delta060)
+    $previous070=Join-Path $Root 'previous-v070-ru.patch';$delta070=Join-Path $Root 'upgrade-v070-ru.patch'
+    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030,$previous031,$previous040,$previous050,$previous060,$previous070);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030,$delta031,$delta040,$delta050,$delta060,$delta070)
     $fresh=Join-Path $testRoot 'fresh'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'applied') 'Fresh installation receives latest full patch'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated latest installation is idempotent'
@@ -297,6 +298,54 @@ try {
     foreach($file in $afterFiles060){if(-not $hashes060.ContainsKey($file.FullName) -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne $hashes060[$file.FullName]){$unchanged060=$false}}
     Check $unchanged060 'Refused clear style previews and source framing upgrade retains every checkout file byte for byte'
     Check ((Assert-PeakCutGit $git @('-C',$edited060,'ls-files','--stage')) -eq $indexEntries060) 'Refused clear style previews and source framing upgrade retains all original staged file contents'
+    $from070=Join-Path $testRoot 'from070'
+    Initialize-PeakCutCheckout $git $from070 $source $base $previous070 | Out-Null
+    foreach($folder in @('data/clips','data/sources','data/ollama','data/users/fixture/secrets')){New-Item -ItemType Directory (Join-Path $from070 $folder) -Force | Out-Null}
+    $saved070=@{
+        'data/users/fixture/secrets/youtube-cookies.txt'='# Netscape HTTP Cookie File: synthetic preservation fixture';
+        '.env'="PEAKCUT_DATA=data`nPEAKCUT_LANG=ru`nPEAKCUT_AI_MODELS=gemma3:4b`n";
+        'storage.json'='{"data":"data"}';
+        'data/ai.json'='{"models":["gemma3:4b"],"key":"private-styles-fixture"}';
+        'data/creators.json'='[{"name":"saved-streamer","lang":"ru"}]'
+    }
+    foreach($name in $saved070.Keys){[IO.File]::WriteAllText((Join-Path $from070 $name),$saved070[$name])}
+    $binary070=@{
+        'data/clips/existing.mp4'=[byte[]]@(0,255,1,128,16,32,64,0);
+        'data/sources/original.mp4'=[byte[]]@(255,0,128,127,2,3,5,8,13,21);
+        'data/app.db'=[byte[]]@(83,81,76,105,116,101,0,255,128);
+        'data/ollama/model-cache'=[byte[]]@(1,2,0,255,128,64)
+    }
+    $binaryHashes070=@{};foreach($name in $binary070.Keys){
+        [IO.File]::WriteAllBytes((Join-Path $from070 $name),$binary070[$name])
+        $binaryHashes070[$name]=(Get-FileHash (Join-Path $from070 $name)).Hash
+    }
+    $personal070=Join-Path $from070 'README.md';[IO.File]::AppendAllText($personal070,"`nMy 0.7.0 personal note`n")
+    $personalHash070=(Get-FileHash $personal070).Hash
+    Check ((Initialize-PeakCutCheckout $git $from070 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.7.0 receives YouTube access'
+    foreach($name in @('studio/youtube_access.py','studio/media.py','studio/preview.py','studio/safe.py','tests/test_youtube_access.py','studio/server.py','studio/render.py','studio/templates.py','studio/style_preview.py','tests/test_style_previews.py','web/index.html','tools/install_ru.ps1')) {
+        Check ((Get-FileHash (Join-Path $from070 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "Styles upgrade installs current $name"
+    }
+    foreach($name in $saved070.Keys){Check ([IO.File]::ReadAllText((Join-Path $from070 $name)) -eq $saved070[$name]) "Saved $name survives 0.7.0 upgrade"}
+    foreach($name in $binaryHashes070.Keys){Check ((Get-FileHash (Join-Path $from070 $name)).Hash -eq $binaryHashes070[$name]) "Existing binary $name survives 0.7.0 upgrade byte for byte"}
+    Check ((Get-FileHash $personal070).Hash -eq $personalHash070) 'Unrelated personal edit survives 0.7.0 upgrade'
+    Check ((Initialize-PeakCutCheckout $git $from070 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.7.0 upgrade is idempotent'
+    $edited070=Join-Path $testRoot 'edited070'
+    Initialize-PeakCutCheckout $git $edited070 $source $base $previous070 | Out-Null
+    foreach($folder in @('data/clips','data/sources','data/ollama','data/users/fixture/secrets')){New-Item -ItemType Directory (Join-Path $edited070 $folder) -Force | Out-Null}
+    foreach($name in $saved070.Keys){[IO.File]::WriteAllText((Join-Path $edited070 $name),$saved070[$name])}
+    foreach($name in $binary070.Keys){[IO.File]::WriteAllBytes((Join-Path $edited070 $name),$binary070[$name])}
+    [IO.File]::AppendAllText((Join-Path $edited070 'web/index.html'),"`n<!-- Personal style editor customization -->`n")
+    $hashes070=@{};foreach($file in Get-ChildItem -LiteralPath $edited070 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]'){
+        $hashes070[$file.FullName]=(Get-FileHash -LiteralPath $file.FullName).Hash
+    }
+    $indexEntries070=Assert-PeakCutGit $git @('-C',$edited070,'ls-files','--stage')
+    $refused070=$false;try{Initialize-PeakCutCheckout $git $edited070 $source $base $patch $previousPatches $deltas|Out-Null}catch{$refused070=$true}
+    Check $refused070 'Edited 0.7.0 style editor is refused without overwriting it'
+    $afterFiles070=@(Get-ChildItem -LiteralPath $edited070 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]')
+    $unchanged070=$afterFiles070.Count -eq $hashes070.Count
+    foreach($file in $afterFiles070){if(-not $hashes070.ContainsKey($file.FullName) -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne $hashes070[$file.FullName]){$unchanged070=$false}}
+    Check $unchanged070 'Refused YouTube access upgrade retains every checkout file byte for byte'
+    Check ((Assert-PeakCutGit $git @('-C',$edited070,'ls-files','--stage')) -eq $indexEntries070) 'Refused YouTube access upgrade retains all original staged file contents'
     $edited=Join-Path $testRoot 'edited';Initialize-PeakCutCheckout $git $edited $source $base $previous | Out-Null
     $target=Join-Path $edited 'tools/start_ru.ps1';[IO.File]::AppendAllText($target,"`n# Personal launcher edit`n")
     $hashes=@{};foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')){$hashes[$name]=(Get-FileHash (Join-Path $edited "tools/$name")).Hash}

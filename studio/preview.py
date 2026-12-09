@@ -14,6 +14,14 @@ def download(url, folder, start, end, timeout=30):
                                               and math.isfinite(v) for v in (start, end, timeout))
             or start < 0 or end <= start or end - start > 180 or timeout <= 0):
         raise ValueError("Недопустимый фрагмент для проверки изображения.")
+    from . import youtube_access
+    if youtube_access.needed(url):
+        with youtube_access.snapshot(url) as cookie:
+            return _download(url, folder, start, end, timeout, cookie)
+    return _download(url, folder, start, end, timeout)
+
+
+def _download(url, folder, start, end, timeout, cookie=None):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     command = [sys.executable, "-m", "yt_dlp", "--ignore-config", "--no-playlist", "--quiet", "--no-warnings",
@@ -24,6 +32,8 @@ def download(url, folder, start, end, timeout=30):
                "-o", str(folder / "preview.%(ext)s")]
     if config.env("SSL_CERT_FILE"):
         command += ["--compat-options", "no-certifi"]
+    if cookie:
+        command += ["--cookies", cookie]
     command += ["--", url]
     windows = os.name == "nt"
     process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,

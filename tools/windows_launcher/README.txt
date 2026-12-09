@@ -124,3 +124,7 @@ with distinct layout previews and usable source framing controls. Updating
 requires a closed app and preserves settings, installed models, recordings,
 clips and source videos. Conflicting personal application edits cause refusal
 before any partial change. Native Windows execution still needs a Windows check.
+
+Version 0.7.1 adds owner-scoped YouTube cookie import, keeps public downloads anonymous,
+and preserves the exact 0.7.0 snapshot. The 28-file package verifies twelve upgrade pairs.
+Native Windows execution is not verified on the Linux build machine.

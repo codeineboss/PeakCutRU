@@ -15,12 +15,12 @@ index dd5444f..15d17ab 100644
  PEAKCUT_VISION_CALL_TIMEOUT=180
  PEAKCUT_VISION_LIVE_BUDGET=120
 diff --git a/README-RU.txt b/README-RU.txt
-index 1e66dfc..65423b6 100644
+index 1e66dfc..1f5ac10 100644
 --- a/README-RU.txt
 +++ b/README-RU.txt
 @@ -1,4 +1,4 @@
 -PeakCut RU 0.3 — русские эфиры и видео, локальный ИИ
-+PeakCut RU 0.7.0 — русские эфиры и видео, локальный ИИ
++PeakCut RU 0.7.1 — русские эфиры и видео, локальный ИИ
  
  УСТАНОВКА И ОБНОВЛЕНИЕ
  Скачайте PeakCutRU-Setup.exe со страницы выпуска репозитория
@@ -36,7 +36,26 @@ index 1e66dfc..65423b6 100644
  Обновление проверяет происхождение установки и сохраняет записи, клипы,
  локальные настройки, модели и токены. Конфликтующие правки не затираются:
  установщик останавливается до частичного применения обновления.
-@@ -33,7 +38,90 @@ powershell -NoProfile -ExecutionPolicy Bypass -File D:\PeakCutRU\tools\start_ru.
+@@ -27,13 +32,109 @@ powershell -NoProfile -ExecutionPolicy Bypass -File D:\PeakCutRU\tools\start_ru.
+ Для повторной подготовки добавьте -Setup. При установке на C: замените диск.
+ Пароли и Telegram-токены не нужно помещать в команды или отправлять в чат.
+ 
++ЕСЛИ YOUTUBE ПРОСИТ ПОДТВЕРДИТЬ ВОЗРАСТ
++Это ограничение доступа YouTube, а не ошибка модели ИИ. Проверьте в браузере,
++что ролик доступен вашему аккаунту. В PeakCut откройте «Настройки → Загрузка
++видео → Подключить cookies.txt» и выберите экспорт cookies только youtube.com
++в формате Netscape. Официальная инструкция доступна прямо в настройках.
++Обычные видео остаются без авторизации. Сессия используется только после
++запроса входа для этого видео; её копия передаётся также загрузчику кадров.
++Содержимое файла не показывается в интерфейсе и не помещается в логи.
++Не отправляйте cookies в чат. Подключение не отменяет возрастные и прочие
++ограничения аккаунта. Если сессия устарела, замените файл и повторите загрузку.
++Ранее неудавшиеся задания не перезапускаются автоматически.
++Подробности: TESTING-RU-YOUTUBE.txt.
++
+ КАК ПОЛЬЗОВАТЬСЯ
+ Добавьте Twitch-стримера, выберите русский язык и начните запись.
+ После заполнения видеобуфера доступны последние 30 или 60 секунд вручную.
  Автоматический поиск идёт с интервалом из настроек; запись не ждёт ИИ.
  По ссылке или из файла сначала анализируются части всего видео, потом
  сравниваются кандидаты: ранние моменты не расходуют весь лимит заранее.
@@ -128,7 +147,7 @@ index 1e66dfc..65423b6 100644
  
  ТИП МОМЕНТОВ
  Автоматически: каждый фрагмент оценивается по подходящему направлению.
-@@ -51,12 +139,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File D:\PeakCutRU\tools\start_ru.
+@@ -51,12 +152,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File D:\PeakCutRU\tools\start_ru.
  АНАЛИЗ ИЗОБРАЖЕНИЯ
  Выключен: отбор по расшифровке и доступным сигналам.
  Автоматически: ограниченный поиск визуальных кандидатов и проверка кадров.
@@ -143,7 +162,7 @@ index 1e66dfc..65423b6 100644
  Модель изображения меняется на странице ИИ без изменения кода.
  
  Проверяются кадры до события, во время и после него. Изображение помогает
-@@ -76,8 +164,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File D:\PeakCutRU\tools\start_ru.
+@@ -76,8 +177,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File D:\PeakCutRU\tools\start_ru.
  Лимиты времени можно настроить в .env, секунды:
  PEAKCUT_VISION_VIDEO_BUDGET=240
  PEAKCUT_VISION_CALL_TIMEOUT=180
@@ -156,7 +175,7 @@ index 1e66dfc..65423b6 100644
  сначала смотрите реальный отчёт, затем повышайте время или меняйте модель.
  
  МОДЕЛИ И MP4
-@@ -85,15 +176,15 @@ PEAKCUT_VISION_LIVE_BUDGET=120
+@@ -85,15 +189,15 @@ PEAKCUT_VISION_LIVE_BUDGET=120
  ИИ: qwen3.5:4b через Ollama; запасная — gemma3:4b.
  Платный API-ключ для локальной работы не нужен.
  Модель и адрес настраиваются в интерфейсе без изменения кода.
@@ -178,7 +197,7 @@ index 1e66dfc..65423b6 100644
  
  TELEGRAM
  Введите токен бота и Chat ID локально в настройках и отправьте тест.
-@@ -105,5 +196,5 @@ TELEGRAM
+@@ -105,5 +209,5 @@ TELEGRAM
  Тесты и реальный Ollama выполняются в отдельной Linux-среде.
  Их скорость не является замером вашего Windows-ПК. Нативный EXE собирается
  и проверяется по содержимому, но без вашего ПК не подтверждены GUI Windows,
@@ -592,6 +611,88 @@ index 0000000..73d4553
 +скачивание, читаемый заголовок с кириллицей, preview Range206, ручные границы
 +0,3–5,5с и повторная сборка версии2. Исходники и настройка речи сохранены.
 +Эта проверка не выдаётся за новый положительный автоматический прогон.
+diff --git a/TESTING-RU-YOUTUBE.txt b/TESTING-RU-YOUTUBE.txt
+new file mode 100644
+index 0000000..89cbecf
+--- /dev/null
++++ b/TESTING-RU-YOUTUBE.txt
+@@ -0,0 +1,76 @@
++PeakCut RU 0.7.1 — доступ к видео YouTube
++
++ПРИЧИНА
++Сообщение «Sign in to confirm your age» означает, что YouTube требует входа
++в аккаунт с подходящим доступом. Вход в браузере не передаёт авторизацию
++загрузчику PeakCut автоматически. Это не ошибка распознавания или модели ИИ.
++Подключение сессии не снимает возрастные, региональные и другие ограничения
++аккаунта и не гарантирует доступ к каждому видео.
++
++КАК ПОДКЛЮЧИТЬ
++1. Откройте нужный ролик в своём браузере и проверьте, что ваш аккаунт
++   действительно может его смотреть. Если YouTube просит подтвердить возраст,
++   следуйте процедуре самого YouTube.
++2. Экспортируйте cookies сайта youtube.com в текстовый файл формата Netscape.
++   В настройках есть ссылка на официальную инструкцию проекта yt-dlp:
++   https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies
++   Там описаны поддерживаемые средства экспорта и особенности ротации сессии.
++3. PeakCut → Настройки → Загрузка видео → Подключить cookies.txt.
++4. Повторите загрузку неудавшегося видео. Старые задания сами не запускаются.
++   Если сессия устарела, замените файл в том же разделе.
++
++Не отправляйте cookies в чат: это данные входа. Файл до 200 КиБ, не JSON,
++не архив и не база браузера. Файл с другими сайтами фильтруется: сохраняются
++только действующие cookies домена youtube.com и его поддоменов. Повреждённый,
++посторонний или слишком большой файл не заменяет уже сохранённую сессию.
++Статус «Файл cookies подключён» означает успешное локальное сохранение,
++а не проверенный вход в YouTube. OAuth для публикаций здесь не используется.
++
++КАК ИСПОЛЬЗУЕТСЯ
++Обычные видео сначала обрабатываются без аккаунта. Если YouTube требует
++входа, выполняется одна попытка с подключённой сессией текущего владельца.
++Для этого же URL потребность в сессии запоминается на десять минут.
++В авторизованной попытке нет перебора других клиентов и настроенных прокси.
++Запросов к аккаунту меньше; не запускайте большое число скачиваний сразу:
++YouTube может ограничивать сессии и аккаунты за частые запросы.
++
++Сессия передаётся загрузке сведений, звука, исходника и фрагментов видео.
++Проверка кадров получает её для уже распознанного защищённого URL.
++Twitch и Kick её не получают. Прямая запись YouTube Live в этом обновлении
++не менялась. Отбор моментов, модели, таймлайн и стили сохранены.
++
++ХРАНЕНИЕ И УДАЛЕНИЕ
++Файл находится в secrets/youtube-cookies.txt внутри папки текущего владельца
++в выбранном хранилище PeakCut. Его содержимое не возвращается через API,
++не вставляется в страницу или сообщения ошибок и не включается в Git.
++Это локальный файл сессии: не публикуйте его и резервные копии с ним.
++
++Загрузчик получает отдельную временную копию в той же приватной папке.
++При штатном завершении она удаляется. Если Windows держит файл открытым,
++копия остаётся там; после завершения запросов её удаляет кнопка отключения.
++Обычный пользовательский cookies.txt вне папки PeakCut не изменяется.
++Обновлённые загрузчиком cookies сохраняются только если пользователь за это
++время не удалил и не заменил подключённый файл. Проверяется поколение файла
++и его хэш; старая загрузка не воссоздаёт удалённую авторизацию.
++
++«Удалить авторизацию» отключает файл для новых запросов. Уже начатый запрос
++может завершиться с временной копией. Из аккаунта в браузере эта кнопка
++не выходит. Сведения о закрытых видео кэшируются отдельно для каждого
++пользователя, чтобы название и обложка не переходили другому владельцу.
++
++ПРОВЕРКИ
++До изменений: полный tests/run.py — 94 группы, успешно.
++tests/test_youtube_access.py использует синтетические cookies и настоящий
++читатель Netscape-файлов yt-dlp без доступа к сети. Проверяются фильтрация
++доменов, лимит размера, сохранение прежнего файла при отказе, HTTP CSRF,
++другой подтверждённый пользователь, приватный кэш сведений, анонимная
++загрузка общедоступного видео, одна авторизованная попытка, отсутствие
++секретов в сообщении и traceback, передача сессии проверке кадров, ротация
++cookies, замена и удаление во время запроса, очистка временных файлов.
++
++Chromium с настоящими локальными API: старая английская ошибка превращается
++в действие настройки доступа; выбор файла, загрузка, отсутствие значений
++cookies на странице, статус после перезагрузки, удаление, экран 390 px.
++Проверки проводились в Linux. Настоящая сессия YouTube пользователя,
++скачивание конкретного ограниченного видео и нативный запуск нового EXE
++на Windows не проверены. Итоговые сведения: verification/youtube-access-v071.json.
 diff --git a/studio/ai.py b/studio/ai.py
 index 33c9e08..cd150c1 100644
 --- a/studio/ai.py
@@ -1128,7 +1229,7 @@ index 0000000..a714ed8
 +            _remove(part)
 +        _encoder.release()
 diff --git a/studio/config.py b/studio/config.py
-index 79b69b8..ccc3319 100644
+index 79b69b8..84a4dce 100644
 --- a/studio/config.py
 +++ b/studio/config.py
 @@ -156,7 +156,10 @@ STATIC_MIN_SECONDS = float(env("PEAKCUT_STATIC_MIN_SECONDS", "6"))
@@ -1148,7 +1249,7 @@ index 79b69b8..ccc3319 100644
  # The release people are told about: the What's new pop-up (web/index.html WN_VER is the same string), the bell
  # notice every account gets once, and the "new version" note an open page shows when it is older than this.
 -RELEASE = "2026-11-26"
-+RELEASE = "2026-12-08-styles"
++RELEASE = "2026-12-09-youtube-access"
  RELEASE_NOTICE = env("PEAKCUT_RELEASE_NOTICE", "1") == "1"
  
  # https served by PeakCut itself, without a web server in front: both files set, and the site answers on https.
@@ -1711,7 +1812,7 @@ index 8af7efe..d38f8bb 100644
          if not keep:
              self.skipped += len(win) < 8
 diff --git a/studio/media.py b/studio/media.py
-index c5b7672..fb4ed63 100644
+index c5b7672..32e1fd2 100644
 --- a/studio/media.py
 +++ b/studio/media.py
 @@ -12,6 +12,10 @@ from . import config
@@ -1725,7 +1826,87 @@ index c5b7672..fb4ed63 100644
  # ---------------------------------------------------------------- when YouTube refuses this server
  # YouTube sometimes refuses a server's downloads altogether ("sign in to confirm you're not a bot"). It is a
  # refusal of one way of asking from one address, not of the video. So YouTube is asked in several ways, in order:
-@@ -371,21 +375,33 @@ def find_offset(full: np.ndarray, part: np.ndarray, expected: float, search=20.0
+@@ -36,6 +40,36 @@ def _routes() -> list:
+ 
+ 
+ def _yt(url, work):
++    """Public videos stay anonymous; a requested login is used only for this owner."""
++    if not is_youtube(url):
++        return work({})
++    from . import safe, youtube_access
++
++    def signed_in(cookie):
++        try:
++            result = work({"cookiefile": cookie})
++        except Exception as error:
++            # Never put a cookie jar, headers or downloader diagnostics in a job log.
++            raise RuntimeError(safe.youtube_session_error(error)) from None
++        youtube_access.remember(url)
++        return result
++
++    if youtube_access.needed(url):
++        with youtube_access.snapshot(url) as cookie:
++            if cookie:
++                return signed_in(cookie)
++    try:
++        return _yt_public(url, work)
++    except Exception as error:
++        if not safe.youtube_needs_login(error) and not isinstance(error, YouTubeBlocked):
++            raise
++        with youtube_access.snapshot(url) as cookie:
++            if not cookie:
++                raise
++            return signed_in(cookie)
++
++
++def _yt_public(url, work):
+     """work(extra yt-dlp options) for a link. For YouTube, every route is tried in turn until one is not refused."""
+     global _yt_refused_until, _ROUTE_LAST
+     if not is_youtube(url):
+@@ -241,6 +275,11 @@ def _caption_words(data: dict) -> list:
+ _PREVIEWS: dict = {}
+ 
+ 
++def cached_preview(url):
++    from . import ctx
++    return _PREVIEWS.get((ctx.uid_or_none(), url.strip()))
++
++
+ def _oembed(url: str) -> dict:
+     """YouTube's public oEmbed answer for a video: title, channel and picture, without asking its player. Empty if
+     it has none (a channel, a private video...)."""
+@@ -263,8 +302,10 @@ def preview(url: str, deep: bool = True) -> dict:
+     (the page may only load images from this site). Cached, so retyping a link costs nothing. A YouTube link is
+     looked up through oEmbed, never YouTube's player; with deep=False nothing else is ever asked."""
+     url = url.strip()
+-    if url in _PREVIEWS:
+-        return _PREVIEWS[url]
++    from . import ctx
++    key = (ctx.uid_or_none(), url)
++    if key in _PREVIEWS:
++        return _PREVIEWS[key]
+     i = _oembed(url) if is_youtube(url) else {}
+     if not i:
+         if is_youtube(url) and not deep:
+@@ -290,7 +331,7 @@ def preview(url: str, deep: bool = True) -> dict:
+            "is_live": i["is_live"], "thumb": thumb}
+     if len(_PREVIEWS) > 300:
+         _PREVIEWS.pop(next(iter(_PREVIEWS)))
+-    _PREVIEWS[url] = out
++    _PREVIEWS[key] = out
+     return out
+ 
+ 
+@@ -301,7 +342,7 @@ def save_thumb(job_dir: Path, url: str = "", video: Path = None) -> bool:
+     out.parent.mkdir(parents=True, exist_ok=True)
+     try:
+         if url:
+-            p = _PREVIEWS.get(url.strip()) or preview(url)
++            p = cached_preview(url) or preview(url)
+             if not p.get("thumb"):
+                 return False
+             out.write_bytes(base64.b64decode(p["thumb"].split(",", 1)[1]))
+@@ -371,21 +412,33 @@ def find_offset(full: np.ndarray, part: np.ndarray, expected: float, search=20.0
      return (a0 + int(np.argmax(corr))) / 16000
  
  
@@ -2063,6 +2244,34 @@ index 0000000..d00de1a
 +        if not missing:
 +            break
 +    return pool
+diff --git a/studio/preview.py b/studio/preview.py
+index a2048e6..753e1bd 100644
+--- a/studio/preview.py
++++ b/studio/preview.py
+@@ -14,6 +14,14 @@ def download(url, folder, start, end, timeout=30):
+                                               and math.isfinite(v) for v in (start, end, timeout))
+             or start < 0 or end <= start or end - start > 180 or timeout <= 0):
+         raise ValueError("Недопустимый фрагмент для проверки изображения.")
++    from . import youtube_access
++    if youtube_access.needed(url):
++        with youtube_access.snapshot(url) as cookie:
++            return _download(url, folder, start, end, timeout, cookie)
++    return _download(url, folder, start, end, timeout)
++
++
++def _download(url, folder, start, end, timeout, cookie=None):
+     folder = Path(folder)
+     folder.mkdir(parents=True, exist_ok=True)
+     command = [sys.executable, "-m", "yt_dlp", "--ignore-config", "--no-playlist", "--quiet", "--no-warnings",
+@@ -24,6 +32,8 @@ def download(url, folder, start, end, timeout=30):
+                "-o", str(folder / "preview.%(ext)s")]
+     if config.env("SSL_CERT_FILE"):
+         command += ["--compat-options", "no-certifi"]
++    if cookie:
++        command += ["--cookies", cookie]
+     command += ["--", url]
+     windows = os.name == "nt"
+     process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
 diff --git a/studio/render.py b/studio/render.py
 index e7318cd..c15b92d 100644
 --- a/studio/render.py
@@ -2158,8 +2367,47 @@ index e7318cd..c15b92d 100644
 +    for ext in (("mp4", "jpg", "ass") if ass is not None else ("mp4", "jpg")):
          shutil.move(str(work / f"{name}.{ext}"), str(out_dir / f"{name}.{ext}"))
      return {"file": f"{name}.mp4", "cover": f"{name}.jpg"}
+diff --git a/studio/safe.py b/studio/safe.py
+index 370daea..94a4b4f 100644
+--- a/studio/safe.py
++++ b/studio/safe.py
+@@ -8,6 +8,25 @@ _REPORT = re.compile(r"[;.]?\s*please report this issue on.*", re.I | re.S)
+ _PREFIX = re.compile(r"^\s*ERROR:\s*(?:\[[^\]]*\]\s*(?:[\w-]+:\s*)?)?")
+ NO_FORMATS = ("The site didn't hand over this video's picture and sound. If it's a live stream that has only just "
+               "started or ended, try again in a few minutes.")
++_AGE = re.compile(r"confirm your age|age[ -]restricted|inappropriate for some users|requires age verification", re.I)
++_LOGIN = re.compile(r"login required|sign in to view|sign in if|log in to (?:view|watch)|only available to registered users|cookies are no longer valid", re.I)
++
++
++def youtube_needs_login(error):
++    return bool(_AGE.search(str(error)) or _LOGIN.search(str(error)))
++
++
++def youtube_session_error(error):
++    from . import config
++    if _AGE.search(str(error)):
++        return ("YouTube требует подтверждения возраста. Проверьте, что видео доступно вашему аккаунту, затем "
++                "подключите свежий cookies.txt: Настройки → Загрузка видео. Подключение cookies не отменяет ограничения аккаунта."
++                if config.RUSSIAN_PROFILE else
++                "YouTube requires an age-verified account. Make sure this account can watch the video, then import fresh cookies in Settings → Video downloads.")
++    return ("YouTube не принял сохранённую сессию или не разрешил загрузку. Проверьте доступ к видео в своём аккаунте "
++            "и обновите cookies.txt: Настройки → Загрузка видео."
++            if config.RUSSIAN_PROFILE else
++            "YouTube did not accept the saved session or allow the download. Check account access and replace the cookies in Settings → Video downloads.")
+ 
+ 
+ def friendly(e, limit=600) -> str:
+@@ -19,6 +38,8 @@ def friendly(e, limit=600) -> str:
+     if told:
+         return told
+     s = str(e)
++    if youtube_needs_login(s) and re.search(r'youtube|confirm your age|inappropriate for some users', s, re.I):
++        return youtube_session_error(s)[:limit]
+     if _NO_FORMATS.search(s):
+         return NO_FORMATS[-limit:]
+     s = _PREFIX.sub("", _REPORT.sub("", s)).strip() or s
 diff --git a/studio/server.py b/studio/server.py
-index 8b8a436..0f31b6b 100644
+index 8b8a436..8596af2 100644
 --- a/studio/server.py
 +++ b/studio/server.py
 @@ -765,7 +765,7 @@ def status(request: Request):
@@ -2171,6 +2419,15 @@ index 8b8a436..0f31b6b 100644
              "waiting_posts": posting.waiting(), "posted_posts": posting.posted(), "release": config.RELEASE}
  
  
+@@ -972,7 +972,7 @@ def create_from_link(body: dict = Body(...)):
+             job = jobs.create({"type": "url", "url": url, "name": url}, body.get("options") or {}, creator=creator)
+     except (ValueError, TypeError) as e:
+         raise HTTPException(400, str(e) if isinstance(e, ValueError) else "Those options aren't valid.")
+-    seen = media._PREVIEWS.get(url)  # already looked up while the user was typing: show it straight away
++    seen = media.cached_preview(url)  # only this owner's lookup, which may use a private session
+     if seen:
+         job.update(title=seen["title"], uploader=seen["uploader"], duration=seen["duration"])
+         jobs.save(job)
 @@ -1264,7 +1264,8 @@ def rerender(jid: str, cid: str, body: dict = Body(...)):
          raise HTTPException(404, "No such clip")
      if job["status"] in ("queued", "running") or clip.get("status") in ("queued", "rendering"):
@@ -2318,6 +2575,42 @@ index 8b8a436..0f31b6b 100644
      except (ValueError, TypeError) as e:
          raise HTTPException(400, str(e))
      usage.forget_all()
+@@ -2321,6 +2418,35 @@ def put_settings(body: dict = Body(...)):
+     return accounts.public_settings()
+ 
+ 
++def _youtube_access_result(fn, *args):
++    try:
++        return JSONResponse(fn(*args), headers={"Cache-Control": "private, no-store"})
++    except ValueError as error:
++        raise HTTPException(400, str(error)) from None
++    except OSError:
++        raise HTTPException(503, "Не удалось открыть локальный файл авторизации YouTube. Проверьте доступ к папке данных.") from None
++
++
++@app.get("/api/youtube/access")
++def youtube_access_status():
++    from . import youtube_access
++    return _youtube_access_result(youtube_access.status)
++
++
++@app.put("/api/youtube/access")
++async def youtube_access_save(request: Request):
++    from . import youtube_access
++    _throttle("ytaccess:" + ctx.uid(), 10, 60)
++    data = await request.body()
++    return await run_in_threadpool(_youtube_access_result, youtube_access.save, data)
++
++
++@app.delete("/api/youtube/access")
++def youtube_access_remove():
++    from . import youtube_access
++    return _youtube_access_result(youtube_access.remove)
++
++
+ @app.get("/api/accounts")
+ def list_accounts():
+     return accounts.list_accounts()
 diff --git a/studio/style_preview.py b/studio/style_preview.py
 new file mode 100644
 index 0000000..7499729
@@ -3574,8 +3867,199 @@ index 0000000..84451e1
 +        return finish(vision._result("timeout", "Проверка кадров превысила отведённое время.", began))
 +    except Exception:
 +        return finish(vision._result("error", "Модель не смогла проверить кадры; продолжаем по другим сигналам.", began))
+diff --git a/studio/youtube_access.py b/studio/youtube_access.py
+new file mode 100644
+index 0000000..851f0bb
+--- /dev/null
++++ b/studio/youtube_access.py
+@@ -0,0 +1,185 @@
++"""An explicitly imported YouTube session, private to one PeakCut user."""
++from contextlib import contextmanager
++import hashlib
++import os
++from pathlib import Path
++import re
++import tempfile
++import threading
++import time
++from urllib.parse import urlparse
++
++from . import config, ctx
++
++MAX_BYTES = 200 * 1024
++_lock = threading.RLock()
++_active = set()
++_required = {}
++
++
++def needed(url):
++    """Only use a login for URLs that have actually asked for one recently."""
++    with _lock:
++        return _required.get((ctx.uid_or_none(), url), 0) > time.monotonic()
++
++
++def remember(url):
++    with _lock:
++        if len(_required) >= 256:
++            _required.pop(next(iter(_required)))
++        _required[(ctx.uid(), url)] = time.monotonic() + 600
++
++
++def _path():
++    folder = config.user_dir(ctx.uid()) / 'secrets'
++    target = folder / 'youtube-cookies.txt'
++    if folder.is_symlink() or target.is_symlink():
++        raise ValueError('Папка авторизации YouTube недоступна.')
++    return target
++
++
++def _read(path):
++    with path.open('rb') as source:
++        data = source.read(MAX_BYTES + 1)
++    if len(data) > MAX_BYTES:
++        raise ValueError('Сохранённый файл cookies слишком большой. Подключите экспорт только для YouTube.')
++    return data
++
++
++def _clean(data):
++    if not data or len(data) > MAX_BYTES:
++        raise ValueError('Выберите cookies.txt размером до 200 КиБ, экспортированный только для YouTube.')
++    try:
++        text = data.decode('utf-8-sig')
++    except UnicodeError:
++        raise ValueError('Нужен текстовый cookies.txt в формате Netscape, а не JSON или архив.') from None
++    if not text.startswith(('# Netscape HTTP Cookie File', '# HTTP Cookie File')) or '\0' in text:
++        raise ValueError('Нужен cookies.txt в формате Netscape. Как получить файл: Настройки → Загрузка видео.')
++    rows, ignored, expired = [], 0, 0
++    for line in text.splitlines():
++        httponly = line.startswith('#HttpOnly_')
++        if not line.strip() or (line.startswith('#') and not httponly):
++            continue
++        parts = line.removeprefix('#HttpOnly_').split('\t')
++        if len(parts) != 7:
++            raise ValueError('Не удалось прочитать cookies.txt. Экспортируйте файл в формате Netscape заново.')
++        domain, subdomains, path, secure, expires, name, value = parts
++        host = domain.lstrip('.').lower()
++        if host != 'youtube.com' and not host.endswith('.youtube.com'):
++            ignored += 1
++            continue
++        if (not re.fullmatch(r'(?:[a-z0-9-]+\.)*youtube\.com', host) or
++                subdomains not in ('TRUE', 'FALSE') or secure not in ('TRUE', 'FALSE') or
++                not path.startswith('/') or not name or len(name) > 256 or len(value) > 16384 or
++                len(expires) > 19 or not expires.isascii() or not expires.isdigit() or
++                any(ord(c) < 32 or ord(c) == 127 for c in ''.join(parts))):
++            raise ValueError('Файл cookies повреждён. Экспортируйте cookies YouTube заново.')
++        if int(expires) and int(expires) < time.time():
++            expired += 1
++            continue
++        domain = ('.' if subdomains == 'TRUE' else '') + host
++        rows.append('\t'.join([('#HttpOnly_' if httponly else '') + domain, subdomains, path,
++                               secure, expires, name, value]))
++        if len(rows) > 500:
++            raise ValueError('Слишком много cookies. Экспортируйте файл только для YouTube.')
++    if not rows:
++        raise ValueError('В файле нет действующих cookies YouTube. Войдите в свой аккаунт и экспортируйте файл заново.')
++    clean = ('# Netscape HTTP Cookie File\n# Private YouTube session; do not share.\n' + '\n'.join(rows) + '\n').encode('utf-8')
++    return clean, len(rows), ignored + expired
++
++
++def status():
++    with _lock:
++        path = _path()
++        if not path.is_file():
++            return {'configured': False, 'cookies': 0}
++        data = _read(path)
++        return {'configured': True, 'cookies': sum(bool(x) and not x.startswith(b'#') or x.startswith(b'#HttpOnly_')
++                                                  for x in data.splitlines()), 'saved_at': path.stat().st_mtime}
++
++
++def save(data):
++    clean, count, ignored = _clean(data)
++    with _lock:
++        path = _path()
++        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
++        if os.name != 'nt':
++            path.parent.chmod(0o700)
++        fd, name = tempfile.mkstemp(prefix='yt-import-', suffix='.tmp', dir=path.parent)
++        temp = Path(name)
++        try:
++            with os.fdopen(fd, 'wb') as out:
++                out.write(clean)
++            temp.replace(path)
++        finally:
++            temp.unlink(missing_ok=True)
++    ctx.bump()
++    return {**status(), 'ignored': ignored}
++
++
++def remove():
++    with _lock:
++        path = _path()
++        path.unlink(missing_ok=True)
++        for key in list(_required):
++            if key[0] == ctx.uid():
++                _required.pop(key, None)
++        # Only inactive copies made by this module, never arbitrary user files.
++        for item in path.parent.glob('yt-session-*.txt'):
++            if (re.fullmatch(r'yt-session-[a-z0-9_]{8}\.txt', item.name) and
++                    item not in _active and not item.is_symlink() and item.is_file()):
++                try:
++                    item.unlink()
++                except OSError:
++                    pass
++    ctx.bump()
++    return {'configured': False, 'cookies': 0}
++
++
++@contextmanager
++def snapshot(url):
++    host = (urlparse(url).hostname or '').lower()
++    if ctx.uid_or_none() is None or not (host == 'youtu.be' or host == 'youtube.com' or host.endswith('.youtube.com')):
++        yield None
++        return
++    temp = None
++    completed = False
++    try:
++        with _lock:
++            path = _path()
++            if path.is_file():
++                # yt-dlp can rewrite its cookie jar when closing it. Give it a
++                # disposable copy, so it cannot recreate a removed login file.
++                original = _read(path)
++                revision = hashlib.sha256(original).digest()
++                generation = (path.stat().st_mtime_ns, path.stat().st_ino)
++                clean, _, _ = _clean(original)
++                fd, name = tempfile.mkstemp(prefix='yt-session-', suffix='.txt', dir=path.parent)
++                temp = Path(name)
++                with os.fdopen(fd, 'wb') as out:
++                    out.write(clean)
++                _active.add(temp)
++        yield str(temp) if temp else None
++        completed = True
++    finally:
++        if temp:
++            with _lock:
++                if completed:
++                    try:
++                        # Keep legitimate session refreshes, but never recreate a
++                        # removed login or overwrite a file the user has replaced.
++                        current = _read(_path())
++                        updated, _, _ = _clean(_read(temp))
++                        stat = _path().stat()
++                        if ((stat.st_mtime_ns, stat.st_ino) == generation and
++                                hashlib.sha256(current).digest() == revision and updated != current):
++                            save(updated)
++                    except (OSError, ValueError):
++                        pass
++                _active.discard(temp)
++                try:
++                    temp.unlink(missing_ok=True)
++                except OSError:
++                    # Kept in the same private folder, never in a public cache.
++                    # The Remove button can clean it once its reader releases it.
++                    pass
 diff --git a/tests/run.py b/tests/run.py
-index 0d4ca30..f7e0d22 100644
+index 0d4ca30..2430aa6 100644
 --- a/tests/run.py
 +++ b/tests/run.py
 @@ -66,6 +66,9 @@ def main() -> int:
@@ -3596,7 +4080,15 @@ index 0d4ca30..f7e0d22 100644
                  ("podcast split screen: two people stacked, one full, switching with the camera", ["tests/test_split.py"]),
                  ("Twitch ads are left out of recordings", ["tests/test_adskip.py"]),
                  ("a YouTube post is posted once YouTube has processed it", ["tests/test_youtube_processing.py"]),
-@@ -127,6 +131,12 @@ def main() -> int:
+@@ -116,6 +120,7 @@ def main() -> int:
+                 ("live now: find a streamer, clip 24/7", ["tests/test_discover.py"]),
+                 ("clip anyway when nothing was found", ["tests/test_clip_anyway.py"]),
+                 ("yt-dlp errors in plain words", ["tests/test_friendly_errors.py"]),
++                ("private YouTube sessions and age-restriction guidance", ["tests/test_youtube_access.py"]),
+                 ("live clips keep their footage while waiting", ["tests/test_live_buffer.py"]),
+                 ("the recorder service runs ffmpeg apart from the app", ["tests/test_recorder.py"]),
+                 ("a live recording carries on through an app restart", ["tests/test_recorder_restart.py"]),
+@@ -127,6 +132,12 @@ def main() -> int:
                  ("YouTube keeps working when it refuses this server", ["tests/test_youtube_routes.py"]),
                  ("cancelling a video while it is being made", ["tests/test_cancel.py"]),
                  ("the speech machine starts fresh when its memory fills", ["tests/test_asr_worker.py"]),
@@ -5394,10 +5886,10 @@ index 0000000..21ca5fd
 +if __name__=='__main__':
 +    with tempfile.TemporaryDirectory(prefix='pc-visual-settings-') as folder: main(folder)
 diff --git a/tests/test_windows_upgrade.ps1 b/tests/test_windows_upgrade.ps1
-index 273dbae..0827769 100644
+index 273dbae..0d76aca 100644
 --- a/tests/test_windows_upgrade.ps1
 +++ b/tests/test_windows_upgrade.ps1
-@@ -17,7 +17,12 @@ try {
+@@ -17,7 +17,13 @@ try {
      $previous020=Join-Path $Root 'previous-v020-ru.patch';$delta020=Join-Path $Root 'upgrade-v020-ru.patch'
      $previous021=Join-Path $Root 'previous-v021-ru.patch';$delta021=Join-Path $Root 'upgrade-v021-ru.patch'
      $previous022=Join-Path $Root 'previous-v022-ru.patch';$delta022=Join-Path $Root 'upgrade-v022-ru.patch'
@@ -5407,11 +5899,12 @@ index 273dbae..0827769 100644
 +    $previous040=Join-Path $Root 'previous-v040-ru.patch';$delta040=Join-Path $Root 'upgrade-v040-ru.patch'
 +    $previous050=Join-Path $Root 'previous-v050-ru.patch';$delta050=Join-Path $Root 'upgrade-v050-ru.patch'
 +    $previous060=Join-Path $Root 'previous-v060-ru.patch';$delta060=Join-Path $Root 'upgrade-v060-ru.patch'
-+    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030,$previous031,$previous040,$previous050,$previous060);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030,$delta031,$delta040,$delta050,$delta060)
++    $previous070=Join-Path $Root 'previous-v070-ru.patch';$delta070=Join-Path $Root 'upgrade-v070-ru.patch'
++    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030,$previous031,$previous040,$previous050,$previous060,$previous070);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030,$delta031,$delta040,$delta050,$delta060,$delta070)
      $fresh=Join-Path $testRoot 'fresh'
      Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'applied') 'Fresh installation receives latest full patch'
      Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated latest installation is idempotent'
-@@ -73,6 +78,225 @@ try {
+@@ -73,6 +79,273 @@ try {
      foreach($name in $privateFiles.Keys){Check ([IO.File]::ReadAllText((Join-Path $savedData $name)) -eq $privateFiles[$name]) "Saved data $name survives 0.2.2 upgrade"}
      Check ((Get-FileHash (Join-Path $from022 '.env')).Hash -eq $envHash) 'Existing environment and model settings survive 0.2.2 upgrade'
      Check ((Initialize-PeakCutCheckout $git $from022 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.2.2 upgrade is idempotent'
@@ -5634,9 +6127,228 @@ index 273dbae..0827769 100644
 +    foreach($file in $afterFiles060){if(-not $hashes060.ContainsKey($file.FullName) -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne $hashes060[$file.FullName]){$unchanged060=$false}}
 +    Check $unchanged060 'Refused clear style previews and source framing upgrade retains every checkout file byte for byte'
 +    Check ((Assert-PeakCutGit $git @('-C',$edited060,'ls-files','--stage')) -eq $indexEntries060) 'Refused clear style previews and source framing upgrade retains all original staged file contents'
++    $from070=Join-Path $testRoot 'from070'
++    Initialize-PeakCutCheckout $git $from070 $source $base $previous070 | Out-Null
++    foreach($folder in @('data/clips','data/sources','data/ollama','data/users/fixture/secrets')){New-Item -ItemType Directory (Join-Path $from070 $folder) -Force | Out-Null}
++    $saved070=@{
++        'data/users/fixture/secrets/youtube-cookies.txt'='# Netscape HTTP Cookie File: synthetic preservation fixture';
++        '.env'="PEAKCUT_DATA=data`nPEAKCUT_LANG=ru`nPEAKCUT_AI_MODELS=gemma3:4b`n";
++        'storage.json'='{"data":"data"}';
++        'data/ai.json'='{"models":["gemma3:4b"],"key":"private-styles-fixture"}';
++        'data/creators.json'='[{"name":"saved-streamer","lang":"ru"}]'
++    }
++    foreach($name in $saved070.Keys){[IO.File]::WriteAllText((Join-Path $from070 $name),$saved070[$name])}
++    $binary070=@{
++        'data/clips/existing.mp4'=[byte[]]@(0,255,1,128,16,32,64,0);
++        'data/sources/original.mp4'=[byte[]]@(255,0,128,127,2,3,5,8,13,21);
++        'data/app.db'=[byte[]]@(83,81,76,105,116,101,0,255,128);
++        'data/ollama/model-cache'=[byte[]]@(1,2,0,255,128,64)
++    }
++    $binaryHashes070=@{};foreach($name in $binary070.Keys){
++        [IO.File]::WriteAllBytes((Join-Path $from070 $name),$binary070[$name])
++        $binaryHashes070[$name]=(Get-FileHash (Join-Path $from070 $name)).Hash
++    }
++    $personal070=Join-Path $from070 'README.md';[IO.File]::AppendAllText($personal070,"`nMy 0.7.0 personal note`n")
++    $personalHash070=(Get-FileHash $personal070).Hash
++    Check ((Initialize-PeakCutCheckout $git $from070 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.7.0 receives YouTube access'
++    foreach($name in @('studio/youtube_access.py','studio/media.py','studio/preview.py','studio/safe.py','tests/test_youtube_access.py','studio/server.py','studio/render.py','studio/templates.py','studio/style_preview.py','tests/test_style_previews.py','web/index.html','tools/install_ru.ps1')) {
++        Check ((Get-FileHash (Join-Path $from070 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "Styles upgrade installs current $name"
++    }
++    foreach($name in $saved070.Keys){Check ([IO.File]::ReadAllText((Join-Path $from070 $name)) -eq $saved070[$name]) "Saved $name survives 0.7.0 upgrade"}
++    foreach($name in $binaryHashes070.Keys){Check ((Get-FileHash (Join-Path $from070 $name)).Hash -eq $binaryHashes070[$name]) "Existing binary $name survives 0.7.0 upgrade byte for byte"}
++    Check ((Get-FileHash $personal070).Hash -eq $personalHash070) 'Unrelated personal edit survives 0.7.0 upgrade'
++    Check ((Initialize-PeakCutCheckout $git $from070 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.7.0 upgrade is idempotent'
++    $edited070=Join-Path $testRoot 'edited070'
++    Initialize-PeakCutCheckout $git $edited070 $source $base $previous070 | Out-Null
++    foreach($folder in @('data/clips','data/sources','data/ollama','data/users/fixture/secrets')){New-Item -ItemType Directory (Join-Path $edited070 $folder) -Force | Out-Null}
++    foreach($name in $saved070.Keys){[IO.File]::WriteAllText((Join-Path $edited070 $name),$saved070[$name])}
++    foreach($name in $binary070.Keys){[IO.File]::WriteAllBytes((Join-Path $edited070 $name),$binary070[$name])}
++    [IO.File]::AppendAllText((Join-Path $edited070 'web/index.html'),"`n<!-- Personal style editor customization -->`n")
++    $hashes070=@{};foreach($file in Get-ChildItem -LiteralPath $edited070 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]'){
++        $hashes070[$file.FullName]=(Get-FileHash -LiteralPath $file.FullName).Hash
++    }
++    $indexEntries070=Assert-PeakCutGit $git @('-C',$edited070,'ls-files','--stage')
++    $refused070=$false;try{Initialize-PeakCutCheckout $git $edited070 $source $base $patch $previousPatches $deltas|Out-Null}catch{$refused070=$true}
++    Check $refused070 'Edited 0.7.0 style editor is refused without overwriting it'
++    $afterFiles070=@(Get-ChildItem -LiteralPath $edited070 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]')
++    $unchanged070=$afterFiles070.Count -eq $hashes070.Count
++    foreach($file in $afterFiles070){if(-not $hashes070.ContainsKey($file.FullName) -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne $hashes070[$file.FullName]){$unchanged070=$false}}
++    Check $unchanged070 'Refused YouTube access upgrade retains every checkout file byte for byte'
++    Check ((Assert-PeakCutGit $git @('-C',$edited070,'ls-files','--stage')) -eq $indexEntries070) 'Refused YouTube access upgrade retains all original staged file contents'
      $edited=Join-Path $testRoot 'edited';Initialize-PeakCutCheckout $git $edited $source $base $previous | Out-Null
      $target=Join-Path $edited 'tools/start_ru.ps1';[IO.File]::AppendAllText($target,"`n# Personal launcher edit`n")
      $hashes=@{};foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')){$hashes[$name]=(Get-FileHash (Join-Path $edited "tools/$name")).Hash}
+diff --git a/tests/test_youtube_access.py b/tests/test_youtube_access.py
+new file mode 100644
+index 0000000..ff2fc16
+--- /dev/null
++++ b/tests/test_youtube_access.py
+@@ -0,0 +1,165 @@
++"""Explicit YouTube login files remain private, scoped and disposable. No real account or network."""
++import hashlib
++import io
++import json
++import os
++from pathlib import Path
++import sys
++import tempfile
++import traceback
++from types import SimpleNamespace
++from unittest.mock import patch
++
++sys.path.insert(0, '.')
++COUNT = 0
++
++
++def check(name, condition):
++    global COUNT
++    assert condition, name
++    COUNT += 1
++    print('PASS ' + name)
++
++
++def main(folder):
++    os.environ.update(PEAKCUT_DATA=str(folder / 'data'), DATABASE_URL='', PEAKCUT_PROFILE='ru',
++                      PEAKCUT_ACCOUNTS='0', PEAKCUT_FETCH_MODEL='0', PEAKCUT_UPDATE_CHECK='0')
++    from fastapi.testclient import TestClient
++    from studio import auth, config, ctx, db, media, preview, safe, server, youtube_access as access
++    db.init()
++    owner = auth.local_user()
++    client = TestClient(server.app, base_url=config.PUBLIC_URL, headers={'Origin': config.PUBLIC_URL})
++    url = 'https://www.youtube.com/watch?v=testfixture'
++    token = 'synthetic-session-value'
++    raw = ('# Netscape HTTP Cookie File\n'
++           '#HttpOnly_.youtube.com\tTRUE\t/\tTRUE\t9999999999\tSID\t' + token + '\n'
++           '.unrelated.example\tTRUE\t/\tTRUE\t9999999999\tOTHER\tunrelated-private-marker\n').encode()
++    try:
++        initial = client.get('/api/youtube/access')
++        check('status starts disconnected and never returns a cookie value', initial.status_code == 200 and initial.json()['configured'] is False and token not in initial.text)
++        saved = client.put('/api/youtube/access', content=raw, headers={'Content-Type': 'application/octet-stream'})
++        check('explicit upload stores a YouTube cookie file', saved.status_code == 200 and saved.json()['configured'] and saved.json()['cookies'] == 1)
++        check('unrelated browser sites are removed', saved.json()['ignored'] == 1)
++        check('status is private no-store and has no values or filesystem paths', token not in saved.text and str(folder) not in saved.text and 'no-store' in saved.headers['cache-control'])
++        with ctx.as_user(owner.id):
++            source = access._path()
++            stored = source.read_bytes()
++            digest = hashlib.sha256(stored).hexdigest()
++            check('only YouTube session data is persisted', token.encode() in stored and b'unrelated-private-marker' not in stored)
++            if os.name != 'nt':
++                check('private files have owner-only permissions on POSIX', source.stat().st_mode & 0o777 == 0o600)
++            with access.snapshot(url) as cookie:
++                copy = Path(cookie)
++                check('downloader receives a separate private snapshot', copy != source and copy.read_bytes() == stored)
++                # Exercise the real yt-dlp Netscape reader without contacting YouTube.
++                with media._ydl({'cookiefile': cookie}) as downloader:
++                    loaded = list(downloader.cookiejar)
++                    check('real yt-dlp cookie parser accepts the imported HttpOnly session', any(c.name == 'SID' and c.value == token for c in loaded))
++            check('snapshot is removed and the session remains usable after yt-dlp normalizes it', not copy.exists() and token.encode() in source.read_bytes() and b'unrelated-private-marker' not in source.read_bytes())
++            stored = source.read_bytes()
++            with access.snapshot(url) as cookie:
++                Path(cookie).write_bytes(stored.replace(token.encode(), b'rotated-synthetic-session'))
++            check('legitimate downloader cookie refreshes are retained', b'rotated-synthetic-session' in source.read_bytes())
++            access.save(raw)
++            with access.snapshot(url) as cookie:
++                access.save(raw.replace(token.encode(), b'new-upload-session'))
++                Path(cookie).write_bytes(stored.replace(token.encode(), b'old-download-session'))
++            check('an older download cannot overwrite newly uploaded credentials', b'new-upload-session' in source.read_bytes())
++            access.save(raw)
++            stored = source.read_bytes()
++            digest = hashlib.sha256(stored).hexdigest()
++        for value in (b'not cookies', b'\0', b'x' * (access.MAX_BYTES + 1), raw.replace(b'.youtube.com', b'.youtube.com.evil.invalid')):
++            result = client.put('/api/youtube/access', content=value)
++            check('malformed, oversized or unrelated files cannot replace a login', result.status_code == 400)
++        blocked = client.put('/api/youtube/access', content=raw, headers={'Origin': 'https://untrusted.example'})
++        check('cross-site uploads are denied', blocked.status_code == 403)
++        with ctx.as_user(owner.id):
++            check('rejected uploads preserve the original file byte for byte', hashlib.sha256(source.read_bytes()).hexdigest() == digest)
++        other, _ = auth._create('youtube-other@example.com', 'Other owner', password_hash='x')
++        auth.mark_verified(other.id)
++        with patch.object(auth, '_local', other):
++            check('another owner cannot see or remove the session', client.get('/api/youtube/access').json()['configured'] is False and client.delete('/api/youtube/access').status_code == 200)
++        with ctx.as_user(owner.id):
++            check('another owner deletion leaves this owner unchanged', source.read_bytes() == stored)
++            def details(link):
++                return {'title': ctx.uid(), 'uploader': 'fixture', 'duration': 10, 'kind': 'video', 'is_live': False}
++            with patch.object(media, '_oembed', return_value={}), patch.object(media, 'info', side_effect=details):
++                own_preview = media.preview(url)
++                with ctx.as_user(other.id):
++                    other_preview = media.preview(url)
++                check('private video titles cannot leak through the shared preview cache', own_preview['title'] == owner.id and other_preview['title'] == other.id)
++            seen = []
++            check('ordinary public videos remain anonymous', media._yt(url, lambda options: seen.append(options) or 'public') == 'public' and seen == [{}])
++            attempts = []
++
++            def work(options):
++                attempts.append(dict(options))
++                if not options.get('cookiefile'):
++                    raise RuntimeError('ERROR: [youtube] fixture: Sign in to confirm your age. This video may be inappropriate for some users.')
++                path = Path(options['cookiefile'])
++                check('authenticated download gets only a local cookie file, no proxy or alternate client', set(options) == {'cookiefile'} and token in path.read_text())
++                return 'authenticated'
++
++            media._yt_refused_until = 0
++            check('a real login requirement triggers one owner-scoped retry', media._yt(url, work) == 'authenticated' and len(attempts) == 2)
++            check('completed auth attempt leaves no cookie snapshot', not Path(attempts[-1]['cookiefile']).exists())
++            attempts.clear()
++            media._yt_refused_until = 10**12
++            check('known protected video uses its session without anonymous route cooldown', media._yt(url, work) == 'authenticated' and len(attempts) == 1)
++            check('cookies never go to other platforms', media._yt('https://kick.com/example', lambda options: options) == {})
++
++            def failed(options):
++                raise RuntimeError('Cookie: ' + token + ' Sign in to confirm your age. D:\\private\\cookies.txt')
++
++            try:
++                media._yt(url, failed)
++            except RuntimeError as error:
++                text = str(error)
++                trace = traceback.format_exc()
++            check('authenticated downloader failures never expose cookie contents or original diagnostics', token not in text and token not in trace and 'D:\\private' not in text and 'Загрузка видео' in text)
++            directory = folder / 'preview'
++            directory.mkdir()
++            (directory / 'preview.mp4').write_bytes(b'test-video')
++            proc = SimpleNamespace(returncode=0, stderr=io.BytesIO())
++
++            def communicate(timeout):
++                cookie_path = Path(command[command.index('--cookies') + 1])
++                check('visual preview receives the same owner-scoped session', cookie_path.exists() and token in cookie_path.read_text())
++                return None, b''
++
++            proc.communicate = communicate
++            command = []
++
++            def launch(args, **kwargs):
++                command.extend(args)
++                return proc
++
++            with patch.object(preview.subprocess, 'Popen', side_effect=launch):
++                result = preview.download(url, directory, 0, 10)
++            check('visual preview cleans its private cookie copy', result.name == 'preview.mp4' and not Path(command[command.index('--cookies') + 1]).exists())
++
++            def finish_after_remove(options):
++                path = Path(options['cookiefile'])
++                access.remove()
++                path.write_bytes(stored)  # yt-dlp may save its own jar at the end
++                return 'done'
++
++            check('an in-flight request cannot resurrect a removed login', media._yt(url, finish_after_remove) == 'done' and not source.exists())
++            check('all disposable copies are gone after removal', not list(source.parent.glob('yt-session-*.txt')))
++            media._yt_refused_until = 0
++            calls = []
++            check('after removal ordinary downloads remain anonymous', media._yt(url, lambda options: calls.append(options) or True) and calls == [{}])
++        plain = safe.friendly('ERROR: [youtube] fixture: Sign in to confirm your age. Use --cookies-from-browser or --cookies. See https://example.com/export')
++        check('age restriction becomes Russian instructions, not masked developer links', 'подтверждения возраста' in plain and 'Загрузка видео' in plain and '[file]' not in plain and '--cookies' not in plain)
++        check('age requirement does not count as a bot refusal', not media.note_refusal(url, 'Sign in to confirm your age'))
++        check('other platforms are not mislabelled as a YouTube age error', 'YouTube' not in safe.friendly('ERROR: [twitch] fixture: This video is age-restricted'))
++        check('removing an already absent session is idempotent', client.delete('/api/youtube/access').json()['configured'] is False)
++        print(f'{COUNT} checks passed')
++    finally:
++        client.close()
++        db.engine.dispose()
++
++
++if __name__ == '__main__':
++    with tempfile.TemporaryDirectory(prefix='pc-youtube-access-') as folder:
++        main(Path(folder))
 diff --git a/tools/evaluate_visual.py b/tools/evaluate_visual.py
 new file mode 100644
 index 0000000..c8f4e46
@@ -5717,10 +6429,10 @@ index 0000000..c8f4e46
 +if __name__ == '__main__':
 +    raise SystemExit(main())
 diff --git a/tools/install_ru.ps1 b/tools/install_ru.ps1
-index 21a81be..e02c9d2 100644
+index 21a81be..fc92915 100644
 --- a/tools/install_ru.ps1
 +++ b/tools/install_ru.ps1
-@@ -23,14 +23,29 @@ $previousV021 = Join-Path $PackagePath 'previous-v021-ru.patch'
+@@ -23,14 +23,32 @@ $previousV021 = Join-Path $PackagePath 'previous-v021-ru.patch'
  $upgradeV021 = Join-Path $PackagePath 'upgrade-v021-ru.patch'
  $previousV022 = Join-Path $PackagePath 'previous-v022-ru.patch'
  $upgradeV022 = Join-Path $PackagePath 'upgrade-v022-ru.patch'
@@ -5736,8 +6448,10 @@ index 21a81be..e02c9d2 100644
 +$upgradeV050 = Join-Path $PackagePath 'upgrade-v050-ru.patch'
 +$previousV060 = Join-Path $PackagePath 'previous-v060-ru.patch'
 +$upgradeV060 = Join-Path $PackagePath 'upgrade-v060-ru.patch'
-+$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021,$previousV022,$previousV030,$previousV031,$previousV040,$previousV050,$previousV060)
-+$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021,$upgradeV022,$upgradeV030,$upgradeV031,$upgradeV040,$upgradeV050,$upgradeV060)
++$previousV070 = Join-Path $PackagePath 'previous-v070-ru.patch'
++$upgradeV070 = Join-Path $PackagePath 'upgrade-v070-ru.patch'
++$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021,$previousV022,$previousV030,$previousV031,$previousV040,$previousV050,$previousV060,$previousV070)
++$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021,$upgradeV022,$upgradeV030,$upgradeV031,$upgradeV040,$upgradeV050,$upgradeV060,$upgradeV070)
  foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256),
      @($previousV012,$manifest.previous_v012_sha256),@($upgradeV012,$manifest.upgrade_v012_sha256),
      @($previousV013,$manifest.previous_v013_sha256),@($upgradeV013,$manifest.upgrade_v013_sha256),
@@ -5749,11 +6463,12 @@ index 21a81be..e02c9d2 100644
 +    @($previousV031,$manifest.previous_v031_sha256),@($upgradeV031,$manifest.upgrade_v031_sha256),
 +    @($previousV040,$manifest.previous_v040_sha256),@($upgradeV040,$manifest.upgrade_v040_sha256),
 +    @($previousV050,$manifest.previous_v050_sha256),@($upgradeV050,$manifest.upgrade_v050_sha256),
-+    @($previousV060,$manifest.previous_v060_sha256),@($upgradeV060,$manifest.upgrade_v060_sha256))) {
++    @($previousV060,$manifest.previous_v060_sha256),@($upgradeV060,$manifest.upgrade_v060_sha256),
++    @($previousV070,$manifest.previous_v070_sha256),@($upgradeV070,$manifest.upgrade_v070_sha256))) {
      if (-not (Test-Path -LiteralPath $entry[0] -PathType Leaf) -or
          (Get-FileHash -Algorithm SHA256 -LiteralPath $entry[0]).Hash.ToLowerInvariant() -ne $entry[1]) {
          throw 'Upgrade package checksum mismatch. Existing projects were retained.'
-@@ -130,7 +145,8 @@ try {
+@@ -130,7 +148,8 @@ try {
      $dotenv = Join-Path $InstallPath '.env'
      if (-not (Test-Path -LiteralPath $dotenv)) {
          $lines = @('PEAKCUT_PROFILE=ru','PEAKCUT_HOST=127.0.0.1','PEAKCUT_UPDATE_CHECK=0',
@@ -8112,8 +8827,86 @@ index 0000000..c00e151
 +    "No user settings, source videos, existing models or recordings were deleted. Only isolated model caches created for these probes were cleaned."
 +  ]
 +}
+diff --git a/verification/youtube-access-v071.json b/verification/youtube-access-v071.json
+new file mode 100644
+index 0000000..54ee3e6
+--- /dev/null
++++ b/verification/youtube-access-v071.json
+@@ -0,0 +1,72 @@
++{
++  "version": "0.7.1-ru",
++  "checked_on": "2026-12-09",
++  "status": "passed",
++  "environment": "Linux cloud, isolated fixture accounts and synthetic cookies only",
++  "baseline": {
++    "groups": 94,
++    "status": "passed",
++    "log_sha256": "d21e3b0ea424e19ed4a519fbf96417340d66aeab73f11ed03dc85d7cc77a3cb1"
++  },
++  "final_suite": {
++    "groups": 95,
++    "status": "passed",
++    "log_sha256": "95c7848fb89d0869e4e46b984897abc4527a53048b4376e6ff294a0c51733ad6"
++  },
++  "targeted": {
++    "checks": 37,
++    "real_ytdlp_cookie_parser": true,
++    "real_network": false,
++    "log_sha256": "850a7f4dc7f92b797bdd2aeb378f58cab0ac66616da2b0b0dc49421dceb3456b"
++  },
++  "browser": {
++    "checks": [
++      "old English age errors show an actionable local-login card",
++      "expected age restriction is not offered as an application bug report",
++      "error action opens the new download settings",
++      "official export instructions are linked",
++      "real API upload updates status without claiming account validation",
++      "session values never appear in the page",
++      "status returns only scoped metadata",
++      "login-file status survives reload",
++      "mobile settings do not overflow",
++      "remove button disconnects the session",
++      "no uncaught browser errors"
++    ],
++    "errors": [],
++    "realYouTubeAccountUsed": false,
++    "status": "passed"
++  },
++  "unchanged_from_v070": {
++    "studio/brain.py": "a5ae4cc9c50c5f654b7ef26c9006e961b67b54e533d58090543abc4595b8bbc3",
++    "studio/ai.py": "d9b759585cffbc7ecf2f9f393f95bb82c6a27aa5e799d5e044ffe21e936171f1",
++    "studio/jobs.py": "ba992ddb2037ca16c16a9711e89a0a82b98e638fcd00be1ab8d5f115b5e8218e",
++    "studio/live.py": "fe3ebf6cd8cbdaaf39fe8986bf3a6e6f8b4cfbe0bbb959e71939e0a510f1fdc6",
++    "studio/vision.py": "0af115a3993273872c0ea51f501cff488a9938da0be0dd0777ce58257ae07317",
++    "studio/transcribe.py": "4779945283c0af845f43b60b46d5e1c7eeff0255a7a1939a3981549a81966328",
++    "studio/asr_worker.py": "60d2ff9d798c8f309ba06cafc55fa0c6647ec26d4bb10cb47b86532f7f1797e2",
++    "studio/render.py": "b5410f0255ab3cfb7c34bd2abe93e6eefe13f3a296ab253fd488756b167fca38",
++    "studio/templates.py": "cb6ee7b796aa29d8f4375dbacfefa9bed82c379dd0724180e160c0e4121a2863"
++  },
++  "source_sha256": {
++    "studio/youtube_access.py": "c1f972dbd345b300e13174c81c7f3e4a68582a4b42a3269828f03a2b8cadcb59",
++    "studio/media.py": "087a4e915ebc38b108fedb86e13a7c18024d7fdc1b93f2e7e48972e5d6a5dd87",
++    "studio/preview.py": "ac2c8cf543f5e930f22dab90def5c132c98611dfa6f7ce107dd5892fdf3f0f13",
++    "studio/safe.py": "c6b4b20de0fce8d8c714c1dc69e8427d15fb0f9ac2ac71d8615955968795ed63",
++    "studio/server.py": "3db4420725f252d27b7edc2ac999ac9b26a1bb83322d1453749146afadd041f5",
++    "studio/config.py": "5fa6a1fa9328165e8c3ba0fe5e300f54473e538199a74bf4006c0a6cfca68b8a",
++    "web/index.html": "c9581de5b4e783f479d405bb99367e2dce7ecfb1b745149344395b42b34538bc",
++    "tests/test_youtube_access.py": "49ea7d1c63f1bb2bab610f13c754984625fe8f8c6e383b7d8113b6f10ca085ba",
++    "tests/run.py": "210ef9e276d7d11355f4c361b73a37a35b5048af42134beb53d86d38cdf913e5"
++  },
++  "native_windows_execution": false,
++  "real_authenticated_youtube_download_tested": false,
++  "real_user_credentials_used": false,
++  "official_export_instructions": "https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies",
++  "limits": [
++    "A saved file is not proof that YouTube accepts the account or grants access.",
++    "Account, age, region, membership, rate and platform restrictions still apply.",
++    "Direct YouTube Live recording is unchanged; Twitch and Kick never receive these cookies.",
++    "An active request can finish with its snapshot after removal; it cannot recreate the saved login."
++  ]
++}
 diff --git a/web/index.html b/web/index.html
-index e77b413..d6e0376 100644
+index e77b413..f3e5478 100644
 --- a/web/index.html
 +++ b/web/index.html
 @@ -2092,6 +2092,19 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
@@ -8207,7 +9000,16 @@ index e77b413..d6e0376 100644
   ${autos.length?`<div class="card"><h3>Автозапись включена</h3><p>Пока приложение работает, оно проверяет начало эфиров этих стримеров:</p><div class="row">${autos.map(c=>`<button class="btn" data-act="go" data-v="c:${esc(c.id)}" data-t="setup">${esc(c.name)}</button>`).join("")}</div></div>`:""}
   <div class="card"><h2>Ваши каналы</h2>${S.creators.length?`<div class="row">${S.creators.map(c=>`<button class="btn" data-act="go" data-v="c:${esc(c.id)}">${esc(c.name)}${c.live_job?" · идёт запись":""}</button>`).join("")}</div>`:`<p>Добавьте первый канал. Случайные рекомендации в ваш список не добавляются.</p><button class="btn primary" data-act="newcreator">Добавить стримера</button>`}</div>`);
  }
-@@ -2883,7 +2915,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
+@@ -2650,6 +2682,8 @@ function playerSrc(k, e) {
+ const ytId = u => { try { const x = new URL(u); return x.hostname.endsWith("youtu.be") ? x.pathname.slice(1).split("/")[0]
+   : x.searchParams.get("v") || (x.pathname.match(/^\/(?:live|shorts|embed)\/([\w-]{6,})/) || [])[1] || ""; } catch { return ""; } };
+ const ssLink = u => { const id = ytId(u); return id ? `https://www.ssyoutube.com/watch?v=${encodeURIComponent(id)}` : u.replace(/\/\/(www\.|m\.)?youtube\.com/, "//www.ssyoutube.com"); };
++const needsYtAccess = j => {if(j.source?.type!=='url')return false;try{const h=new URL(j.source.url).hostname.toLowerCase();return (h==='youtube.com'||h.endsWith('.youtube.com')||h==='youtu.be')&&/confirm your age|age[ -]restricted|inappropriate for some users|YouTube требует подтверждения возраста|YouTube не принял сохранённую сессию/i.test(j.error||'');}catch{return false;}};
++const ytAccessBox = j => `<div class="getvid"><span class="nc-ic">${ic('lock')}</span><div><b>Проверьте доступ к видео YouTube</b><span>Проверьте доступ в своём аккаунте и подключите cookies в настройках загрузки. Это ограничение YouTube.</span></div><button class="btn primary" data-act="go" data-v="settings" data-t="downloads">Подключить YouTube</button></div>`;
+ const isYtRefused = j => /^YouTube (didn't hand|isn't letting)/.test(j.error || "") && j.source?.type === "url";
+ const getVid = j => ruLocal() ? `<div class="getvid"><span class="nc-ic">${ic("up")}</span><div><b>Не удалось скачать видео</b><span>Загрузите доступный вам видеофайл. Настройки обработки сохранятся.</span></div><button class="btn primary" data-act="regetfile" data-j="${esc(j.id)}">${ic("up")}Загрузить файл</button></div>` : `<div class="getvid"><span class="nc-ic">${ic("down")}</span><div><b>One quick step to get this video</b>
+     <span>YouTube didn't hand this one over. Download it in one click, then upload the file here. Your settings stay the same.</span></div>
+@@ -2883,7 +2917,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
      (S.status.user?.role === "admin" && S.status.accounts !== false ? `<h4><span>Owner</span></h4><a class="nav-item" href="/admin" title="Admin dashboard" style="text-decoration:none">${ic("shield")}<span class="label">Admin dashboard</span></a>` : ""));
    const st = S.status;
    const k = S.status.ai;
@@ -8216,7 +9018,7 @@ index e77b413..d6e0376 100644
        <span class="ai-ic">${ic("bolt")}</span><span class="ai-tx"><small>ИИ</small><b>${k.ready ? esc(uiProviderName(k.provider || "Готово")) : "Не настроено"}</b></span>${k.ready ? `<span class="ai-n">${(k.today_calls || 0).toLocaleString()} сегодня</span>` : ""}</button>` : "") +
      (S.status.user ? `<div class="me"><button class="me-btn" data-act="acctmenu" aria-haspopup="menu" aria-expanded="false">${meAvatar(S.status.user)}
        <span class="who">${S.status.accounts === false ? `<b>Справка</b><span>Помощь и обновления</span>` : `<b>${esc(S.status.user.name)}</b><span>${esc(S.status.user.email)}</span>`}</span></button>
-@@ -2924,7 +2956,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
+@@ -2924,7 +2958,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
      act = (L.repo ? `<a class="btn" href="${esc(L.repo)}" target="_blank" rel="noopener" title="Star PeakCut on GitHub">${ic("github")}<span>Star<span class="long"> on GitHub</span></span></a>` : "")
          + (L.follow ? `<a class="btn primary" href="${esc(L.follow)}" target="_blank" rel="noopener" title="Follow the maker of PeakCut on Instagram">${ic("instagram")}Follow me</a>` : "");
    }
@@ -8225,17 +9027,18 @@ index e77b413..d6e0376 100644
    const me = S.status.user;
    const kk = S.status.ai;
    const up = S.status.update;
-@@ -3080,12 +3112,14 @@ document.addEventListener("keydown", e => {      // the suggestion rows are not
+@@ -3080,12 +3114,15 @@ document.addEventListener("keydown", e => {      // the suggestion rows are not
  /* ---------------------------------------------------------------- What's new
     The updates of this release: a card above the Home heading, the Updates page with all of them, and a pop-up shown
     once per release. Plain and formal. */
 -const WN_VER = "2026-11-26";                 // the same string as config.RELEASE on the server
-+const WN_VER = "2026-12-08-styles";                 // the same string as config.RELEASE on the server
++const WN_VER = "2026-12-09-youtube-access";                 // the same string as config.RELEASE on the server
  const WN_TITLE = "PeakCut RU";
  // post: only shown to people who can post from PeakCut yet
  const WN = [
 -  {ic: "bolt", t: "Локальный ИИ", tag: "ИИ", d: "Gemma 3 4B работает через Ollama на этом компьютере. Платный API-ключ не нужен. Модель можно сменить на странице ИИ."},
 -  {ic: "sliders", t: "Русская речь", tag: "RU", d: "Для новых видео и стримеров выбран русский язык. Субтитры со словными тайм-кодами можно отключить перед рендером."},
++  {ic: "lock", t: "Доступ к видео YouTube", tag: "0.7.1", d: "Если видео требует входа, подключите свой cookies.txt в настройках загрузки. Обычные видео скачиваются без аккаунта. Сообщение о возрасте теперь объясняет следующий шаг; ограничения аккаунта сохраняются."},
 +  {ic: "sliders", t: "Понятные стили клипов", tag: "0.7.0", d: "Схемы показывают, где будет весь кадр, обрезка и камера. Сравнивайте исходник и результат на одном видео, выделяйте камеру вручную и проверяйте пять секунд настоящего MP4. Безопасные поля видны только в просмотре."},
 +  {ic: "bolt", t: "Поиск по речи и изображению", tag: "0.5.0", d: "Прежний отбор по речи сохранён. Визуальная модель отдельно проверяет восемь кадров по порядку и предлагает моменты для просмотра. На странице ИИ для нового режима рекомендуются Qwen 3.5 4B для изображения и его отбора. Сохранённая модель речи остаётся вашей."},
 +  {ic: "sliders", t: "Границы клипов", tag: "Редактор", d: "Откройте «Исходник и границы», уточните начало и конец на шкале и пересоберите MP4. Визуальные предложения имеют приблизительные границы."},
@@ -8243,7 +9046,7 @@ index e77b413..d6e0376 100644
    {ic: "user", t: "Клипы из эфира", tag: "Twitch", d: "Запишите эфир и сохраните последние 30 секунд. Автоматический отбор использует расшифровку, чат и громкость; результат зависит от содержания эфира."},
    {ic: "bell", t: "Уведомления в Telegram", tag: "Настройки", d: "Введите токен и Chat ID только в локальных настройках, сохраните и отправьте тест. Автопубликация по умолчанию выключена."},
  ];
-@@ -3440,7 +3474,7 @@ function campPage(e, u) {
+@@ -3440,7 +3477,7 @@ function campPage(e, u) {
          ${step(4, "Мелкий текст", "Необязательно. Ник или строка под заголовком.", `<input class="cpg-in" data-mcf="overlay_text" data-key="${k}" maxlength="60" value="${esc(e.overlay_text)}" placeholder="@brand · link in bio">`, !!e.overlay_text)}
          ${step(5, "Автопубликация", "Необязательно. Клипы этой кампании публикуются автоматически.", cpgAuto(e), !!e.autopost?.on)}
          <details class="cpg-adv"><summary>${ic("sliders")}Настройки клипов<span>${r.min_len}–${r.max_len} сек. · до ${r.max_clips} на видео</span></summary>
@@ -8252,7 +9055,16 @@ index e77b413..d6e0376 100644
            <label class="cpg-row cpg-focus"><span>Какие моменты искать</span><textarea class="cpg-in" data-mcr="focus" data-key="${k}" rows="2" maxlength="300" placeholder="Например: решающие игровые моменты и яркие реакции">${esc(r.focus)}</textarea></label>
          </details>
          <div class="cpg-bar" id="cpgbar"${S.cpg[e.key] ? "" : " hidden"}><span>Есть несохранённые изменения</span><button class="btn sm ghost" data-act="cpgundo" data-key="${k}">Отменить</button><button class="btn primary" data-act="cpgsave" data-key="${k}">${ic("check")}Сохранить изменения</button></div>
-@@ -3589,7 +3623,10 @@ addEventListener("popstate", e => {
+@@ -3573,7 +3610,7 @@ function fromPath(path) {
+   const sty = path.match(/^\/app\/styles(?:\/([\w-]{1,40}))?\/?$/);       // the list, a new style, or one being edited
+   if (sty) return ["styles", sty[1] || ""];
+   if (/^\/app\/(settings\/ai|usage)\/?$/.test(path)) return ["usage"];      // where the key and AI usage used to be
+-  const st = path.match(/^\/app\/settings(?:\/(profile|security|apps|alerts|speech|storage|updates|app))?\/?$/);
++  const st = path.match(/^\/app\/settings(?:\/(profile|security|apps|alerts|downloads|speech|storage|updates|app))?\/?$/);
+   if (st) return ["settings", st[1] || null];
+   if (/^\/app\/live\/mine\/?$/.test(path)) return ["discover", "mine"];
+   const cpm = path.match(/^\/app\/campaigns\/([\w-]{1,40})\/?$/);
+@@ -3589,7 +3626,10 @@ addEventListener("popstate", e => {
    const [v, tab] = fromPath(location.pathname); go(v, tab, true);
  });
  function go(v, tab, fromHistory, advancedContext=false) {
@@ -8264,7 +9076,7 @@ index e77b413..d6e0376 100644
    if (v.startsWith("c:") && !S.creators.some(c => "c:" + c.id === v)) v = "overview";
    if (S.extra && Date.now() - (S.mc.at || 0) > 30000) loadMyCamps().then(() => { if (S.extra && creator() && S.ctab === "campaign") drawCreatorForm(); });
    S.view = v; if (tab) S.ctab = tab; else if (!v.startsWith("c:")) S.ctab = "clips";
-@@ -3628,7 +3665,7 @@ function go(v, tab, fromHistory, advancedContext=false) {
+@@ -3628,7 +3668,7 @@ function go(v, tab, fromHistory, advancedContext=false) {
    if (v === "overview") loadOverview();
  }
  function setTab(t) {
@@ -8273,7 +9085,7 @@ index e77b413..d6e0376 100644
    S.ctab = t;
    if (S.view.startsWith("c:")) remember(S.view, t, "replace");
    drawShell();
-@@ -3642,7 +3679,7 @@ function setTab(t) {
+@@ -3642,7 +3682,7 @@ function setTab(t) {
  const CONTENT_PROFILES = {auto:"Автоматически", gaming:"Игровые события", talk:"Разговорные моменты", humor:"Юмор и реакции", mixed:"Смешанный"};
  const VISION_MODES = {auto:"Автоматически", on:"Расширенная проверка", off:"Выключен"};
  const PROFILE_HELP = {auto:"Критерии подбираются по содержанию фрагмента: игра, разговор или реакция.", gaming:"Игровой эпизод с понятным действием и результатом. Одного громкого крика недостаточно.", talk:"Законченные истории, сильные мысли и споры. Громкость и чат не определяют ценность разговора.", humor:"Подводка, неожиданность и реакция: смешной момент должен быть понятен без всего эфира.", mixed:"Поиск игровых, разговорных и смешных эпизодов в одном видео или эфире."};
@@ -8282,7 +9094,7 @@ index e77b413..d6e0376 100644
  function scoutHelp(scope) {
    const root = scope || document;
    const profile = root.querySelector('[data-scout-profile]'), vision = root.querySelector('[data-scout-vision]');
-@@ -3658,7 +3695,7 @@ function scoutFields(c, composer = false) {
+@@ -3658,7 +3698,7 @@ function scoutFields(c, composer = false) {
  
  /* ============================================================ add bar */
  function drawAdd(variant) {
@@ -8291,7 +9103,7 @@ index e77b413..d6e0376 100644
    $("#add").innerHTML = `<form class="composer ${variant === "hero" ? "big" : "compact"}" id="addform">
      <div class="composer-input">${ic("link")}<input id="url" placeholder="Вставьте ссылку на видео YouTube, Twitch или Kick" autocomplete="off" aria-label="Ссылка на видео"></div>
      <div class="att" id="att"><div><div class="att-in" id="attIn"></div></div></div>
-@@ -3676,20 +3713,20 @@ function drawAdd(variant) {
+@@ -3676,20 +3716,20 @@ function drawAdd(variant) {
      ${c ? "" : `<div class="composer-opts" inert><div class="og">
        ${langSeg(c?.lang || defaultSpeech())}
        <div class="ob wide"><div class="ot">Клипы</div><div class="nsteps">
@@ -8318,7 +9130,7 @@ index e77b413..d6e0376 100644
      </div></div>`}</form>`;
    drawAtt(); hqNote();
  }
-@@ -3784,10 +3821,12 @@ function hqNote() {
+@@ -3784,10 +3824,12 @@ function hqNote() {
  const langItems = () => [{v: "", label: "Как в оригинале", icon: "chat"}, ...Object.entries(S.status.cap_langs || {}).map(([k, l]) => ({v: k, label: l, icon: "chat"}))];
  function jobOptions() {
    const n = id => { const v = $(id)?.value ?? ""; return v === "" ? null : Number(v); };     // a streamer's page has no options here
@@ -8333,7 +9145,7 @@ index e77b413..d6e0376 100644
    const capt = $("#o_captions");          // sent when it is off, or changed by hand: otherwise the style and the streamer decide
    if (capt && (!capt.checked || capt.dataset.overridden)) o.captions = capt.checked;
    if ($("#o_profile")) o.content_profile = $("#o_profile").value;
-@@ -3796,6 +3835,7 @@ function jobOptions() {
+@@ -3796,6 +3838,7 @@ function jobOptions() {
    if ($("#o_caplang")?.value) o.cap_lang = $("#o_caplang").value;   // the captions' language
    if (n("#o_from") !== null) o.range_start = n("#o_from") * 60;
    if (n("#o_to") !== null) o.range_end = n("#o_to") * 60;
@@ -8341,7 +9153,7 @@ index e77b413..d6e0376 100644
    return o;
  }
  /* ---------- attachments: nothing starts until Make clips is pressed.
-@@ -4008,9 +4048,9 @@ function langNote(A, lang) {
+@@ -4008,9 +4051,9 @@ function langNote(A, lang) {
    $("#langnote")?.remove();
    $("#addform .composer-bar").insertAdjacentHTML("afterend", `<div class="note" id="langnote" style="margin:12px 0 0">${ic("down")}<span>
      <b>Сначала нужна модель распознавания: ${esc(sp.label)}.</b> ${admin ? `Размер — около ${esc(sp.size_mb)} МБ. Модель загружается один раз; обработка начнётся после загрузки.` : `Попросите администратора добавить ${esc(sp.label)} в разделе «Настройки → Модели речи».`}
@@ -8353,7 +9165,7 @@ index e77b413..d6e0376 100644
      <button type="button" class="btn sm ghost" data-act="langno">Отмена</button></span></span></div>`);
  }
  async function makeClips() {      // never leaves the button stuck: anything unexpected puts it back and says so
-@@ -4130,24 +4170,36 @@ function clipEvidence(c) {
+@@ -4130,24 +4173,36 @@ function clipEvidence(c) {
    const pick = c.selection && typeof c.selection === "object" ? c.selection : {}, v = c.vision && typeof c.vision === "object" ? c.vision : {};
    const reason = typeof c.reason === "string" ? c.reason : "";
    const evidence = typeof pick.quote === "string" ? pick.quote : typeof pick.evidence === "string" ? pick.evidence : Array.isArray(pick.evidence) ? pick.evidence.filter(x => typeof x === "string").join(" · ") : "";
@@ -8393,7 +9205,7 @@ index e77b413..d6e0376 100644
    return `<div class="clip-reason" data-selection-report>${fields.map(esc).join(" · ")}${typeof r.note === "string" && r.note ? `<p>${esc(r.note)}</p>` : ""}</div>`;
  }
  
-@@ -4159,7 +4211,7 @@ function clipHtml(j, c) {
+@@ -4159,7 +4214,7 @@ function clipHtml(j, c) {
    const key = `c:${j.id}:${c.id}`, busyClip = c.status === "queued" || c.status === "rendering";
    return `<article class="clip ${sel().has(key) ? "picked" : ""}">
      <button class="shot" data-act="openclip" ${a} aria-label="Открыть клип: ${esc(c.title || c.hook)}">${body}
@@ -8402,7 +9214,7 @@ index e77b413..d6e0376 100644
      <div class="clip-body">
        <div class="ttl2" title="${esc(c.title || c.hook || "")}">${esc(c.title || c.hook || "Клип без названия")}</div>
        ${c.reason ? `<p class="clip-reason">${esc(c.reason)}</p>` : ""}
-@@ -4274,13 +4326,87 @@ function putClips(box, j, list) {
+@@ -4274,13 +4329,87 @@ function putClips(box, j, list) {
    });
    [...box.children].forEach(x => { if (!keep.has(x.dataset.k)) x.remove(); });
  }
@@ -8491,16 +9303,18 @@ index e77b413..d6e0376 100644
    const g = el.querySelector(":scope > .grid"); g.classList.toggle("lgrid", live);
    putClips(g, j, live ? [...j.clips].reverse() : j.clips);
  }
-@@ -4314,7 +4440,7 @@ function jobHtml(j) {
+@@ -4314,8 +4443,8 @@ function jobHtml(j) {
        ? `<div class="noclips"><span class="nc-ic">${ic("scissors")}</span><div><b>Подходящие моменты не найдены</b><span>ИИ не нашёл моментов с достаточной оценкой. Нажмите «Создать всё равно», чтобы повторно выбрать лучшие из доступных моментов.</span></div>
            <button class="btn primary" data-act="clipanyway" data-j="${esc(j.id)}">${ic("scissors")}Создать всё равно</button></div>`
        : j.status === "done" && !j.clips.length ? `<p class="sub">${esc(ruStage(j.stage))}</p>` : ""}
 -    ${selectionReport(j)}
+-    ${j.error && isYtRefused(j) ? getVid(j) : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Сообщить об ошибке</button></div>` : ""}${j.ai?.note ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}`;
 +    ${j.kind!=="live" && (j.clip_count || j.selection_report) ? `<details class="job-analysis"><summary>Результат отбора · ${j.clips.length} клипов</summary>${clipCountReport(j)}${selectionReport(j)}</details>` : ""}
-     ${j.error && isYtRefused(j) ? getVid(j) : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Сообщить об ошибке</button></div>` : ""}${j.ai?.note ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}`;
++    ${j.error && needsYtAccess(j) ? ytAccessBox(j) : j.error && isYtRefused(j) ? getVid(j) : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Сообщить об ошибке</button></div>` : ""}${j.ai?.note ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}`;
  }
  /* ---- selecting several videos and clips: delete or download them together */
-@@ -4436,12 +4562,12 @@ function drawCreatorForm() {
+ const sel = () => (S.sel = S.sel || new Set());
+@@ -4436,12 +4565,12 @@ function drawCreatorForm() {
      <div class="card"><h2>Камера стримера</h2><div id="camcard">${camCard(c)}</div></div>
      <div class="card"><h2>Клипы</h2>
        <div class="fields"><div class="f">Стиль${tplChip("cf_tpl", tplOf(c.template) ? c.template : S.tpl.default, {k: "template"})}</div>
@@ -8516,7 +9330,7 @@ index e77b413..d6e0376 100644
          <label class="f span">Описание для всех клипов<textarea data-k="description_text" rows="3" maxlength="2000" placeholder="Если пусто, ИИ напишет свой вариант для каждого клипа">${esc(c.description_text || "")}</textarea><small class="sub" style="font-weight:400">Если заполнить поле, это описание будет использоваться для всех клипов стримера. ИИ не добавит к нему хештеги.</small></label>
          <label class="f">Хранить последние минуты эфира<input data-k="buffer_min" type="number" value="${c.buffer_min}"></label></div></div>
      ${!personalMode() && postSoon() ? `<div class="card"><h2>Публикация</h2>${soonBox()}</div>` : ""}
-@@ -4477,17 +4603,17 @@ const usd = n => "$" + (Number.isInteger(Number(n)) ? Number(n) : Number(n).toFi
+@@ -4477,17 +4606,17 @@ const usd = n => "$" + (Number.isInteger(Number(n)) ? Number(n) : Number(n).toFi
  function drawCampBar() {
    const box = $("#campbar"), c = creator(); if (!box) return;
    if (!c) return put(box, "");
@@ -8537,7 +9351,7 @@ index e77b413..d6e0376 100644
        <div class="ob cb-save"><p class="help">${cur ? `Настройки клипов сохраняются в кампании ${esc(cur.name)} и действуют везде, где она используется.` : `Для всех новых клипов ${esc(c.name)}: из записей, ссылок и локальных файлов.`}</p>
          <button type="button" class="btn primary" data-act="cbsave">${ic("check")}Сохранить</button></div>
      </div></div>`);
-@@ -4512,7 +4638,7 @@ const CAMP_POS = {tl:"Слева сверху", tc:"Сверху по центр
+@@ -4512,7 +4641,7 @@ const CAMP_POS = {tl:"Слева сверху", tc:"Сверху по центр
  const LOGO_BOX = {s:[220, 70], m:[320, 100], l:[420, 130]};     // the most room a logo gets on a 1080x1920 clip, as the renderer
  const campLogoUrl = (c, e) => `/api/my-campaigns/${e.key}/logo?v=${S.logoV || 0}`;
  const isMovie = f => /\.(mp4|mov|webm)$/i.test(f || "");
@@ -8546,7 +9360,7 @@ index e77b413..d6e0376 100644
  // Where the renderer puts things on a 1080x1920 clip, for a 16:9 stream: the video, the heading and the captions.
  function campGeo(layout) {
    if (layout === "zoom") return {top: 460, h: 1000, hook: 270, cap: 1640};
-@@ -4590,7 +4716,7 @@ function campRow(c, e, open) {
+@@ -4590,7 +4719,7 @@ function campRow(c, e, open) {
            <div class="cmp-two" style="margin-top:12px"><label class="f">Хештеги публикаций<input data-ck="${k}" data-f="hashtags" value="${esc(e.hashtags.map(t => "#" + t).join(" "))}" placeholder="#TheWeeknd #ad"></label>
              <div><span class="cmp-k">Цвет на странице клипов</span><span class="cmp-colors" role="group" aria-label="Цвет">${[0, 1, 2, 3, 4, 5].map(n => `<button class="cc${n}${n === e.color ? " on" : ""}" data-act="campcolor" data-key="${k}" data-n="${n}" title="Цвет ${n + 1}" aria-label="Цвет ${n + 1}"></button>`).join("")}</span></div></div></section>
          <details class="cmp-sec cmp-fold" id="rules-${k}"><summary><h4>${ic("sliders")}Правила клипов</h4><span>Длительность и количество</span></summary>
@@ -8555,7 +9369,7 @@ index e77b413..d6e0376 100644
            <label class="f" style="margin-top:14px">Какие моменты искать<textarea class="cmp-focus" data-ck="${k}" data-r="focus" maxlength="300" rows="2" placeholder="Например: решающие игровые моменты, яркие реакции и смешные диалоги.">${esc(r.focus)}</textarea></label></details>
        </div></div>
        <div class="cmp-foot">${e.url ? `<a class="btn sm ghost" href="${esc(e.url)}" target="_blank" rel="noopener">Open ${ic("upright")}</a>` : ""}
-@@ -4615,7 +4741,7 @@ function campRedraw(c, key) {      // after one campaign changed: its row, witho
+@@ -4615,7 +4744,7 @@ function campRedraw(c, key) {      // after one campaign changed: its row, witho
  }
  function syncAddOpts(c) {          // the composer's options follow the campaign in use
    const e = camps(c).find(x => x.key === c.campaign_use), r = campRules(c, e);
@@ -8564,7 +9378,7 @@ index e77b413..d6e0376 100644
  }
  async function campSave(c, key, body) {
    const out = await send(`/api/my-campaigns/${key}`, body, "PUT");
-@@ -5201,7 +5327,7 @@ async function drawAiKey() {
+@@ -5201,7 +5330,7 @@ async function drawAiKey() {
    if (!S.status.user?.is_admin) { box.innerHTML = ""; return; }
    let k;
    try { k = S.ai = await api("/api/ai"); } catch { return; }
@@ -8573,7 +9387,7 @@ index e77b413..d6e0376 100644
             busy: false, typing: false, gone: "", q: ""};
    aiFormDraw();
    aiFind();
-@@ -5213,6 +5339,9 @@ document.addEventListener("input", e => {
+@@ -5213,6 +5342,9 @@ document.addEventListener("input", e => {
    if (t.id === "ai_key" || t.id === "ai_base") return aiFindSoon();          // a pasted key is checked by itself
    if (t.id === "ai_model_type") { S.aiF.main = t.value.trim(); const mv = $("#ai_model"); if (mv) mv.value = [S.aiF.main, S.aiF.backup].filter(Boolean).join(", "); }
    if (t.id === "ai_vision_model") S.aiF.vision = t.value.trim();
@@ -8583,7 +9397,7 @@ index e77b413..d6e0376 100644
    if (t.id === "ai_live_timeout") S.aiF.liveTimeout = t.value;
  });
  // Services that cost nothing to start with, as their own pages described them in November 2026. Trial credits that
-@@ -5276,7 +5405,10 @@ function aiFormDraw() {
+@@ -5276,7 +5408,10 @@ function aiFormDraw() {
        <div class="f" id="ai_pick"></div>
        <button class="btn primary" data-act="aisave">Сохранить и проверить текст</button>
      </div>
@@ -8595,7 +9409,7 @@ index e77b413..d6e0376 100644
      <label class="f" style="margin-top:14px;max-width:560px">Лимит текстового отбора в эфире, сек.<input id="ai_live_timeout" type="number" min="30" max="300" step="1" value="${esc(f.liveTimeout)}"><small class="sub" style="font-weight:400">На медленном процессоре можно поставить 180 сек. Это время ожидания ИИ, а не длина клипа. Запись и ручное сохранение продолжаются независимо.</small></label>
      <div id="ai_check" class="ai-check" aria-live="polite"></div></div>`;
    aiPickDraw();
-@@ -5376,7 +5508,8 @@ S.tpl ||= {builtin: [], own: [], default: "b-bounce", fonts: {}, em: {}, anims:
+@@ -5376,7 +5511,8 @@ S.tpl ||= {builtin: [], own: [], default: "b-bounce", fonts: {}, em: {}, anims:
  async function loadTpls() { try { S.tpl = await api("/api/templates"); tplFonts(); } catch {} }
  const tplAll = () => [...S.tpl.own, ...S.tpl.builtin];
  const tplOf = id => tplAll().find(t => t.id === id) || null;
@@ -8605,7 +9419,7 @@ index e77b413..d6e0376 100644
  function tplFonts() {            // the caption fonts, so previews use the same letters as the clips
    if ($("#tplfonts") || !Object.keys(S.tpl.fonts || {}).length) return;
    const st = document.createElement("style"); st.id = "tplfonts";
-@@ -5388,6 +5521,12 @@ const TPL_WORDS = ["да", "ладно", "он", "правда", "сделал",
+@@ -5388,6 +5524,12 @@ const TPL_WORDS = ["да", "ладно", "он", "правда", "сделал",
  // the captions sit on the line between, and the heading goes in the game
  function tplGeo(look) {
    const g = {...campGeo(look.layout)}, m = look.cam;
@@ -8618,7 +9432,7 @@ index e77b413..d6e0376 100644
    if (!m || look.layout === "podcast") return g;
    const stack = m.w >= 99.6 && (m.y <= 0.3 || m.y + m.h >= 99.7);
    if (!stack) return g;
-@@ -5399,7 +5538,7 @@ const TPL_STEP = .34;
+@@ -5399,7 +5541,7 @@ const TPL_STEP = .34;
  const tplSrc = n => `/api/templates/sample.${n}?v=${S.tpl.sample_v || 0}`;
  const tplFrame = () => tplSrc("jpg");
  (function presetDrift() {
@@ -8627,7 +9441,7 @@ index e77b413..d6e0376 100644
      const max = el.scrollWidth - el.clientWidth;
      if (max <= 2 || el.matches(":hover") || el.contains(document.activeElement)) { el._x = el.scrollLeft; return; }
      el._dir ||= 1; el._x ??= el.scrollLeft;
-@@ -5417,6 +5556,7 @@ const tplPx = v => (v / 10.8).toFixed(3) + "cqw";
+@@ -5417,6 +5559,7 @@ const tplPx = v => (v / 10.8).toFixed(3) + "cqw";
  S.tplPlay ||= {};          // what each playing preview shows, by its key
  // The captions of a style. `o.t` (a word counter) plays them: the words move on one at a time, a group at a time.
  function tplCap(look, o = {}) {
@@ -8635,7 +9449,7 @@ index e77b413..d6e0376 100644
    if (look.cap.show === false) return "";
    const c = look.cap, g = tplGeo(look), capY = c.y != null ? c.y * 19.2 : g.cap;
    const z = look._zoom || 1, em = c.size * (S.tpl.em?.[c.font] || .72) * z, n = Math.max(1, Math.min(c.per, 5));
-@@ -5465,18 +5605,27 @@ function tplAnim(cap, c, within) {
+@@ -5465,18 +5608,27 @@ function tplAnim(cap, c, within) {
  // same code draws the big previews and the tiny one on a chip. `o.play` (a key) keeps its captions moving;
  // `o.video` plays the account's sample video in it (every preview on one clock, so they all move together).
  function tplPrev(look, o = {}) {
@@ -8669,7 +9483,7 @@ index e77b413..d6e0376 100644
    // the cam box: the real cam from the preview video (where it was drawn, else where it was found), else a placeholder;
    // it plays only in the editor (a page of styles shows its first picture, to stay light)
    const m = look.layout === "podcast" ? null : look.cam, sc = look.cam_src || S.tpl.sample_cam, view = sc ? tplInset(sc) : "";
-@@ -5498,10 +5647,11 @@ S.tplVis ||= new Set();
+@@ -5498,10 +5650,11 @@ S.tplVis ||= new Set();
  const tplIO = new IntersectionObserver(es => es.forEach(e => {
    const el = e.target;
    if (el.tagName === "VIDEO") {
@@ -8682,7 +9496,7 @@ index e77b413..d6e0376 100644
  // One clock for every preview on screen: the words move every frame, and the videos are kept at the same point,
  // so a page of styles plays as one. Previews scrolled out of sight cost nothing.
  (function tplLoop() {
-@@ -5521,7 +5671,7 @@ function tplWatch() { $$(".tp9[data-play]:not([data-io]),video.tpv:not([data-io]
+@@ -5521,7 +5674,7 @@ function tplWatch() { $$(".tp9[data-play]:not([data-io]),video.tpv:not([data-io]
    if (tick !== S.tplK) {                           // four times a second: new previews, and the videos kept together
      S.tplK = tick; tplWatch();
      if (tick % 2 === 0) $$("video.tpv[src]").forEach(v => {
@@ -8691,7 +9505,7 @@ index e77b413..d6e0376 100644
        const d = v.duration; if (!d || !isFinite(d)) return;
        const want = T % d, off = Math.abs(v.currentTime - want);
        if (off > .25 && off < d - .25) v.currentTime = want;
-@@ -5566,7 +5716,7 @@ function tplPickDlg(id, made) {
+@@ -5566,7 +5719,7 @@ function tplPickDlg(id, made) {
        <button type="button" class="btn sm ghost" data-act="tplvideo">${ic("film")}Видео для предпросмотра</button>
        <button type="button" class="btn sm ghost" data-act="gotpls">${ic("sliders")}Редактировать стили</button><button class="btn icon ghost sm" value="x" aria-label="Закрыть">${ic("x")}</button></div>
      <div class="tpd-grid">${made ? card("", `<span class="tpd-same">${ic("film")}Сохранить исходный стиль клипа</span>`, "Исходный стиль") : ""}
@@ -8700,7 +9514,7 @@ index e77b413..d6e0376 100644
      <div class="tpd-foot"><button class="btn ghost" value="x">Отмена</button><button class="btn primary" value="ok">${ic("check")}Выбрать</button></div></form>`;
    const filter = k => { S.tpdF = k; $$(".tpd-f button", d).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === k)));
      $$(".tpd-card", d).forEach(c => c.hidden = k !== "all" && c.dataset.kind !== k && c.dataset.kind !== "made"); };
-@@ -5601,6 +5751,7 @@ async function tplVideoDlg() {
+@@ -5601,6 +5754,7 @@ async function tplVideoDlg() {
    } catch (er) { put($(".tpv-list", d), `<div class="dz-empty">${esc(er.message)}</div>`); }
  }
  function tplRefresh() {           // every preview open now plays the new video
@@ -8708,7 +9522,7 @@ index e77b413..d6e0376 100644
    if (S.view === "styles") drawTplTab();
    if ($("#tpldlg")?.open && S.tpdArgs) tplPickDlg(...S.tpdArgs);
  }
-@@ -5621,9 +5772,10 @@ function tplCard(t) {
+@@ -5621,9 +5775,10 @@ function tplCard(t) {
  function drawTplTab(body) {
    body = body || $("#setbody"); if (!body) return;
    if (S.tplEdit) return drawTplEditor(body);
@@ -8720,7 +9534,7 @@ index e77b413..d6e0376 100644
  }
  // ---- the editor: one preview, two tabs. Nothing is saved until Save changes.
  // Presets: each sets every option of one part at once (the captions' place is kept). The options stay below them.
-@@ -5655,7 +5807,7 @@ const LAYOUT_PRESETS = [
+@@ -5655,7 +5810,7 @@ const LAYOUT_PRESETS = [
    ["Видео и размытый фон", {layout: "blur", cam: null, cam_style: NO_CAM_LOOK}],
    ["Увеличение", {layout: "zoom", cam: null, cam_style: NO_CAM_LOOK}],
    ["Заполнить экран", {layout: "crop", cam: null, cam_style: NO_CAM_LOOK}],
@@ -8729,7 +9543,7 @@ index e77b413..d6e0376 100644
    ["Камера сверху", {layout: "crop", cam: {x: 0, y: 0, w: 100, h: 40}, cam_style: NO_CAM_LOOK}],
    ["Камера снизу", {layout: "crop", cam: {x: 0, y: 60, w: 100, h: 40}, cam_style: NO_CAM_LOOK}],
    ["Камера в углу", {layout: "crop", cam: {x: 4, y: 4, w: 44, h: 17}, cam_style: {r: 18, bw: 4, bc: "FFFFFF"}}],
-@@ -5663,14 +5815,14 @@ const LAYOUT_PRESETS = [
+@@ -5663,14 +5818,14 @@ const LAYOUT_PRESETS = [
    ["Левая часть", {layout: "left", cam: null, cam_style: NO_CAM_LOOK}],
    ["Правая часть", {layout: "right", cam: null, cam_style: NO_CAM_LOOK}],
    ["Чёрные поля", {layout: "fit", cam: null, cam_style: NO_CAM_LOOK}],
@@ -8746,7 +9560,7 @@ index e77b413..d6e0376 100644
    S.styv = copy ? "new" : t.id;
    if (!quiet) remember("styles", S.styv);
    drawTplTab();
-@@ -5692,19 +5844,114 @@ function tplRoute() {
+@@ -5692,19 +5847,114 @@ function tplRoute() {
    const d = tplDraft(), t = k === "new" ? null : tplOf(k);
    if (k !== "new" && (!t || t.builtin)) { S.styv = ""; remember("styles", "", "replace"); return drawTplTab(); }
    if (d && d.key === k && Date.now() - d.t < 7 * 864e5) {
@@ -8864,7 +9678,7 @@ index e77b413..d6e0376 100644
          `<button type="button" role="tab" data-act="tpltab" data-k="${k}" aria-pressed="${E.tab === k}">${l}</button>`).join("")}</div><div id="tpectl"></div></div></div></div>`;
    tplPaint(); tplCtl();
  }
-@@ -5720,12 +5967,16 @@ function tplPaint() {
+@@ -5720,12 +5970,16 @@ function tplPaint() {
      old.className = n.className;
      for (const sel of [".tp9-hook", ".tp9-cap"]) { const a = old.querySelector(":scope > " + sel), b = n.querySelector(":scope > " + sel);
        if (a && b) a.replaceWith(b); else if (a) a.remove(); else if (b) old.querySelector(":scope > .tp9-guide").before(b); }
@@ -8881,7 +9695,7 @@ index e77b413..d6e0376 100644
    const E = S.tplEdit, c = E.look.cap, box = $("#tpectl"); if (!box) return;
    const tile = (path, v, inner, on, title = "") => `<button type="button" class="tpe-opt${on ? " on" : ""}" data-tf="${path}" data-v="${esc(v)}" aria-pressed="${on}"${title ? ` title="${esc(title)}"` : ""}>${inner}</button>`;
    const colors = (path, label) => { const cur = path.split(".").reduce((o, k) => o[k], E.look);
-@@ -5835,16 +6086,18 @@ document.addEventListener("pointerdown", e => {
+@@ -5835,16 +6089,18 @@ document.addEventListener("pointerdown", e => {
  // Where a drawn part of the video lands in the clip (in 1080x1920 pixels): the cam's box, or the game's area.
  function tplDest(kind, look, b) {
    if (kind === "cam") { const m = look.cam || {w: 100, h: 40}; return [m.w * 10.8, m.h * 19.2]; }
@@ -8905,7 +9719,7 @@ index e77b413..d6e0376 100644
    const w = Math.min(1, want / have), h = Math.min(1, have / want);
    return {x: (1 - w) / 2, y: (1 - h) / 2, w, h};
  }
-@@ -5852,13 +6105,13 @@ const fitStyle = f => `left:${(f.x * 100).toFixed(2)}%;top:${(f.y * 100).toFixed
+@@ -5852,13 +6108,13 @@ const fitStyle = f => `left:${(f.x * 100).toFixed(2)}%;top:${(f.y * 100).toFixed
  function srcPic(kind, b, label) {
    const f = tplFit(kind, S.tplEdit.look, b);
    return `<p class="tpe-note tpe-gap">Перетащите рамку и её углы. Пунктиром показана область, которая попадёт в клип.</p>
@@ -8924,7 +9738,7 @@ index e77b413..d6e0376 100644
      <button type="button" class="btn sm ghost" data-act="tplvideo">${ic("film")}Другое видео для предпросмотра</button></div>`;
  }
  // the handles on a box's four corners (nw, ne, sw, se): pull one to resize from that corner
-@@ -5929,6 +6182,8 @@ document.addEventListener("pointerdown", e => {
+@@ -5929,6 +6185,8 @@ document.addEventListener("pointerdown", e => {
    el.addEventListener("pointermove", move); el.addEventListener("pointerup", up);
  });
  async function tplAct(a, d) {
@@ -8933,7 +9747,7 @@ index e77b413..d6e0376 100644
    if (a === "tplnew") return tplOpen({name: "Мой стиль", look: tplOf(S.tpl.default).look}, true);
    if (a === "tplcopy") return tplOpen(tplOf(d.id), true);
    if (a === "tpledit") return tplOpen(tplOf(d.id), false);
-@@ -5970,7 +6225,8 @@ async function tplAct(a, d) {
+@@ -5970,7 +6228,8 @@ async function tplAct(a, d) {
    if (a === "cbopts") { S.cbOpen = !S.cbOpen; b.setAttribute("aria-expanded", String(S.cbOpen)); return slide($("#campbar .cb-panel"), S.cbOpen); }
    if (a === "cbsave") {            // the streamer's clip settings: on its campaign when one is in use, else on the streamer
      const c = creator(), cur = (S.mc.list || []).find(e => e.key === c?.campaign_use); if (!c) return;
@@ -8943,7 +9757,33 @@ index e77b413..d6e0376 100644
      if (rules.min_len >= rules.max_len) return toast("Минимальная длительность должна быть меньше максимальной.", "bad");
      if (cur) { const out = await send(`/api/my-campaigns/${cur.key}`, {rules}, "PUT"); if (out.campaigns) S.mc.list = out.campaigns; }
      if (!cur) Object.assign(c, await send(`/api/creators/${encodeURIComponent(c.id)}`, rules, "PUT"));
-@@ -6165,7 +6421,7 @@ async function drawSettings() {
+@@ -6010,6 +6269,7 @@ const setTabs = () => [
+   ...(S.status.accounts === false ? [] : [["profile", "Профиль", "user", "Имя, почта и способ входа"],
+                                           ["security", "Безопасность", "lock", "Пароль и выход из аккаунта"]]),
+   ["alerts", "Telegram", "bell", "Уведомления о готовых клипах"],
++  ["downloads", "Загрузка видео", "down", "Доступ к видео YouTube"],
+   ...(!personalMode() ? [["apps", "Соцсети", "plug", "Аккаунты для публикации клипов"]] : []),
+   ...(S.status.user?.is_admin ? [["speech", "Модели речи", "chat", "Языки распознавания речи"],
+                                  ["storage", "Хранилище", "folder", "Папка видео, записей и клипов"],
+@@ -6023,6 +6283,17 @@ async function drawSettings() {
+     <div class="set-body" id="setbody"><div class="set-load">Загрузка…</div></div></div>`;
+   const body = $("#setbody");
+   try {
++    if (tab === "downloads") {
++      const access = await api("/api/youtube/access"); if(!body.isConnected)return;
++      body.innerHTML = `<section class="set-sec"><h2>Доступ к видео YouTube</h2><p class="help">Некоторым роликам нужен вход в аккаунт с подтверждённым возрастом. Вход в браузере не передаётся загрузчику автоматически.</p>
++        <p class="help">Обычные видео скачиваются без аккаунта. Подключённые cookies используются только когда YouTube запросил вход. Другим сайтам они не передаются.</p>
++        <div class="row" style="margin:16px 0"><span class="pill ${access.configured?'ok':''}" id="ytaccess_status">${access.configured?'Файл cookies подключён':'Без авторизации'}</span></div>
++        <p class="help">${access.configured?'Файл сохранён локально. Это не подтверждение, что YouTube разрешит конкретный ролик. Если сессия истекла, загрузите свежий файл.':'Подключите cookies.txt своего аккаунта, только если видео требует входа.'}</p>
++        <div class="row" style="margin:16px 0;flex-wrap:wrap"><button class="btn primary" data-act="ytcookiespick">${ic('up')}${access.configured?'Заменить cookies.txt':'Подключить cookies.txt'}</button>${access.configured?'<button class="btn" data-act="ytcookiesremove">Удалить авторизацию</button>':''}</div>
++        <h3>Как получить файл</h3><ol class="help"><li>Откройте YouTube в своём браузере, войдите и проверьте, что нужный ролик доступен вашему аккаунту.</li><li>Экспортируйте cookies только сайта youtube.com в текстовый файл формата Netscape. Подробности — в официальной инструкции загрузчика.</li><li>Нажмите «Подключить cookies.txt», выберите файл и повторите загрузку видео в PeakCut.</li></ol>
++        <p class="help"><a href="https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies" target="_blank" rel="noopener noreferrer">Официальная инструкция по экспорту cookies YouTube</a></p>
++        <p class="help">Файл содержит данные входа: не отправляйте его в чат и не публикуйте. PeakCut сохраняет только cookies YouTube в вашей папке данных, без вывода содержимого в интерфейс и логи. Подключение не отменяет ограничения аккаунта. Не запускайте много скачиваний одновременно: YouTube может ограничить сессию.</p></section>`;
++    }
+     if (tab === "app") {
+       body.innerHTML = `<section class="set-sec"><h2>Запуск как приложение</h2><p class="help">Создайте ярлык PeakCut на рабочем столе и в меню «Пуск». Он запустит приложение и откроет его в отдельном окне.</p>
+         <div class="row" style="margin:14px 0"><img src="/brand/peakcut.ico" alt="" width="40" height="40"><button class="btn primary" data-act="mkicon">${ic("down")}Создать ярлык PeakCut</button></div>
+@@ -6165,7 +6436,7 @@ async function drawSettings() {
  async function saveSettings() { const d = {}; $$("#sform [data-s]").forEach(i => d[i.dataset.s] = i.value); await send("/api/settings", d, "PUT"); }
  
  /* ============================================================ clip editor */
@@ -8952,7 +9792,7 @@ index e77b413..d6e0376 100644
  function drawClipDlg(full) {
    const j = jobOf(D.jid), c = j?.clips.find(x => x.id === D.cid), dlg = $("#clipdlg");
    if (!c) { if (dlg.open) dlg.close(); return; }
-@@ -6181,7 +6437,7 @@ function drawClipDlg(full) {
+@@ -6181,7 +6452,7 @@ function drawClipDlg(full) {
      // The clip editor. Left: the clip, and a live preview drawn in the browser while you change the big text, captions,
      // layout or trim (nothing is made on the server until you press Update video). Right: posting and the post text,
      // which save by themselves as you type.
@@ -8961,7 +9801,7 @@ index e77b413..d6e0376 100644
      const cr = S.creators.find(x => x.id === j.creator), cp = campOf(j), accs = S.accounts || [];
      const done = Object.values(c.posts || {}).filter(p => ["posted", "scheduled", "posting"].includes(p.status));
      const gone = a => done.some(p => p.account ? p.account === a.id : p.account_name === a.name && p.platform === a.platform);
-@@ -6190,19 +6446,20 @@ function drawClipDlg(full) {
+@@ -6190,19 +6461,20 @@ function drawClipDlg(full) {
      S.schAdd = {t: day0.getTime(), h: soon.getHours(), m: soon.getMinutes(), j: j.id, c: c.id, f: {}};
      D.cal = schMonth();
      dlg.innerHTML = `<div class="ce2 ce3">
@@ -8984,7 +9824,7 @@ index e77b413..d6e0376 100644
            ${c.soft ? `<p class="hq-note">${ic("warn")}Исходное видео низкого качества: при увеличении детали могут быть размыты.</p>` : ""}</div>` : ""}
          <div${personalMode() ? " hidden" : ""}><div class="ce3-line"></div>
          <div id="dposts"></div>
-@@ -6215,11 +6472,181 @@ function drawClipDlg(full) {
+@@ -6215,11 +6487,181 @@ function drawClipDlg(full) {
          </div><div class="ce-foot">${c.status === "done" ? `<a class="btn sm ${personalMode()?"primary":"ghost"}" href="${m}${esc(c.file)}?download=1&v=${encodeURIComponent(c.version || 0)}">${ic("down")}Скачать MP4</a>` : ""}<span class="grow"></span>
            <button class="btn sm ghost" data-act="delclip" data-j="${j.id}" data-c="${esc(c.id)}">${ic("trash")}Удалить</button></div>
        </div></div>`;
@@ -9168,7 +10008,7 @@ index e77b413..d6e0376 100644
  // The clip as it will look with the changes, drawn over its own cover frame: the video band where the layout puts it,
  // the big text, the captions in their style, and the campaign's logo. Same geometry the server draws with.
  function cdVal(c, k) { return D.draft[k] ?? c[k]; }
-@@ -6258,9 +6685,11 @@ function cdSync() {        // the controls and the draft bar follow the draft
+@@ -6258,9 +6700,11 @@ function cdSync() {        // the controls and the draft bar follow the draft
  }
  function cdSave(kind) {    // saved a moment after the last change: the post text, or the draft of the look
    clearTimeout(D["t" + kind]);
@@ -9182,7 +10022,7 @@ index e77b413..d6e0376 100644
      catch (e) { toast(e.message, "bad"); }
    }, 600);
  }
-@@ -6314,7 +6743,7 @@ function postText() {   // the post text as it is in the clip editor right now
+@@ -6314,7 +6758,7 @@ function postText() {   // the post text as it is in the clip editor right now
    const v = k => $(`#clipdlg [data-tx="${k}"]`)?.value || "";
    return {title: v("title"), description: v("description"), hashtags: v("hashtags").split(/\s+/).map(h => h.replace(/^#+/, "")).filter(Boolean)};
  }
@@ -9191,7 +10031,7 @@ index e77b413..d6e0376 100644
  $("#clipdlg").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
  
  /* ============================================================ render + polling */
-@@ -6466,7 +6895,7 @@ document.addEventListener("click", async e => {
+@@ -6466,7 +6910,7 @@ document.addEventListener("click", async e => {
      if (a === "aisave" || a === "aitest") {
        b.disabled = true;
        try {
@@ -9200,7 +10040,7 @@ index e77b413..d6e0376 100644
          let ok = null, why = "";
          try { ok = await send("/api/ai/test"); } catch (err) { why = err.message; }
          S.status = await api("/api/status"); drawShell(); await drawAiKey(); loadUsage();
-@@ -6789,6 +7218,7 @@ document.addEventListener("click", async e => {
+@@ -6789,6 +7233,7 @@ document.addEventListener("click", async e => {
      if (a === "tour") return startTour();
      if (a === "whatsnew") return go("updates");
      if (a.startsWith("tpl") || a === "gotpls" || a === "cbopts" || a === "cbsave") return tplAct(a, d);
@@ -9208,3 +10048,17 @@ index e77b413..d6e0376 100644
      if (a === "cdremake") {
        const v = $("#cd_tpl")?.value, caps = $("#cd_captions")?.checked;
        const body = {...(v ? {template: v} : {}), ...(caps !== undefined ? {captions: caps} : {})};
+@@ -6835,6 +7280,13 @@ document.addEventListener("click", async e => {
+       S.setupOpen = ""; S.status = await api("/api/status"); toast("Сохранено. Подключение аккаунтов доступно.", "ok"); return drawSettings();
+     }
+     if (a === "bell") return openBell();
++    if (a === "ytcookiespick") {
++      const pick=document.createElement('input');pick.type='file';pick.accept='.txt,text/plain';
++      pick.onchange=async()=>{const f=pick.files[0];if(!f)return;if(f.size>200*1024)return toast('Выберите cookies.txt до 200 КиБ, экспортированный только для YouTube.','warn');
++        b.disabled=true;try{await api('/api/youtube/access',{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:f});if(S.view==='settings'&&S.stab==='downloads')await drawSettings();toast('Файл cookies подключён. Повторите загрузку нужного видео.','ok');}catch(error){toast(error.message,'warn');}finally{if(b.isConnected)b.disabled=false;}};
++      return pick.click();
++    }
++    if (a === "ytcookiesremove") {b.disabled=true;try{await api('/api/youtube/access',{method:'DELETE'});if(S.view==='settings'&&S.stab==='downloads')await drawSettings();toast('Авторизация YouTube удалена для новых запросов.','ok');}catch(error){toast(error.message,'warn');}finally{if(b.isConnected)b.disabled=false;}return;}
+     if (a === "feedback") return openFeedback("bug");
+     if (a === "report") return openFeedback("bug", d.ctx);
+     if (a === "acctmenu") return openAcct();

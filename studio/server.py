@@ -972,7 +972,7 @@ def create_from_link(body: dict = Body(...)):
             job = jobs.create({"type": "url", "url": url, "name": url}, body.get("options") or {}, creator=creator)
     except (ValueError, TypeError) as e:
         raise HTTPException(400, str(e) if isinstance(e, ValueError) else "Those options aren't valid.")
-    seen = media._PREVIEWS.get(url)  # already looked up while the user was typing: show it straight away
+    seen = media.cached_preview(url)  # only this owner's lookup, which may use a private session
     if seen:
         job.update(title=seen["title"], uploader=seen["uploader"], duration=seen["duration"])
         jobs.save(job)
@@ -2416,6 +2416,35 @@ def put_settings(body: dict = Body(...)):
     except (ValueError, TypeError) as e:
         raise HTTPException(400, str(e))
     return accounts.public_settings()
+
+
+def _youtube_access_result(fn, *args):
+    try:
+        return JSONResponse(fn(*args), headers={"Cache-Control": "private, no-store"})
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from None
+    except OSError:
+        raise HTTPException(503, "Не удалось открыть локальный файл авторизации YouTube. Проверьте доступ к папке данных.") from None
+
+
+@app.get("/api/youtube/access")
+def youtube_access_status():
+    from . import youtube_access
+    return _youtube_access_result(youtube_access.status)
+
+
+@app.put("/api/youtube/access")
+async def youtube_access_save(request: Request):
+    from . import youtube_access
+    _throttle("ytaccess:" + ctx.uid(), 10, 60)
+    data = await request.body()
+    return await run_in_threadpool(_youtube_access_result, youtube_access.save, data)
+
+
+@app.delete("/api/youtube/access")
+def youtube_access_remove():
+    from . import youtube_access
+    return _youtube_access_result(youtube_access.remove)
 
 
 @app.get("/api/accounts")

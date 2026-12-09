@@ -40,6 +40,36 @@ def _routes() -> list:
 
 
 def _yt(url, work):
+    """Public videos stay anonymous; a requested login is used only for this owner."""
+    if not is_youtube(url):
+        return work({})
+    from . import safe, youtube_access
+
+    def signed_in(cookie):
+        try:
+            result = work({"cookiefile": cookie})
+        except Exception as error:
+            # Never put a cookie jar, headers or downloader diagnostics in a job log.
+            raise RuntimeError(safe.youtube_session_error(error)) from None
+        youtube_access.remember(url)
+        return result
+
+    if youtube_access.needed(url):
+        with youtube_access.snapshot(url) as cookie:
+            if cookie:
+                return signed_in(cookie)
+    try:
+        return _yt_public(url, work)
+    except Exception as error:
+        if not safe.youtube_needs_login(error) and not isinstance(error, YouTubeBlocked):
+            raise
+        with youtube_access.snapshot(url) as cookie:
+            if not cookie:
+                raise
+            return signed_in(cookie)
+
+
+def _yt_public(url, work):
     """work(extra yt-dlp options) for a link. For YouTube, every route is tried in turn until one is not refused."""
     global _yt_refused_until, _ROUTE_LAST
     if not is_youtube(url):
@@ -245,6 +275,11 @@ def _caption_words(data: dict) -> list:
 _PREVIEWS: dict = {}
 
 
+def cached_preview(url):
+    from . import ctx
+    return _PREVIEWS.get((ctx.uid_or_none(), url.strip()))
+
+
 def _oembed(url: str) -> dict:
     """YouTube's public oEmbed answer for a video: title, channel and picture, without asking its player. Empty if
     it has none (a channel, a private video...)."""
@@ -267,8 +302,10 @@ def preview(url: str, deep: bool = True) -> dict:
     (the page may only load images from this site). Cached, so retyping a link costs nothing. A YouTube link is
     looked up through oEmbed, never YouTube's player; with deep=False nothing else is ever asked."""
     url = url.strip()
-    if url in _PREVIEWS:
-        return _PREVIEWS[url]
+    from . import ctx
+    key = (ctx.uid_or_none(), url)
+    if key in _PREVIEWS:
+        return _PREVIEWS[key]
     i = _oembed(url) if is_youtube(url) else {}
     if not i:
         if is_youtube(url) and not deep:
@@ -294,7 +331,7 @@ def preview(url: str, deep: bool = True) -> dict:
            "is_live": i["is_live"], "thumb": thumb}
     if len(_PREVIEWS) > 300:
         _PREVIEWS.pop(next(iter(_PREVIEWS)))
-    _PREVIEWS[url] = out
+    _PREVIEWS[key] = out
     return out
 
 
@@ -305,7 +342,7 @@ def save_thumb(job_dir: Path, url: str = "", video: Path = None) -> bool:
     out.parent.mkdir(parents=True, exist_ok=True)
     try:
         if url:
-            p = _PREVIEWS.get(url.strip()) or preview(url)
+            p = cached_preview(url) or preview(url)
             if not p.get("thumb"):
                 return False
             out.write_bytes(base64.b64decode(p["thumb"].split(",", 1)[1]))
