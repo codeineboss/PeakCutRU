@@ -31,8 +31,10 @@ $previousV040 = Join-Path $PackagePath 'previous-v040-ru.patch'
 $upgradeV040 = Join-Path $PackagePath 'upgrade-v040-ru.patch'
 $previousV050 = Join-Path $PackagePath 'previous-v050-ru.patch'
 $upgradeV050 = Join-Path $PackagePath 'upgrade-v050-ru.patch'
-$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021,$previousV022,$previousV030,$previousV031,$previousV040,$previousV050)
-$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021,$upgradeV022,$upgradeV030,$upgradeV031,$upgradeV040,$upgradeV050)
+$previousV060 = Join-Path $PackagePath 'previous-v060-ru.patch'
+$upgradeV060 = Join-Path $PackagePath 'upgrade-v060-ru.patch'
+$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021,$previousV022,$previousV030,$previousV031,$previousV040,$previousV050,$previousV060)
+$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021,$upgradeV022,$upgradeV030,$upgradeV031,$upgradeV040,$upgradeV050,$upgradeV060)
 foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256),
     @($previousV012,$manifest.previous_v012_sha256),@($upgradeV012,$manifest.upgrade_v012_sha256),
     @($previousV013,$manifest.previous_v013_sha256),@($upgradeV013,$manifest.upgrade_v013_sha256),
@@ -42,7 +44,8 @@ foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgrad
     @($previousV030,$manifest.previous_v030_sha256),@($upgradeV030,$manifest.upgrade_v030_sha256),
     @($previousV031,$manifest.previous_v031_sha256),@($upgradeV031,$manifest.upgrade_v031_sha256),
     @($previousV040,$manifest.previous_v040_sha256),@($upgradeV040,$manifest.upgrade_v040_sha256),
-    @($previousV050,$manifest.previous_v050_sha256),@($upgradeV050,$manifest.upgrade_v050_sha256))) {
+    @($previousV050,$manifest.previous_v050_sha256),@($upgradeV050,$manifest.upgrade_v050_sha256),
+    @($previousV060,$manifest.previous_v060_sha256),@($upgradeV060,$manifest.upgrade_v060_sha256))) {
     if (-not (Test-Path -LiteralPath $entry[0] -PathType Leaf) -or
         (Get-FileHash -Algorithm SHA256 -LiteralPath $entry[0]).Hash.ToLowerInvariant() -ne $entry[1]) {
         throw 'Upgrade package checksum mismatch. Existing projects were retained.'

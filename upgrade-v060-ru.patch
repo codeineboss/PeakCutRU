@@ -1,0 +1,1676 @@
+diff --git a/README-RU.txt b/README-RU.txt
+index 1d3c21a..65423b6 100644
+--- a/README-RU.txt
++++ b/README-RU.txt
+@@ -1,4 +1,4 @@
+-PeakCut RU 0.6.0 — русские эфиры и видео, локальный ИИ
++PeakCut RU 0.7.0 — русские эфиры и видео, локальный ИИ
+ 
+ УСТАНОВКА И ОБНОВЛЕНИЕ
+ Скачайте PeakCutRU-Setup.exe со страницы выпуска репозитория
+@@ -106,6 +106,20 @@ F — выбранный клип, I/O — границы по курсору, E
+ Разделы кампаний, расписания и подключения соцсетей убраны из интерфейса.
+ Старые локальные данные этих разделов не удаляются.
+ 
++ПОНЯТНЫЕ СТИЛИ
++В разделе «Стили» выбирайте компоновку по схеме и описанию. Полный кадр
++сохраняет изображение целиком; заполнение экрана обрезает края. Камеру
++стримера нужно выделить на исходнике отдельно от её положения в результате.
++Если собственного примера ещё нет, показан явно подписанный демонстрационный
++ролик. Через выбор примера можно использовать сохранённое видео.
++Сравнивайте исходник и результат на одном отрезке. Схема и быстрый просмотр
++помогают настроить кадр; точную картинку кодирования проверяйте кнопкой
++пробного MP4 на пять секунд. Он создаётся только по запросу, без субтитров
++и заголовков. Направляющие безопасной области в MP4 не попадают.
++Сохранение стиля не перезаписывает готовые клипы. Чтобы применить новое
++оформление к уже готовому клипу, выберите стиль и пересоберите его.
++Подробности и ограничения проверки — TESTING-RU-STYLES.txt.
++
+ Уже обработанные видео автоматически заново не нарезаются. Чтобы получить
+ новую подборку с минимумом 10, добавьте ссылку или файл ещё раз.
+ 
+diff --git a/TESTING-RU-STYLES.txt b/TESTING-RU-STYLES.txt
+new file mode 100644
+index 0000000..c87cf26
+--- /dev/null
++++ b/TESTING-RU-STYLES.txt
+@@ -0,0 +1,78 @@
++PeakCut RU 0.7.0 — понятные стили и проверка кадрирования
++
++ЧЕМ ОТЛИЧАЮТСЯ СТИЛИ
++В каталоге семь основных компоновок с отдельными схемами и описаниями.
++Чёрный фон: исходник целиком на чёрном холсте 9:16, без обрезки и размытия.
++Размытый фон: целый горизонтальный кадр поверх увеличенной размытой копии.
++Полный экран: заполнение 9:16 с обрезкой боков горизонтального исходника.
++Игра и камера сверху/снизу: выбранная область камеры занимает отдельную
++полосу; основное видео занимает оставшееся место. Оба участка кадрируются.
++Игра и камера в углу: небольшая камера поверх основного видео, закрывает
++его часть. Положение и размер камеры можно менять.
++Два собеседника: левая половина исходника сверху, правая снизу. Фиксированное
++деление подходит для неподвижной рассадки; это не слежение за лицами.
++
++В редакторе также доступны увеличение, обрезка слева/справа, круглая камера
++и существующий автоматический подкаст. У подкаста результат зависит от лиц
++и смены планов. Схема и браузерный просмотр не воспроизводят эти переключения;
++их нужно проверять пробным MP4. Старые идентификаторы и пользовательские
++стили сохранены. Похожие старые стили не предлагаются как разные новинки.
++
++КАК НАСТРОИТЬ
++1. Выберите готовую компоновку и нажмите «Настроить копию» либо создайте стиль.
++2. Выберите сохранённое видео для образца. Без доступного видео используется
++   собственный иллюстрированный пример с явно нарисованной камерой, без ИИ.
++   Это учебная схема, а не обнаруженная камера пользователя.
++3. Сравните исходник и результат: общий запуск, пауза и выбор позиции.
++   При смене компоновки или выходе старый просмотр останавливается.
++4. При необходимости выделите область основного видео. Для отдельной камеры
++   выделите её источник на исходнике; затем отдельно двигайте и растягивайте
++   рамку в результате. Источник камеры и её место в клипе — разные настройки.
++5. Включите безопасные поля, чтобы оценить отступы под интерфейс соцсетей.
++   Это приблизительный ориентир, который не добавляется в MP4.
++6. Нажмите «Проверить 5 секунд MP4». Проверьте кадрирование, затем сохраните
++   стиль с понятным именем и при желании назначьте его по умолчанию.
++
++ОГРАНИЧЕНИЯ ПРОСМОТРА
++Образец — до десяти секунд выбранного сохранённого видео, без звука,
++уменьшенный до 640 пикселей по длинной стороне с сохранением пропорций.
++Это не загрузка всего видео заново и не изменение исходного файла.
++Быстрый просмотр средствами браузера приблизительный. Пробный MP4 проходит
++тот же render.render_clip, что готовый клип, и проверяет геометрию на образце.
++Резкость уменьшенного образца не равна качеству полного исходника.
++Проба имеет размер 1080x1920, длится до пяти секунд и не содержит звука,
++субтитров, заголовков или безопасных направляющих. Уже встроенный в исходник
++текст не удаляется. Платная модель и загрузка моделей для проверки не нужны.
++Поиск камеры на своём видео запускается только явной кнопкой; он может
++обращаться к вашей настроенной локальной модели, как и раньше.
++
++ПРОБНЫЕ ФАЙЛЫ И СОХРАНЕНИЕ
++Пробные MP4 доступны только текущему владельцу, поддерживают HTTP Range.
++Кэш — до трёх проверок на пользователя, суммарно до 60 МиБ; одна до 20 МиБ.
++Проверка ограничена 75 секундами, отдельный FFmpeg — 30 секундами.
++При тайм-ауте завершается только собственный процесс проверки с его детьми.
++Занятые Windows-файлы не удаляются принудительно; об ошибке кэша сообщается.
++Повтор той же проверки в работающем приложении использует кэш.
++После смены стиля или образца нужна новая проверка. Кэш временный, его ссылки
++не предназначены для постоянного хранения. Исходники, модели и готовые клипы
++очистка этого кэша не затрагивает. Смена образца в другой вкладке не меняет
++уже начатую пробу: она использует отдельную неизменяемую копию.
++Сохранение стиля само по себе не переписывает готовые MP4. Изменения вступают
++в силу для новых сборок; уже готовый клип нужно пересобрать отдельно.
++
++ПРОВЕРКА
++До правок: полный tests/run.py, 93 группы, успешно.
++tests/test_style_previews.py: настоящий FFmpeg, отличимые края иллюстрации,
++явная подпись образца, отсутствие скрытого поиска камеры при GET/выборе,
++вертикальный исходник без обрезки в образце, приватные MP4/обложки/Range,
++повтор кэша, права другого владельца, защита ссылок и посторонних файлов,
++ограничение кэша, неизменность исходника, смена образца во время пробы,
++тайм-аут/освобождение блокировки, вписывание квадрата и высокого видео.
++Границы цветного изображения в настоящем MP4 проверяют сохранение пропорций.
++Браузерные проверки используют Chromium, реальные API и собственные
++синтетические ролики; сохраняют скриншоты широкого и узкого экранов.
++Итоговые результаты и хэши: verification/styles-v070.json.
++
++Проверки выполнены в Linux. Нативный запуск нового EXE на Windows, мобильный
++Safari/Android-браузер и качество на новом реальном ролике пользователя
++здесь не проверены. Алгоритмы выбора моментов, ASR и модели не менялись.
+diff --git a/studio/config.py b/studio/config.py
+index e7795e0..ccc3319 100644
+--- a/studio/config.py
++++ b/studio/config.py
+@@ -293,7 +293,7 @@ OUT_W, OUT_H, OUT_FPS = 1080, 1920, 30
+ 
+ # The release people are told about: the What's new pop-up (web/index.html WN_VER is the same string), the bell
+ # notice every account gets once, and the "new version" note an open page shows when it is older than this.
+-RELEASE = "2026-12-08"
++RELEASE = "2026-12-08-styles"
+ RELEASE_NOTICE = env("PEAKCUT_RELEASE_NOTICE", "1") == "1"
+ 
+ # https served by PeakCut itself, without a web server in front: both files set, and the site answers on https.
+diff --git a/studio/render.py b/studio/render.py
+index 1dea879..c15b92d 100644
+--- a/studio/render.py
++++ b/studio/render.py
+@@ -202,7 +202,7 @@ def _groups(words, per):
+ 
+ def geometry(src_w, src_h, layout):
+     """Where the video sits in the 1080x1920 frame, and where hook and captions go."""
+-    if src_h >= src_w and layout != "crop":
++    if src_h >= src_w and layout not in ("crop", "fit"):
+         layout = "crop"  # already vertical or square: nothing to gain from a blurred fill
+     if layout not in LAYOUTS:
+         layout = "blur"
+@@ -533,7 +533,8 @@ def _filter(layout, fg_h, facecam=None):
+     if layout == "right":
+         return fill + ":in_w-out_w:0,setsar=1[v0];"
+     if layout == "fit":
+-        return f"[0:v]fps={config.OUT_FPS},scale={W}:{fg_h},pad={W}:{H}:0:(oh-ih)/2:black,setsar=1[v0];"
++        return (f"[0:v]fps={config.OUT_FPS},scale={W}:{H}:force_original_aspect_ratio=decrease:force_divisible_by=2,"
++                f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[v0];")
+     if layout == "split":
+         half = f"scale={W}:{H // 2}:force_original_aspect_ratio=increase,crop={W}:{H // 2}"
+         return (f"[0:v]fps={config.OUT_FPS},split=2[l][r];[l]crop=iw/2:ih:0:0,{half}[t];"
+diff --git a/studio/server.py b/studio/server.py
+index 2c61cbc..0f31b6b 100644
+--- a/studio/server.py
++++ b/studio/server.py
+@@ -1805,6 +1805,33 @@ def default_template(tid: str):
+     return templates.all_templates()
+ 
+ 
++@app.post("/api/templates/preview")
++def style_preview(body: dict = Body(...)):
++    from . import style_preview as checks
++    _throttle("tplcheck:" + ctx.uid(), 6, 60)
++    try:
++        return checks.preview(body)
++    except ValueError as e:
++        raise HTTPException(400, str(e))
++    except RuntimeError as e:
++        raise HTTPException(503, str(e))
++    except OSError:
++        raise HTTPException(503, "Не удалось проверить стиль. Проверьте FFmpeg и свободное место.")
++
++
++@app.get("/api/templates/preview/{token}.{ext}")
++def style_preview_media(token: str, ext: str):
++    from . import style_preview as checks
++    try:
++        path = checks.media_path(token, ext)
++    except (ValueError, OSError):
++        path = None
++    if not path:
++        raise HTTPException(404, "Проверка стиля не найдена.")
++    return FileResponse(path, media_type="video/mp4" if ext == "mp4" else "image/jpeg",
++                        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
++
++
+ @app.get("/api/templates/sample.{ext}")
+ def style_sample(ext: str):
+     """The ten seconds of video (its first picture, and a blurred one) that style previews play."""
+@@ -1812,7 +1839,7 @@ def style_sample(ext: str):
+         raise HTTPException(404)
+     try:
+         mp4, jpg = templates.sample()
+-        if ext == "jpg":
++        if ext == "jpg" and not config.RUSSIAN_PROFILE:
+             templates.sample_cam()
+     except Exception:  # noqa: BLE001
+         raise HTTPException(404, "No sample yet")
+diff --git a/studio/style_preview.py b/studio/style_preview.py
+new file mode 100644
+index 0000000..7499729
+--- /dev/null
++++ b/studio/style_preview.py
+@@ -0,0 +1,182 @@
++"""Five-second style checks, rendered only when requested; no downloads or AI service calls."""
++import hashlib
++import json
++import os
++from pathlib import Path
++import re
++import shutil
++import subprocess
++import sys
++import tempfile
++import threading
++
++from . import config, ctx, media, templates
++from .clip_editor import number, _stop
++
++MAX_BYTES = 60 * 1024 * 1024
++MAX_FILE_BYTES = 20 * 1024 * 1024
++MAX_ITEMS = 3
++PREVIEW_SECONDS = 5
++TOKEN = re.compile(r"[a-f0-9]{64}")
++_encoder = threading.Lock()
++_secret = os.urandom(32)
++
++
++def _folder(create=False):
++    folder = config.user_dir(ctx.uid()) / "style-checks"
++    if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
++        raise ValueError("Папка проверки стилей недоступна.")
++    if create:
++        folder.mkdir(parents=True, exist_ok=True)
++    return folder
++
++
++def _entries():
++    folder = _folder()
++    return [p for p in folder.iterdir() if re.fullmatch(r"[a-f0-9]{64}\.(mp4|jpg)", p.name)
++            and not p.is_symlink() and p.is_file()] if folder.is_dir() else []
++
++
++def media_path(token, ext):
++    if not TOKEN.fullmatch(token) or ext not in ("mp4", "jpg"):
++        return None
++    path = _folder() / f"{token}.{ext}"
++    return path if path.is_file() and not path.is_symlink() else None
++
++
++def _remove(path):
++    try:
++        path.unlink(missing_ok=True)
++        return True
++    except OSError:
++        return False
++
++
++def _clean(keep=None, reserve=0):
++    """Only exact disposable filenames, never footage or arbitrary user files."""
++    entries = _entries()
++    videos = sorted((p for p in entries if p.suffix == ".mp4"), key=lambda p: p.stat().st_mtime, reverse=True)
++    retained = [keep] if keep else []
++    for path in videos:
++        if path == keep:
++            continue
++        if len(retained) < MAX_ITEMS - bool(reserve):
++            retained.append(path)
++        else:
++            _remove(path)
++            _remove(path.with_suffix(".jpg"))
++    entries = _entries()
++    total = sum(p.stat().st_size for p in entries)
++    for path in sorted(entries, key=lambda p: p.stat().st_mtime):
++        if total <= MAX_BYTES - reserve:
++            break
++        size = path.stat().st_size
++        if path != keep and (not keep or path != keep.with_suffix(".jpg")) and _remove(path):
++            total -= size
++    entries = _entries()
++    if reserve and (sum(p.stat().st_size for p in entries) > MAX_BYTES - reserve or
++                    len([p for p in entries if p.suffix == ".mp4"]) >= MAX_ITEMS):
++        raise RuntimeError("Закройте старые проверки стиля: кэш ещё занят проигрывателем.")
++
++
++def _response(token, start, duration, cached):
++    return {"url": f"/api/templates/preview/{token}.mp4", "cover_url": f"/api/templates/preview/{token}.jpg",
++            "cached": cached, "start": start, "duration": duration, "width": 1080, "height": 1920,
++            "expires_in": 0, "note": "Проверка без звука. Геометрия совпадает с экспортом MP4; исходник не изменён."}
++
++
++def preview(body):
++    if not isinstance(body.get("look"), dict):
++        raise ValueError("Выберите стиль для проверки.")
++    look = templates.clean_look(body["look"])
++    look["cap"]["show"] = look["hook"]["show"] = False
++    try:
++        with templates._sample_lock:
++            source, _ = templates.sample()
++            info = templates.sample_info()
++            stat = source.stat()
++            camera = look.get("cam_src") or templates._sample_cam_quiet()
++    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
++        raise RuntimeError("Не удалось подготовить исходник для проверки. Выберите другое видео и повторите попытку.") from None
++    duration = min(PREVIEW_SECONDS, info["duration"])
++    start = round(max(0., min(number(body.get("start", 0)), max(0., info["duration"] - duration))), 3)
++    if look.get("cam") and not camera:
++        raise ValueError("Выделите камеру стримера на исходном кадре перед проверкой этого стиля.")
++    if look["layout"] == "gameplay" and not look.get("cam"):
++        raise ValueError("Для камеры в углу выберите стиль «Игра и камера в углу» и выделите камеру на исходнике.")
++    signature = [ctx.uid(), str(source.resolve()), stat.st_mtime_ns, stat.st_size, look, camera, start, duration, 1]
++    token = hashlib.sha256(_secret + json.dumps(signature, sort_keys=True).encode()).hexdigest()
++    if media_path(token, "mp4") and media_path(token, "jpg"):
++        return _response(token, start, duration, True)
++    if not _encoder.acquire(blocking=False):
++        raise RuntimeError("Другая проверка стиля ещё готовится. Повторите через несколько секунд.")
++    work = None
++    try:
++        folder = _folder(create=True)
++        from . import load
++        if shutil.disk_usage(folder).free < (load.MIN_FREE_DISK_GB * 1024**3 + MAX_FILE_BYTES):
++            raise RuntimeError("Недостаточно свободного места для проверки стиля.")
++        _clean(reserve=MAX_FILE_BYTES)
++        work = Path(tempfile.mkdtemp(prefix="style-check-", dir=config.TMP_DIR))
++        with templates._sample_lock:
++            source, _ = templates.sample()
++            current = source.stat()
++            if (current.st_mtime_ns, current.st_size) != (stat.st_mtime_ns, stat.st_size):
++                raise RuntimeError("Пример видео изменился. Нажмите проверку ещё раз.")
++            snapshot = work / "source.mp4"
++            shutil.copyfile(source, snapshot)
++        payload = {"source": str(snapshot.resolve()), "out": str(work.resolve()), "look": look,
++                   "camera": camera, "start": start, "duration": duration, "width": info["width"], "height": info["height"]}
++        environment = dict(os.environ, PEAKCUT_PROFILE="ru", PEAKCUT_FETCH_MODEL="0", PEAKCUT_UPDATE_CHECK="0")
++        process = subprocess.Popen([sys.executable, "-m", "studio.style_preview", "--worker"], cwd=config.ROOT,
++                                   stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
++                                   env=environment, creationflags=media.NO_WINDOW, start_new_session=os.name != "nt")
++        try:
++            process.communicate(json.dumps(payload).encode(), timeout=75)
++        except BaseException:
++            _stop(process)
++            raise
++        video, cover = work / "check.mp4", work / "check.jpg"
++        if process.returncode or not video.is_file() or not cover.is_file() or not 100 < video.stat().st_size < MAX_FILE_BYTES:
++            raise RuntimeError("Не удалось собрать проверку стиля. Исходник сохранён; попробуйте другую компоновку.")
++        target = folder / f"{token}.mp4"
++        video.replace(target)
++        cover.replace(target.with_suffix(".jpg"))
++        _clean(keep=target)
++        ctx.bump()
++        return _response(token, start, duration, False)
++    except subprocess.TimeoutExpired:
++        raise RuntimeError("Проверка стиля не уложилась в 75 секунд. Попробуйте более простую компоновку.") from None
++    finally:
++        if work:
++            shutil.rmtree(work, ignore_errors=True)
++        _encoder.release()
++
++
++def _worker():
++    from . import render
++    data = json.loads(sys.stdin.buffer.read(32768))
++    render.RENDER_SECONDS = 30
++    if data["look"].get("layout") == "podcast":
++        try:
++            import cv2
++            cv2.setNumThreads(2)
++        except ImportError:
++            pass
++    real_run = subprocess.run
++
++    def bounded_run(command, *args, **kwargs):
++        if isinstance(command, list) and command and Path(command[0]).name.lower() in ("ffmpeg", "ffmpeg.exe"):
++            command = [*command[:-1], "-threads", "2", "-filter_complex_threads", "1", command[-1]]
++        return real_run(command, *args, **kwargs)
++
++    subprocess.run = bounded_run
++    render.render_clip(Path(data["source"]), Path(data["out"]), "check",
++                       {"start": data["start"], "end": data["start"] + data["duration"], "look": data["look"], "captions": False},
++                       [], data["width"], data["height"], {"cam": data["camera"]})
++
++
++if __name__ == "__main__":
++    if sys.argv[1:] != ["--worker"]:
++        raise SystemExit(2)
++    _worker()
+diff --git a/studio/templates.py b/studio/templates.py
+index da2d800..76283cf 100644
+--- a/studio/templates.py
++++ b/studio/templates.py
+@@ -59,6 +59,22 @@ BUILTIN = [
+     {"id": "b-podcast", "name": "Podcast split", "look": _look(LEGACY["bounce"], layout="podcast")},
+     {"id": "b-cam", "name": "Cam on top", "look": _look(LEGACY["bounce"], layout="crop", cam={"x": 0, "y": 0, "w": 100, "h": 40})},
+ ]
++# Clean exports differ by framing and camera placement, not caption decoration.
++BUILTIN += [
++    {"id": "b-game-top", "name": "Игра и камера сверху", "look": _look(layout="crop", cam={"x": 0, "y": 0, "w": 100, "h": 30})},
++    {"id": "b-game-bottom", "name": "Игра и камера снизу", "look": _look(layout="crop", cam={"x": 0, "y": 70, "w": 100, "h": 30})},
++    {"id": "b-game-corner", "name": "Игра и камера в углу", "look": _look(layout="crop", cam={"x": 62, "y": 3, "w": 35, "h": 22})},
++    {"id": "b-split", "name": "Два собеседника", "look": _look(layout="split")},
++]
++CATALOG = {
++    "b-black": ("Весь исходный кадр без обрезки. Свободное место сверху, снизу или по бокам остаётся чёрным.", "Видео целиком; дальнейший монтаж в CapCut.", False),
++    "b-bounce": ("Весь горизонтальный кадр по центру; свободное место заполняет его размытая копия.", "Разговоры и реакции, когда важно сохранить края кадра.", False),
++    "b-full": ("Видео заполняет вертикальный экран. Боковые части горизонтального кадра обрезаются.", "Крупный план в центре кадра.", False),
++    "b-game-top": ("Отдельно выбранная камера сверху, игровой кадр снизу. Оба участка могут обрезаться по краям.", "Реакция стримера и игровой момент одновременно.", True),
++    "b-game-bottom": ("Игровой кадр сверху, отдельно выбранная камера снизу. Оба участка могут обрезаться по краям.", "Важные детали игры в верхней части экрана.", True),
++    "b-game-corner": ("Игра занимает экран, выбранная камера поверх неё справа сверху. Камера закрывает часть игры.", "Игровые клипы с небольшой камерой.", True),
++    "b-split": ("Левая половина исходника сверху, правая снизу. Кадрирование фиксированное, без слежения за лицами.", "Два участника, которые остаются по разные стороны кадра.", False),
++}
+ DEFAULT_ID = "b-black" if config.RUSSIAN_PROFILE else "b-bounce"
+ _BY_ID = {t["id"]: t for t in BUILTIN}
+ 
+@@ -181,13 +197,17 @@ def all_templates() -> dict:
+     """Everything the Templates page and the pickers need: ready-made ones first, then the account's own."""
+     from . import render                 # (render uses this module, so it is fetched here)
+     d = _read()
+-    hq = lambda t: dict(t, look=clean_look(t["look"]), hq=render.needed_height(t["look"]) > 1080)                         # noqa: E731
++    def hq(t):
++        meta = CATALOG.get(t["id"])
++        return dict(t, look=clean_look(t["look"]), hq=render.needed_height(t["look"]) > 1080,
++                    curated=bool(meta), description=meta[0] if meta else "Сохранённое оформление: параметры можно изменить в редакторе.",
++                    purpose=meta[1] if meta else "Ваши настройки оформления.", manual_camera=meta[2] if meta else bool(t["look"].get("cam")))
+     return {"builtin": [hq(dict(t, builtin=True)) for t in copy.deepcopy(BUILTIN)], "own": [hq(t) for t in d["list"]],
+             "default": default_id(d), "fonts": dict(FONTS), "anims": ANIMS, "layouts": LAYOUT_NAMES,
+             # how big each font's letters are for its caption size, so the browser preview matches the clip
+             "em": {n: round(render._Font.get(n).em(1), 4) for n in FONTS},
+             "hk": {n: round(render.hook_scale(n), 4) for n in FONTS},
+-            "sample_cam": _sample_cam_quiet(), "sample_v": sample_v()}
++            "sample_cam": _sample_cam_quiet(), "sample_v": sample_v(), "sample": sample_info()}
+ 
+ 
+ def _sample_cam_quiet():
+@@ -349,77 +369,169 @@ def pick_sample(job_id: str):
+     j = next((x for x in jobs.list_jobs() if x["id"] == job_id), None)
+     if not j or not _job_sources(j):
+         raise KeyError("That video can't be used for previews.")
+-    d = config.user_dir(ctx.uid())
+-    (d / "style-sample-pick.txt").write_text(job_id, encoding="utf-8")
+-    for n in ("style-sample.txt", "style-sample-cam.json"):
+-        (d / n).unlink(missing_ok=True)
+-    sample()
+-    return sample_cam()
++    with _sample_lock:
++        d = config.user_dir(ctx.uid())
++        (d / "style-sample-pick.txt").write_text(job_id, encoding="utf-8")
++        for n in ("style-sample.txt", "style-sample-cam.json"):
++            (d / n).unlink(missing_ok=True)
++        sample()
++        ctx.bump()
++        return _sample_cam_quiet() if config.RUSSIAN_PROFILE else sample_cam()
+ 
+ 
+ def sample_v() -> int:
+     """Changes when the preview video does (so pages fetch the new one)."""
+     f = config.user_dir(ctx.uid()) / "style-sample.mp4"
+-    return int(f.stat().st_mtime) if f.is_file() else 0
++    return f.stat().st_mtime_ns // 1_000_000 if f.is_file() else 0
++
++
++SAMPLE_VERSION = 2
++DEMO_KEY = "illustration-v2"
++DEMO_CAM = {"x": 16 / 640, "y": 192 / 360, "w": 156 / 640, "h": 144 / 360}
++_sample_lock = threading.RLock()
++
++
++def _sample_probe(path):
++    import subprocess
++    from . import media
++    data = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
++                                     "stream=width,height:format=duration", "-of", "json", str(path)],
++                                    capture_output=True, timeout=10, creationflags=media.NO_WINDOW, check=True).stdout)
++    stream = data["streams"][0]
++    return {"width": int(stream["width"]), "height": int(stream["height"]), "duration": round(float(data["format"]["duration"]), 3)}
++
++
++def sample_info():
++    """Safe description only; never reveal an original path or start a model."""
++    d = config.user_dir(ctx.uid())
++    try:
++        meta = json.loads((d / "style-sample-info.json").read_text(encoding="utf-8"))
++        if (d / "style-sample.mp4").is_file() and meta.get("version") == SAMPLE_VERSION:
++            return {**{k: meta[k] for k in ("kind", "width", "height", "duration", "version", "label")}, "has_camera": bool(_sample_cam_quiet())}
++    except (OSError, ValueError, KeyError):
++        pass
++    return {"kind": "demo", "width": 640, "height": 360, "duration": SAMPLE_SECONDS, "version": SAMPLE_VERSION,
++            "label": "Учебный пример: игра и камера. Без звука.", "has_camera": False}
++
++
++def _demo_frames(folder):
++    """Our own illustrated footage: visible edges, game action and a known camera rectangle."""
++    import math
++    from PIL import Image, ImageDraw, ImageFont
++    font = lambda size: ImageFont.truetype(str(config.ROOT / "studio" / "fonts" / "NotoSans-Bold.ttf"), size)
++    for frame in range(24):
++        image = Image.new("RGB", (640, 360), "#173b77")
++        draw = ImageDraw.Draw(image)
++        draw.rectangle((4, 4, 635, 355), outline="#ffffff", width=4)
++        # Distinct edge markers show what centre, left and right crops discard.
++        draw.rectangle((10, 12, 84, 162), fill="#00c2a8")
++        draw.rectangle((555, 12, 629, 162), fill="#a449df")
++        draw.text((18, 25), "ЛЕВО", fill="white", font=font(15))
++        draw.text((559, 25), "ПРАВО", fill="white", font=font(14))
++        draw.polygon([(90, 240), (185, 84), (278, 240)], fill="#208eac")
++        draw.polygon([(360, 240), (468, 60), (571, 240)], fill="#295c9e")
++        draw.rectangle((180, 250, 548, 340), fill="#2d6b4a")
++        for x in range(180, 550, 25):
++            draw.line((x, 250, x - 65, 340), fill="#54a375", width=1)
++        draw.text((238, 20), "ИГРОВОЙ КАДР", fill="white", font=font(19))
++        draw.rounded_rectangle((242, 48, 400, 76), radius=5, fill="#0d213d")
++        draw.text((264, 50), "СЧЁТ  12 : 08", fill="#ffdc5a", font=font(16))
++        # A subject and moving ball remain obvious even in a small style thumbnail.
++        x = 324 + int(38 * math.sin(frame * math.tau / 24))
++        draw.ellipse((x - 15, 135, x + 15, 165), fill="#ffdc5a")
++        draw.rounded_rectangle((x - 20, 165, x + 20, 226), radius=7, fill="#f34f63")
++        draw.line((x - 10, 226, x - 23, 255), fill="#ffffff", width=9)
++        draw.line((x + 10, 226, x + 25, 255), fill="#ffffff", width=9)
++        draw.ellipse((430 - frame * 3, 220, 448 - frame * 3, 238), fill="#ffed9b", outline="white", width=2)
++        # Explicitly drawn camera: these fractional bounds are also supplied to previews.
++        draw.rectangle((16, 192, 172, 336), fill="#ffd087", outline="white", width=3)
++        draw.rectangle((20, 196, 168, 218), fill="#a83356")
++        draw.text((35, 197), "КАМЕРА", fill="white", font=font(14))
++        draw.rounded_rectangle((44, 290, 144, 332), radius=16, fill="#663fc4")
++        draw.ellipse((61, 229, 127, 295), fill="#ffb58b", outline="#643626", width=3)
++        draw.arc((61, 224, 127, 277), 180, 355, fill="#55302b", width=14)
++        draw.ellipse((77, 253, 81, 259), fill="#182c50")
++        draw.ellipse((108, 253, 112, 259), fill="#182c50")
++        draw.arc((81, 266, 109, 282), 5, 175, fill="#8b394a", width=3)
++        image.save(folder / f"frame{frame:02d}.png")
+ 
+ 
+ def sample() -> tuple:
+-    """(video, picture) the style previews play: ten silent seconds of the video the account picked for it, else its
+-    newest video, so people see their styles on their own footage; or moving colours when they have none yet.
+-    Made once and kept; a blurred picture of it is kept too (style-sample-blur.jpg), for the fill behind the video."""
++    with _sample_lock:
++        return _make_sample()
++
++
++def _make_sample() -> tuple:
++    """A silent ten-second copy, preserving the chosen video's full frame and aspect ratio."""
+     import subprocess
++    import tempfile
+     from . import jobs, media
+     d = config.user_dir(ctx.uid())
+     d.mkdir(parents=True, exist_ok=True)
+     mp4, jpg, made, blur = d / "style-sample.mp4", d / "style-sample.jpg", d / "style-sample.txt", d / "style-sample-blur.jpg"
++    info = d / "style-sample-info.json"
+     picked, cands = _picked(), []
+-    for j in jobs.list_jobs():
+-        if j["id"] == picked:
+-            cands = _job_sources(j) + cands
++    for job in jobs.list_jobs():
++        if job["id"] == picked:
++            cands = _job_sources(job) + cands
+         else:
+-            cands += _job_sources(j)[:2]
++            cands += _job_sources(job)[:2]
+         if len(cands) >= 12 and not picked:
+             break
+     cands = list(dict.fromkeys(cands))[:12]
+-    # kept once made, so previews don't change with every new video; made again when its video is gone (or when it
+-    # was the moving colours and there's a video now)
+-    if mp4.is_file() and mp4.stat().st_size > 20000 and jpg.is_file() and blur.is_file() and made.is_file():
+-        was = made.read_text(encoding="utf-8")
+-        if (was == "colours" and not cands) or (was != "colours" and Path(was).is_file()):
++    was = made.read_text(encoding="utf-8") if made.is_file() else ""
++    try:
++        cache_meta = json.loads(info.read_text(encoding="utf-8"))
++        current_version = cache_meta.get("version", 0)
++    except (OSError, ValueError):
++        current_version, cache_meta = 0, {}
++    if mp4.is_file() and mp4.stat().st_size > 20000 and jpg.is_file() and blur.is_file() and info.is_file():
++        if current_version == SAMPLE_VERSION and ((was == DEMO_KEY and cache_meta.get("attempts", []) == cands) or (was not in ("colours", DEMO_KEY) and Path(was).is_file())):
+             return mp4, jpg
+     tmp = d / "style-sample.tmp.mp4"
+ 
+     def make(inp):
+-        subprocess.run(["ffmpeg", "-y", "-v", "error", *inp, "-an", "-vf", "scale=640:360:force_original_aspect_ratio=increase,crop=640:360,fps=24",
+-                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)],
+-                       capture_output=True, timeout=120, creationflags=media.NO_WINDOW)
+-        return tmp.is_file() and tmp.stat().st_size > 20000          # a real few seconds of video, not an empty file
+-
+-    ok, key = False, "colours"
+-    for src in cands:
+-        try:      # how long this file really is (a recording's piece is much shorter than the recording)
+-            dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src],
+-                                       capture_output=True, text=True, timeout=30, creationflags=media.NO_WINDOW).stdout.strip() or 0)
+-        except (ValueError, subprocess.SubprocessError, OSError):
+-            continue
+-        if dur < 3:
++        tmp.unlink(missing_ok=True)
++        process = subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", *inp, "-an", "-vf",
++                                  "scale=640:640:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1,fps=24",
++                                  "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p",
++                                  "-movflags", "+faststart", str(tmp)], capture_output=True, timeout=120, creationflags=media.NO_WINDOW)
++        return process.returncode == 0 and tmp.is_file() and tmp.stat().st_size > 20000
++
++    ok, key = False, DEMO_KEY
++    for source in cands:
++        try:
++            duration = _sample_probe(source)["duration"]
++            if duration < 3:
++                continue
++            start = max(0., min(duration * .3, duration - SAMPLE_SECONDS - 1)) if duration > SAMPLE_SECONDS + 2 else 0.
++            if make(["-ss", f"{start:.1f}", "-t", str(SAMPLE_SECONDS), "-i", source]):
++                ok, key = True, source
++                break
++        except (ValueError, KeyError, subprocess.SubprocessError, OSError):
+             continue
+-        start = max(0.0, min(dur * 0.3, dur - SAMPLE_SECONDS - 1)) if dur > SAMPLE_SECONDS + 2 else 0.0
+-        if make(["-ss", f"{start:.1f}", "-t", str(SAMPLE_SECONDS), "-i", src]):
+-            ok, key = True, src
+-            break
+-    if not ok and not make(["-f", "lavfi", "-i", f"gradients=s=640x360:c0=0x5B3B2C:c1=0xC26A3A:c2=0x3A5A6B:c3=0xFF8B33:speed=0.03:d={SAMPLE_SECONDS}"]):
+-        raise RuntimeError("Couldn't make the style preview video")
++    if not ok:
++        with tempfile.TemporaryDirectory(prefix="style-demo-", dir=config.TMP_DIR) as frames:
++            frames = Path(frames)
++            _demo_frames(frames)
++            if not make(["-stream_loop", "-1", "-framerate", "24", "-i", str(frames / "frame%02d.png"), "-t", str(SAMPLE_SECONDS)]):
++                raise RuntimeError("Не удалось создать учебный пример стилей.")
+     tmp.replace(mp4)
+-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "0", "-i", str(mp4), "-frames:v", "1", "-q:v", "4", str(jpg)],
+-                   capture_output=True, timeout=60, creationflags=media.NO_WINDOW, check=True)
+-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(jpg), "-vf", "scale=96:54,boxblur=6:2,eq=brightness=-0.14:saturation=1.15,scale=320:180",
+-                    "-q:v", "5", str(blur)], capture_output=True, timeout=60, creationflags=media.NO_WINDOW, check=True)
++    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp4), "-frames:v", "1", "-q:v", "4", str(jpg)],
++                   capture_output=True, timeout=30, creationflags=media.NO_WINDOW, check=True)
++    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(jpg), "-vf",
++                    "scale=96:54,boxblur=6:2,eq=brightness=-0.14:saturation=1.15,scale=320:180", "-q:v", "5", str(blur)],
++                   capture_output=True, timeout=30, creationflags=media.NO_WINDOW, check=True)
+     made.write_text(key, encoding="utf-8")
+-    (d / "style-sample-cam.json").unlink(missing_ok=True)
++    info.write_text(json.dumps({**_sample_probe(mp4), "version": SAMPLE_VERSION, "attempts": cands, "kind": "demo" if key == DEMO_KEY else "video",
++                               "label": "Учебный пример: игра и камера. Без звука." if key == DEMO_KEY else "Ваше видео: полный кадр. Проверка без звука."}, ensure_ascii=False), encoding="utf-8")
++    if key == DEMO_KEY:
++        (d / "style-sample-cam.json").write_text(json.dumps({"cam": DEMO_CAM}), encoding="utf-8")
++    elif key != was:
++        (d / "style-sample-cam.json").unlink(missing_ok=True)
++    ctx.bump()
+     return mp4, jpg
+ 
+-
+ def sample_cam():
+     """Where the streamer's cam is in the preview video (so previews show the real cam in a style's cam box), or None."""
+     from . import facecam
+@@ -433,6 +545,9 @@ def sample_cam():
+     if not mp4.is_file():
+         return None
+     src = (d / "style-sample.txt").read_text(encoding="utf-8") if (d / "style-sample.txt").is_file() else ""
++    if src == DEMO_KEY:
++        f.write_text(json.dumps({"cam": DEMO_CAM}), encoding="utf-8")
++        return copy.deepcopy(DEMO_CAM)
+     try:      # looked for in the full video it was cut from: the preview itself is too small to read well
+         cam = facecam.find([src if src != "colours" and Path(src).is_file() else mp4], 12)
+     except Exception:  # noqa: BLE001
+diff --git a/tests/run.py b/tests/run.py
+index 82fc390..f7e0d22 100644
+--- a/tests/run.py
++++ b/tests/run.py
+@@ -104,6 +104,7 @@ def main() -> int:
+                 ("content schedule: by day, moved, posted now, owner only", ["tests/test_schedule.py"]),
+                 ("a campaign posts its clips by itself: score, gap, daily limit", ["tests/test_campaign_autopost.py"]),
+                 ("templates: ready-made and own, picked per video or streamer, old looks kept", ["tests/test_templates.py"]),
++                ("clear style demos, full-frame samples and private exact MP4 checks", ["tests/test_style_previews.py"]),
+                 ("podcast split screen: two people stacked, one full, switching with the camera", ["tests/test_split.py"]),
+                 ("Twitch ads are left out of recordings", ["tests/test_adskip.py"]),
+                 ("a YouTube post is posted once YouTube has processed it", ["tests/test_youtube_processing.py"]),
+diff --git a/tests/test_style_previews.py b/tests/test_style_previews.py
+new file mode 100644
+index 0000000..f2e0876
+--- /dev/null
++++ b/tests/test_style_previews.py
+@@ -0,0 +1,173 @@
++"""Styles use visible owned demo footage, preserve real source frames, and explicitly render private checks."""
++import hashlib
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++from types import SimpleNamespace
++from unittest.mock import patch
++
++sys.path.insert(0, '.')
++checks = 0
++
++
++def check(name, ok):
++    global checks
++    assert ok, name
++    checks += 1
++    print('PASS ' + name)
++
++
++def pixel(path, x, y):
++    from PIL import Image
++    with Image.open(path) as image:
++        return image.convert('RGB').getpixel((x, y))
++
++
++def main(folder):
++    os.environ.update(PEAKCUT_DATA=str(folder / 'data'), DATABASE_URL='', PEAKCUT_PROFILE='ru', PEAKCUT_ACCOUNTS='0',
++                      PEAKCUT_FETCH_MODEL='0', PEAKCUT_UPDATE_CHECK='0', PEAKCUT_MIN_FREE_DISK_GB='0')
++    from fastapi.testclient import TestClient
++    from studio import auth, config, ctx, db, facecam, jobs, render, server, style_preview as preview, templates
++    db.init()
++    client = TestClient(server.app, base_url=config.PUBLIC_URL, headers={'Origin': config.PUBLIC_URL})
++    owner = auth.local_user().id
++    try:
++        with ctx.as_user(owner), patch.object(facecam, 'find', side_effect=AssertionError('No AI discovery')):
++            root = config.user_dir(owner)
++            root.mkdir(parents=True, exist_ok=True)
++            # A previous brown fallback is the only disposable content replaced.
++            (root / 'style-sample.txt').write_text('colours')
++            source, picture = templates.sample()
++            info = templates.sample_info()
++            check('fallback is explicitly labelled as a silent illustrative demo', info['kind'] == 'demo' and 'Учебный' in info['label'] and info['width'] == 640 and info['height'] == 360)
++            left, right = pixel(picture, 40, 90), pixel(picture, 590, 90)
++            check('demo has visibly different left and right edges instead of one brown gradient', left[1] > left[0] + 80 and right[0] > right[1] + 50)
++            check('demo supplies a known illustrated camera without running face detection', templates._sample_cam_quiet()['x'] == 16 / 640)
++            stamp = source.stat().st_mtime_ns
++            check('unchanged demo is reused', templates.sample()[0].stat().st_mtime_ns == stamp)
++            catalog = templates.all_templates()
++            curated = [x for x in catalog['builtin'] if x['curated']]
++            check('curated styles explain their purpose and camera requirements', len(curated) == 7 and all(x['description'] and x['purpose'] for x in curated) and sum(x['manual_camera'] for x in curated) == 3)
++            check('old builtins and defaults remain available', templates.get('b-hype') and templates.get('b-cam') and templates.default_id() == 'b-black')
++        with patch.object(facecam, 'find', side_effect=AssertionError('No AI discovery')):
++            image_response = client.get('/api/templates/sample.jpg')
++        check('opening a RU sample image never calls face discovery', image_response.status_code == 200)
++        look = templates.get('b-black')['look']
++        before = hashlib.sha256(source.read_bytes()).hexdigest()
++        result = client.post('/api/templates/preview', json={'look': look, 'start': 0})
++        check('explicit button renders a five-second MP4 using the real renderer', result.status_code == 200 and result.json()['duration'] == 5 and not result.json()['cached'])
++        data = result.json()
++        check('preview API contains no filesystem paths', str(folder) not in result.text and not any(k in data for k in ('path', 'source_path')))
++        content = client.get(data['url'], headers={'Range': 'bytes=0-99'})
++        check('owned preview supports byte ranges and private no-store caching', content.status_code == 206 and len(content.content) == 100 and 'private' in content.headers['cache-control'] and 'no-store' in content.headers['cache-control'])
++        check('preview cover is available privately', client.get(data['cover_url']).status_code == 200)
++        with ctx.as_user(owner):
++            token = data['url'].rsplit('/', 1)[-1][:-4]
++            rendered = preview.media_path(token, 'mp4')
++            video_info = templates._sample_probe(rendered)
++            cover = preview.media_path(token, 'jpg')
++            check('style check is a real full-resolution vertical file', video_info['width'] == 1080 and video_info['height'] == 1920 and 4.9 < video_info['duration'] < 5.2)
++            check('fit exports black bars and an unchanged full source frame', max(pixel(cover, 540, 100)) < 8 and pixel(cover, 65, 800)[1] > pixel(cover, 65, 800)[0] + 50)
++        with patch.object(preview.subprocess, 'Popen', side_effect=AssertionError('No duplicate render')):
++            cached = client.post('/api/templates/preview', json={'look': look, 'start': 0})
++        check('an unchanged request uses the cached exact render', cached.status_code == 200 and cached.json()['cached'] and cached.json()['url'] == data['url'])
++        check('style checking never modifies source footage', hashlib.sha256(source.read_bytes()).hexdigest() == before)
++
++        with ctx.as_user(owner):
++            # Replacing the selected sample while the encoder starts cannot change its copied input.
++            original_bytes = source.read_bytes()
++            launch = preview.subprocess.Popen
++            snapshots = []
++            def replace_sample(command, *args, **kwargs):
++                if len(command) > 2 and command[1:3] == ['-m', 'studio.style_preview']:
++                    snapshots.extend(config.TMP_DIR.glob('style-check-*/source.mp4'))
++                    source.write_bytes(b'changed in another tab')
++                return launch(command, *args, **kwargs)
++            try:
++                with patch.object(preview.subprocess, 'Popen', side_effect=replace_sample):
++                    race = preview.preview({'look': look, 'start': 1})
++                check('a source change during encoding cannot replace the immutable render snapshot', snapshots and not race['cached'] and preview.media_path(race['url'].rsplit('/', 1)[-1][:-4], 'mp4').is_file())
++            finally:
++                source.write_bytes(original_bytes)
++            version = templates.sample_v()
++            stamp = source.stat().st_mtime_ns
++            os.utime(source, ns=(stamp + 2_000_000, stamp + 2_000_000))
++            check('sample cache versions distinguish changes within the same second', templates.sample_v() > version)
++            def timeout(*args, **kwargs):
++                raise subprocess.TimeoutExpired('owned-worker', 75)
++            fake = SimpleNamespace(communicate=timeout)
++            with patch.object(preview.subprocess, 'Popen', return_value=fake), patch.object(preview, '_stop') as stop:
++                try:
++                    preview.preview({'look': look, 'start': 2})
++                    failed = False
++                except RuntimeError:
++                    failed = True
++            check('timed-out workers are stopped and their temporary source copies removed', failed and stop.call_args.args == (fake,) and not list(config.TMP_DIR.glob('style-check-*')))
++            check('preview encoder lock is released after timeout', preview._encoder.acquire(blocking=False))
++            preview._encoder.release()
++
++        other, _ = auth._create('style-other@example.com', 'Other style owner', password_hash='x')
++        auth.mark_verified(other.id)
++        with patch.object(auth, '_local', other):
++            check('another account cannot read the private video token', client.get(data['url']).status_code == 404)
++            check('another account cannot read the private cover token', client.get(data['cover_url']).status_code == 404)
++        check('arbitrary media names cannot expose files', client.get('/api/templates/preview/not-a-token.mp4').status_code == 404)
++        with ctx.as_user(owner):
++            cache = preview._folder()
++            link = cache / ('f' * 64 + '.mp4')
++            try:
++                link.symlink_to(source)
++            except OSError as error:
++                if os.name != 'nt' or getattr(error, 'winerror', None) != 1314:
++                    raise
++                print('SKIP symlink check: Windows does not allow this account to create links')
++            else:
++                check('symlink cache entries are never served', preview.media_path('f' * 64, 'mp4') is None)
++            protected = cache / 'keep-user-note.txt'
++            protected.write_text('keep')
++            for n in range(5):
++                (cache / (f'{n:064x}' + '.mp4')).write_bytes(b'x' * 100)
++            preview._clean()
++            check('cache retains at most three checks and preserves unrelated files', len([p for p in preview._entries() if p.suffix == '.mp4']) <= 3 and protected.read_text() == 'keep' and source.exists())
++            (root / 'style-sample-cam.json').unlink()
++        missing_cam = client.post('/api/templates/preview', json={'look': templates.get('b-game-top')['look']})
++        check('camera styles require explicit selected source when no cached camera exists', missing_cam.status_code == 400 and 'Выделите камеру' in missing_cam.text)
++        with ctx.as_user(owner):
++            job = jobs.create({'type': 'file', 'name': 'Vertical source'}, {}, enqueue=False)
++            original = Path(job['dir']) / 'source.mp4'
++            subprocess.run(['ffmpeg', '-nostdin', '-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=180x320:rate=24', '-t', '4',
++                            '-c:v', 'libx264', '-threads', '1', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', str(original)], check=True)
++            job.update(status='done', source_path=str(original), clips=[])
++            jobs.save(job)
++            original_hash = hashlib.sha256(original.read_bytes()).hexdigest()
++            with patch.object(facecam, 'find', side_effect=AssertionError('No AI discovery')):
++                templates.pick_sample(job['id'])
++            actual = templates.sample_info()
++            check('choosing vertical footage retains the full original aspect ratio', actual['kind'] == 'video' and actual['width'] == 360 and actual['height'] == 640)
++            check('choosing a sample never alters the source or saved pick', hashlib.sha256(original.read_bytes()).hexdigest() == original_hash and templates._picked() == job['id'])
++            check('square and tall black-background styles retain fit geometry', render.geometry(320, 320, 'fit')[0] == 'fit' and render.geometry(180, 640, 'fit')[0] == 'fit')
++            # Render two small real checks: the square circle keeps its shape; tall footage gets side bars.
++            for label, width, height in [('square', 240, 240), ('tall', 120, 480)]:
++                image_source = folder / f'{label}.mp4'
++                subprocess.run(['ffmpeg', '-nostdin', '-y', '-v', 'error', '-f', 'lavfi', '-i', f'color=c=lime:s={width}x{height}:r=5',
++                                '-t', '0.4', '-c:v', 'libx264', '-threads', '1', '-pix_fmt', 'yuv420p', str(image_source)], check=True)
++                out = folder / label
++                render._qsv_ok = False
++                got = render.render_clip(image_source, out, 'shape', {'start': 0, 'end': .4, 'look': look}, [], width, height)
++                jpg = out / got['cover']
++                check(label + ' fit has black padding and undistorted green image', max(pixel(jpg, 10, 10)) < 10 and pixel(jpg, 540, 960)[1] > 180)
++                check(label + ' fit preserves exact source aspect ratio',
++                      (max(pixel(jpg, 540, 400)) < 10 and pixel(jpg, 540, 430)[1] > 180 and pixel(jpg, 540, 1490)[1] > 180 and max(pixel(jpg, 540, 1510)) < 10) if label == 'square' else
++                      (max(pixel(jpg, 290, 960)) < 10 and pixel(jpg, 310, 960)[1] > 180 and pixel(jpg, 770, 960)[1] > 180 and max(pixel(jpg, 790, 960)) < 10))
++        print(f'{checks} checks passed')
++    finally:
++        client.close()
++        db.engine.dispose()
++
++
++if __name__ == '__main__':
++    with tempfile.TemporaryDirectory(prefix='pc-styles-preview-') as temp:
++        main(Path(temp))
+diff --git a/tests/test_windows_upgrade.ps1 b/tests/test_windows_upgrade.ps1
+index a6b71e1..0827769 100644
+--- a/tests/test_windows_upgrade.ps1
++++ b/tests/test_windows_upgrade.ps1
+@@ -21,7 +21,8 @@ try {
+     $previous031=Join-Path $Root 'previous-v031-ru.patch';$delta031=Join-Path $Root 'upgrade-v031-ru.patch'
+     $previous040=Join-Path $Root 'previous-v040-ru.patch';$delta040=Join-Path $Root 'upgrade-v040-ru.patch'
+     $previous050=Join-Path $Root 'previous-v050-ru.patch';$delta050=Join-Path $Root 'upgrade-v050-ru.patch'
+-    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030,$previous031,$previous040,$previous050);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030,$delta031,$delta040,$delta050)
++    $previous060=Join-Path $Root 'previous-v060-ru.patch';$delta060=Join-Path $Root 'upgrade-v060-ru.patch'
++    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030,$previous031,$previous040,$previous050,$previous060);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030,$delta031,$delta040,$delta050,$delta060)
+     $fresh=Join-Path $testRoot 'fresh'
+     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'applied') 'Fresh installation receives latest full patch'
+     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated latest installation is idempotent'
+@@ -225,7 +226,7 @@ try {
+     $personal050=Join-Path $from050 'README.md';[IO.File]::AppendAllText($personal050,"`nMy 0.5.0 personal note`n")
+     $personalHash050=(Get-FileHash $personal050).Hash
+     Check ((Initialize-PeakCutCheckout $git $from050 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.5.0 receives full-video timeline and clean exports'
+-    foreach($name in @('studio/server.py','studio/render.py','studio/templates.py','web/index.html','tools/install_ru.ps1')) {
++    foreach($name in @('studio/server.py','studio/render.py','studio/templates.py','studio/style_preview.py','tests/test_style_previews.py','web/index.html','tools/install_ru.ps1')) {
+         Check ((Get-FileHash (Join-Path $from050 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "Timeline upgrade installs current $name"
+     }
+     foreach($name in $saved050.Keys){Check ([IO.File]::ReadAllText((Join-Path $from050 $name)) -eq $saved050[$name]) "Saved $name survives 0.5.0 upgrade"}
+@@ -249,6 +250,53 @@ try {
+     foreach($file in $afterFiles050){if(-not $hashes050.ContainsKey($file.FullName) -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne $hashes050[$file.FullName]){$unchanged050=$false}}
+     Check $unchanged050 'Refused full-video timeline and clean exports upgrade retains every checkout file byte for byte'
+     Check ((Assert-PeakCutGit $git @('-C',$edited050,'ls-files','--stage')) -eq $indexEntries050) 'Refused full-video timeline and clean exports upgrade retains all original staged file contents'
++    $from060=Join-Path $testRoot 'from060'
++    Initialize-PeakCutCheckout $git $from060 $source $base $previous060 | Out-Null
++    foreach($folder in @('data/clips','data/sources','data/ollama')){New-Item -ItemType Directory (Join-Path $from060 $folder) -Force | Out-Null}
++    $saved060=@{
++        '.env'="PEAKCUT_DATA=data`nPEAKCUT_LANG=ru`nPEAKCUT_AI_MODELS=gemma3:4b`n";
++        'storage.json'='{"data":"data"}';
++        'data/ai.json'='{"models":["gemma3:4b"],"key":"private-styles-fixture"}';
++        'data/creators.json'='[{"name":"saved-streamer","lang":"ru"}]'
++    }
++    foreach($name in $saved060.Keys){[IO.File]::WriteAllText((Join-Path $from060 $name),$saved060[$name])}
++    $binary060=@{
++        'data/clips/existing.mp4'=[byte[]]@(0,255,1,128,16,32,64,0);
++        'data/sources/original.mp4'=[byte[]]@(255,0,128,127,2,3,5,8,13,21);
++        'data/app.db'=[byte[]]@(83,81,76,105,116,101,0,255,128);
++        'data/ollama/model-cache'=[byte[]]@(1,2,0,255,128,64)
++    }
++    $binaryHashes060=@{};foreach($name in $binary060.Keys){
++        [IO.File]::WriteAllBytes((Join-Path $from060 $name),$binary060[$name])
++        $binaryHashes060[$name]=(Get-FileHash (Join-Path $from060 $name)).Hash
++    }
++    $personal060=Join-Path $from060 'README.md';[IO.File]::AppendAllText($personal060,"`nMy 0.6.0 personal note`n")
++    $personalHash060=(Get-FileHash $personal060).Hash
++    Check ((Initialize-PeakCutCheckout $git $from060 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.6.0 receives clear style previews and source framing'
++    foreach($name in @('studio/server.py','studio/render.py','studio/templates.py','studio/style_preview.py','tests/test_style_previews.py','web/index.html','tools/install_ru.ps1')) {
++        Check ((Get-FileHash (Join-Path $from060 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "Styles upgrade installs current $name"
++    }
++    foreach($name in $saved060.Keys){Check ([IO.File]::ReadAllText((Join-Path $from060 $name)) -eq $saved060[$name]) "Saved $name survives 0.6.0 upgrade"}
++    foreach($name in $binaryHashes060.Keys){Check ((Get-FileHash (Join-Path $from060 $name)).Hash -eq $binaryHashes060[$name]) "Existing binary $name survives 0.6.0 upgrade byte for byte"}
++    Check ((Get-FileHash $personal060).Hash -eq $personalHash060) 'Unrelated personal edit survives 0.6.0 upgrade'
++    Check ((Initialize-PeakCutCheckout $git $from060 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.6.0 upgrade is idempotent'
++    $edited060=Join-Path $testRoot 'edited060'
++    Initialize-PeakCutCheckout $git $edited060 $source $base $previous060 | Out-Null
++    foreach($folder in @('data/clips','data/sources','data/ollama')){New-Item -ItemType Directory (Join-Path $edited060 $folder) -Force | Out-Null}
++    foreach($name in $saved060.Keys){[IO.File]::WriteAllText((Join-Path $edited060 $name),$saved060[$name])}
++    foreach($name in $binary060.Keys){[IO.File]::WriteAllBytes((Join-Path $edited060 $name),$binary060[$name])}
++    [IO.File]::AppendAllText((Join-Path $edited060 'web/index.html'),"`n<!-- Personal style editor customization -->`n")
++    $hashes060=@{};foreach($file in Get-ChildItem -LiteralPath $edited060 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]'){
++        $hashes060[$file.FullName]=(Get-FileHash -LiteralPath $file.FullName).Hash
++    }
++    $indexEntries060=Assert-PeakCutGit $git @('-C',$edited060,'ls-files','--stage')
++    $refused060=$false;try{Initialize-PeakCutCheckout $git $edited060 $source $base $patch $previousPatches $deltas|Out-Null}catch{$refused060=$true}
++    Check $refused060 'Edited 0.6.0 style editor is refused without overwriting it'
++    $afterFiles060=@(Get-ChildItem -LiteralPath $edited060 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]')
++    $unchanged060=$afterFiles060.Count -eq $hashes060.Count
++    foreach($file in $afterFiles060){if(-not $hashes060.ContainsKey($file.FullName) -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne $hashes060[$file.FullName]){$unchanged060=$false}}
++    Check $unchanged060 'Refused clear style previews and source framing upgrade retains every checkout file byte for byte'
++    Check ((Assert-PeakCutGit $git @('-C',$edited060,'ls-files','--stage')) -eq $indexEntries060) 'Refused clear style previews and source framing upgrade retains all original staged file contents'
+     $edited=Join-Path $testRoot 'edited';Initialize-PeakCutCheckout $git $edited $source $base $previous | Out-Null
+     $target=Join-Path $edited 'tools/start_ru.ps1';[IO.File]::AppendAllText($target,"`n# Personal launcher edit`n")
+     $hashes=@{};foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')){$hashes[$name]=(Get-FileHash (Join-Path $edited "tools/$name")).Hash}
+diff --git a/tools/install_ru.ps1 b/tools/install_ru.ps1
+index c9faa73..e02c9d2 100644
+--- a/tools/install_ru.ps1
++++ b/tools/install_ru.ps1
+@@ -31,8 +31,10 @@ $previousV040 = Join-Path $PackagePath 'previous-v040-ru.patch'
+ $upgradeV040 = Join-Path $PackagePath 'upgrade-v040-ru.patch'
+ $previousV050 = Join-Path $PackagePath 'previous-v050-ru.patch'
+ $upgradeV050 = Join-Path $PackagePath 'upgrade-v050-ru.patch'
+-$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021,$previousV022,$previousV030,$previousV031,$previousV040,$previousV050)
+-$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021,$upgradeV022,$upgradeV030,$upgradeV031,$upgradeV040,$upgradeV050)
++$previousV060 = Join-Path $PackagePath 'previous-v060-ru.patch'
++$upgradeV060 = Join-Path $PackagePath 'upgrade-v060-ru.patch'
++$previousPatches = @($previousPatch,$previousV012,$previousV013,$previousV020,$previousV021,$previousV022,$previousV030,$previousV031,$previousV040,$previousV050,$previousV060)
++$upgradePatches = @($upgradePatch,$upgradeV012,$upgradeV013,$upgradeV020,$upgradeV021,$upgradeV022,$upgradeV030,$upgradeV031,$upgradeV040,$upgradeV050,$upgradeV060)
+ foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgradePatch,$manifest.upgrade_patch_sha256),
+     @($previousV012,$manifest.previous_v012_sha256),@($upgradeV012,$manifest.upgrade_v012_sha256),
+     @($previousV013,$manifest.previous_v013_sha256),@($upgradeV013,$manifest.upgrade_v013_sha256),
+@@ -42,7 +44,8 @@ foreach ($entry in @(@($previousPatch,$manifest.previous_patch_sha256),@($upgrad
+     @($previousV030,$manifest.previous_v030_sha256),@($upgradeV030,$manifest.upgrade_v030_sha256),
+     @($previousV031,$manifest.previous_v031_sha256),@($upgradeV031,$manifest.upgrade_v031_sha256),
+     @($previousV040,$manifest.previous_v040_sha256),@($upgradeV040,$manifest.upgrade_v040_sha256),
+-    @($previousV050,$manifest.previous_v050_sha256),@($upgradeV050,$manifest.upgrade_v050_sha256))) {
++    @($previousV050,$manifest.previous_v050_sha256),@($upgradeV050,$manifest.upgrade_v050_sha256),
++    @($previousV060,$manifest.previous_v060_sha256),@($upgradeV060,$manifest.upgrade_v060_sha256))) {
+     if (-not (Test-Path -LiteralPath $entry[0] -PathType Leaf) -or
+         (Get-FileHash -Algorithm SHA256 -LiteralPath $entry[0]).Hash.ToLowerInvariant() -ne $entry[1]) {
+         throw 'Upgrade package checksum mismatch. Existing projects were retained.'
+diff --git a/verification/styles-v070.json b/verification/styles-v070.json
+new file mode 100644
+index 0000000..2d1543f
+--- /dev/null
++++ b/verification/styles-v070.json
+@@ -0,0 +1,383 @@
++{
++  "version": "0.7.0-ru",
++  "checked_on": "2026-12-09",
++  "status": "passed",
++  "environment": "Linux cloud, isolated synthetic test media; user Windows PC unavailable",
++  "baseline": {
++    "groups": 93,
++    "status": "passed",
++    "log_sha256": "c595e4fd5a19ab9260735916e5259b8cb40eee2b28783e4cad299ace91012c02"
++  },
++  "final_suite": {
++    "groups": 94,
++    "status": "passed",
++    "new_style_checks": 32,
++    "log_sha256": "b65ca8a6a994f1f1e59bdb1faa11f9c6fa1b50e3ff797036bf1c9534ce83b647"
++  },
++  "final_style_group_repeat": {
++    "checks": 32,
++    "status": "passed",
++    "log_sha256": "51b1695e343e213ee3743e4f54d0ac57bdd423056b4fa32bc5decc582e1fdd04",
++    "reason": "After using a verified second account and allowing unsupported Windows symlink creation to skip that single test."
++  },
++  "real_api_browser_ffmpeg": {
++    "fixture": "Owned synthetic 12s H264/AAC moving test picture; no AI, external media or quality claims",
++    "checks": [
++      "choose owned source through actual API",
++      "catalogue contains distinct explanatory layouts",
++      "catalogue no longer autoplays many video decoders",
++      "each layout has a description and diagram",
++      "source and result presented together",
++      "chosen sample has true dimensions and is labelled own video",
++      "fit previews preserve aspect using contain",
++      "RU caption and heading controls remain removed",
++      "explicit play advances actual source",
++      "pause keeps source stationary",
++      "seek updates source cursor",
++      "changing layout pauses the removed comparison decoder",
++      "safe guide visible only as preview overlay",
++      "polling preserves paused cursor",
++      "explicit button creates real five second MP4",
++      "actual rendered MP4 can be downloaded",
++      "preview is H264 1080x1920, no audio/subtitle tracks",
++      "real duration within one frame of five seconds",
++      "black preset produces pure black empty background",
++      "preview media supports private HTTP Range",
++      "same exact request reuses bounded cached render",
++      "custom style persists through actual save and reload",
++      "mobile editor has no horizontal page overflow",
++      "mobile exact preview button remains reachable",
++      "leaving styles pauses the removed source player",
++      "original source remains byte identical",
++      "no uncaught browser errors"
++    ],
++    "errors": [],
++    "probe": {
++      "streams": [
++        {
++          "index": 0,
++          "codec_name": "h264",
++          "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
++          "profile": "High",
++          "codec_type": "video",
++          "codec_tag_string": "avc1",
++          "codec_tag": "0x31637661",
++          "width": 1080,
++          "height": 1920,
++          "coded_width": 1080,
++          "coded_height": 1920,
++          "closed_captions": 0,
++          "film_grain": 0,
++          "has_b_frames": 2,
++          "sample_aspect_ratio": "1:1",
++          "display_aspect_ratio": "9:16",
++          "pix_fmt": "yuv420p",
++          "level": 40,
++          "chroma_location": "left",
++          "field_order": "progressive",
++          "refs": 1,
++          "is_avc": "true",
++          "nal_length_size": "4",
++          "id": "0x1",
++          "r_frame_rate": "30/1",
++          "avg_frame_rate": "30/1",
++          "time_base": "1/15360",
++          "start_pts": 0,
++          "start_time": "0.000000",
++          "duration_ts": 76800,
++          "duration": "5.000000",
++          "bit_rate": "1366336",
++          "bits_per_raw_sample": "8",
++          "nb_frames": "150",
++          "extradata_size": 47,
++          "disposition": {
++            "default": 1,
++            "dub": 0,
++            "original": 0,
++            "comment": 0,
++            "lyrics": 0,
++            "karaoke": 0,
++            "forced": 0,
++            "hearing_impaired": 0,
++            "visual_impaired": 0,
++            "clean_effects": 0,
++            "attached_pic": 0,
++            "timed_thumbnails": 0,
++            "non_diegetic": 0,
++            "captions": 0,
++            "descriptions": 0,
++            "metadata": 0,
++            "dependent": 0,
++            "still_image": 0,
++            "multilayer": 0
++          },
++          "tags": {
++            "language": "und",
++            "handler_name": "VideoHandler",
++            "vendor_id": "[0][0][0][0]",
++            "encoder": "Lavc61.19.101 libx264"
++          }
++        }
++      ],
++      "format": {
++        "filename": "/workspace/work/styles-root-v070/style-preview.mp4",
++        "nb_streams": 1,
++        "nb_programs": 0,
++        "nb_stream_groups": 0,
++        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
++        "format_long_name": "QuickTime / MOV",
++        "start_time": "0.000000",
++        "duration": "5.000000",
++        "size": "856627",
++        "bit_rate": "1370603",
++        "probe_score": 100,
++        "tags": {
++          "major_brand": "isom",
++          "minor_version": "512",
++          "compatible_brands": "isomiso2avc1mp41",
++          "encoder": "Lavf61.7.103"
++        }
++      }
++    },
++    "status": "passed"
++  },
++  "portrait_camera_browser": {
++    "status": "pass",
++    "realLocalApi": true,
++    "media": "Synthetic portrait source and illustrated landscape source; no user video or AI models used",
++    "firstLoadDemoToRealMetadata": true,
++    "portraitSourceAspectPreserved": true,
++    "realSamplePicker": true,
++    "sourceAndResultSynchronized": true,
++    "explicitPauseAndScrubNotOverwritten": true,
++    "leftRightCropAlignment": true,
++    "manualCameraSourceMovement": true,
++    "previewGuidesNotSaved": true,
++    "exactMp4": {
++      "duration": 5,
++      "w": 1080,
++      "h": 1920
++    },
++    "exactMp4SilentLabel": true,
++    "exactMp4Download": true,
++    "mobileNoOverflow": true,
++    "presetsNoHorizontalOverflow": true,
++    "curatedCatalogNoCaptionDuplicates": true,
++    "ownStyleSaveReload": true,
++    "noCaptionsRestored": true,
++    "selectionAndTimelineUntouched": true,
++    "pageErrors": []
++  },
++  "timeline_regression": {
++    "fixture": "Synthetic40s H264/AAC testsrc+sine; no AI or selectionquality claim",
++    "checks": [
++      "full-duration timeline and both clip segments present",
++      "overlapping clips use separate lanes",
++      "real source HTTP Range responds206 exactbytes",
++      "campaign/schedule/social entrypoints removed from sidebar",
++      "mousewheel zoom reduces visible interval",
++      "zero hotkey restores entire video",
++      "F hotkey works with Russian keyboard layout",
++      "repeatedhandlearrow nudges preservefocus",
++      "polling refresh preserves unsavedtimeline draft",
++      "rejected save retains draft and shows servererror",
++      "timeline draft transfers into perclipeditor",
++      "source mode is ready bydefault in redesignededitor",
++      "removed subtitle control absent in clipeditor",
++      "modal updates existing unsavedtimeline draft",
++      "actual API savesmanualbounds and rebuiltversion",
++      "new MP4 downloads through app",
++      "realrenderduration matches manual8.5seconds",
++      "MP4 has H264/AAC and no subtitletrack",
++      "sourcehash unchanged",
++      "modal draft returns to fulltimeline",
++      "mobilepage has no horizontal overflow",
++      "mobileeditor has reachable controls",
++      "browser has no unhandled errors"
++    ],
++    "errors": [],
++    "probe": {
++      "streams": [
++        {
++          "index": 0,
++          "codec_name": "h264",
++          "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
++          "profile": "High",
++          "codec_type": "video",
++          "codec_tag_string": "avc1",
++          "codec_tag": "0x31637661",
++          "width": 1080,
++          "height": 1920,
++          "coded_width": 1080,
++          "coded_height": 1920,
++          "closed_captions": 0,
++          "film_grain": 0,
++          "has_b_frames": 2,
++          "sample_aspect_ratio": "1:1",
++          "display_aspect_ratio": "9:16",
++          "pix_fmt": "yuv420p",
++          "level": 40,
++          "chroma_location": "left",
++          "field_order": "progressive",
++          "refs": 1,
++          "is_avc": "true",
++          "nal_length_size": "4",
++          "id": "0x1",
++          "r_frame_rate": "30/1",
++          "avg_frame_rate": "30/1",
++          "time_base": "1/15360",
++          "start_pts": 507,
++          "start_time": "0.033008",
++          "duration_ts": 131072,
++          "duration": "8.533333",
++          "bit_rate": "1013415",
++          "bits_per_raw_sample": "8",
++          "nb_frames": "256",
++          "extradata_size": 47,
++          "disposition": {
++            "default": 1,
++            "dub": 0,
++            "original": 0,
++            "comment": 0,
++            "lyrics": 0,
++            "karaoke": 0,
++            "forced": 0,
++            "hearing_impaired": 0,
++            "visual_impaired": 0,
++            "clean_effects": 0,
++            "attached_pic": 0,
++            "timed_thumbnails": 0,
++            "non_diegetic": 0,
++            "captions": 0,
++            "descriptions": 0,
++            "metadata": 0,
++            "dependent": 0,
++            "still_image": 0,
++            "multilayer": 0
++          },
++          "tags": {
++            "language": "und",
++            "handler_name": "VideoHandler",
++            "vendor_id": "[0][0][0][0]",
++            "encoder": "Lavc61.19.101 libx264"
++          }
++        },
++        {
++          "index": 1,
++          "codec_name": "aac",
++          "codec_long_name": "AAC (Advanced Audio Coding)",
++          "profile": "LC",
++          "codec_type": "audio",
++          "codec_tag_string": "mp4a",
++          "codec_tag": "0x6134706d",
++          "sample_fmt": "fltp",
++          "sample_rate": "48000",
++          "channels": 1,
++          "channel_layout": "mono",
++          "bits_per_sample": 0,
++          "initial_padding": 0,
++          "id": "0x2",
++          "r_frame_rate": "0/0",
++          "avg_frame_rate": "0/0",
++          "time_base": "1/48000",
++          "start_pts": 0,
++          "start_time": "0.000000",
++          "duration_ts": 408000,
++          "duration": "8.500000",
++          "bit_rate": "155982",
++          "nb_frames": "400",
++          "extradata_size": 5,
++          "disposition": {
++            "default": 1,
++            "dub": 0,
++            "original": 0,
++            "comment": 0,
++            "lyrics": 0,
++            "karaoke": 0,
++            "forced": 0,
++            "hearing_impaired": 0,
++            "visual_impaired": 0,
++            "clean_effects": 0,
++            "attached_pic": 0,
++            "timed_thumbnails": 0,
++            "non_diegetic": 0,
++            "captions": 0,
++            "descriptions": 0,
++            "metadata": 0,
++            "dependent": 0,
++            "still_image": 0,
++            "multilayer": 0
++          },
++          "tags": {
++            "language": "und",
++            "handler_name": "SoundHandler",
++            "vendor_id": "[0][0][0][0]"
++          }
++        }
++      ],
++      "format": {
++        "filename": "/workspace/work/styles-v070-timeline-review/downloaded.mp4",
++        "nb_streams": 2,
++        "nb_programs": 0,
++        "nb_stream_groups": 0,
++        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
++        "format_long_name": "QuickTime / MOV",
++        "start_time": "0.000000",
++        "duration": "8.566341",
++        "size": "1258081",
++        "bit_rate": "1174906",
++        "probe_score": 100,
++        "tags": {
++          "major_brand": "isom",
++          "minor_version": "512",
++          "compatible_brands": "isomiso2avc1mp41",
++          "title": "Момент 1",
++          "encoder": "Lavf61.7.103",
++          "comment": "Проверка",
++          "description": "Проверка"
++        }
++      }
++    },
++    "status": "passed"
++  },
++  "selection_modules_unchanged_from_v060": {
++    "studio/brain.py": "a5ae4cc9c50c5f654b7ef26c9006e961b67b54e533d58090543abc4595b8bbc3",
++    "studio/ai.py": "d9b759585cffbc7ecf2f9f393f95bb82c6a27aa5e799d5e044ffe21e936171f1",
++    "studio/live.py": "fe3ebf6cd8cbdaaf39fe8986bf3a6e6f8b4cfbe0bbb959e71939e0a510f1fdc6",
++    "studio/jobs.py": "ba992ddb2037ca16c16a9711e89a0a82b98e638fcd00be1ab8d5f115b5e8218e",
++    "studio/transcribe.py": "4779945283c0af845f43b60b46d5e1c7eeff0255a7a1939a3981549a81966328",
++    "studio/asr_worker.py": "60d2ff9d798c8f309ba06cafc55fa0c6647ec26d4bb10cb47b86532f7f1797e2",
++    "studio/vision.py": "0af115a3993273872c0ea51f501cff488a9938da0be0dd0777ce58257ae07317"
++  },
++  "powershell_helper_checks": {
++    "tools": {
++      "passed": 18,
++      "log_sha256": "919e5108de1f0bcd088afe52da1eac7953acc8771644f45eb7522bbc6cf80629"
++    },
++    "ollama": {
++      "passed": 14,
++      "log_sha256": "c92284464eed74db3710b5b0efcd41b952647e3978324abee0902911d570903d"
++    },
++    "vision": {
++      "passed": 16,
++      "log_sha256": "77f930be7f7bf005599805a8a21f99519187ba02033706c0b1d6b65784da036d"
++    }
++  },
++  "native_windows_execution": false,
++  "actual_mobile_device_test": false,
++  "limits": [
++    "The exact preview uses a silent, reduced sample, not original-resolution media.",
++    "Browser previews and safe guides are approximate; automatic podcast switches require MP4 review.",
++    "No claim of new real-video selection quality, Windows execution, Telegram delivery or CapCut testing."
++  ],
++  "source_sha256": {
++    "studio/config.py": "2154a948ace6b674ff99dfc3fc901ace9b6ac43d960e1ab50af5ce261a1b434a",
++    "studio/templates.py": "cb6ee7b796aa29d8f4375dbacfefa9bed82c379dd0724180e160c0e4121a2863",
++    "studio/server.py": "ad3bdd6c46af209eba382c5ea3c22d8e948281165bf862674644f344f5cd0568",
++    "studio/render.py": "b5410f0255ab3cfb7c34bd2abe93e6eefe13f3a296ab253fd488756b167fca38",
++    "studio/style_preview.py": "6021fe2e26721f6301be6d3c9cac8603fe510bc2c0425d67ac60ef29d0198994",
++    "web/index.html": "628282726f24dcd9ea3d361a027a13baf5b9d25834a958ce363a871604c4a3be",
++    "tests/test_style_previews.py": "3f785dd0dd25400ed612d7b23d86b6c81198210accdc63d34245709ad1b2aa08",
++    "tests/run.py": "03861f06f8eed53c51e969af2439245a86b58e5f11a8bb1278edb994313f539c"
++  }
++}
+diff --git a/web/index.html b/web/index.html
+index c2f9a29..d6e0376 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -2270,6 +2270,18 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
+ #clipdlg:has(.ce3){width:min(1180px,calc(100vw - 24px));max-height:calc(100vh - 24px)}.ce3{width:100%;height:min(930px,calc(100vh - 24px));grid-template-columns:minmax(0,1fr) 320px}.ce3 .ce2-l{background:var(--panel,#fff)!important;display:flex;flex-direction:column;overflow:auto;min-width:0}.ce3 .ce2-box{height:clamp(190px,42vh,420px);flex:none;width:100%;background:#000}.ce3 .cd-source-tabs{flex:none}.ce3 #cdeditor{padding:12px}.ce3 .cd-editor{padding:12px;gap:8px;background:var(--panel,#fff)}.ce3 .cd-editor:focus-visible{outline:2px solid var(--brand);outline-offset:2px}.cd-editor-bar{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.cd-editor-bar h3{margin-right:5px}.ce3 .cd-track{height:64px}.ce3 .cd-bounds{gap:16px}.ce3 .cd-bound .row{display:flex;flex-wrap:nowrap}.ce3 .cd-bound .row .btn{flex:1}.ce3 .cd-words{max-height:64px}.ce3 .cd-editor p{font-size:11px}.ce3 .ce2-r{padding:12px;min-width:0}.ce3 .ce-foot{position:sticky;bottom:-12px;background:#fff;padding-bottom:12px}.ce3 .ce3-head{top:-12px}.ce3 #cdsource{background:#000}.ce3 .cd-bound input{font-size:14px;padding:9px}.ce3 .cd-editor>[data-act=cdsavebounds]{font-size:12px;padding:10px}.tp9{background-color:#000}
+ @media(max-width:820px){#clipdlg:has(.ce3){width:calc(100vw - 12px);max-width:calc(100vw - 12px)}.ce3{grid-template-columns:1fr;display:flex;flex-direction:column;overflow:auto;height:calc(100vh - 20px)}.ce3 .ce2-l{overflow:visible;flex:none}.ce3 .ce2-box{height:36vh}.ce3 .ce2-r{overflow:visible;flex:none}.ce3 .ce3-head{position:static}.ce3 .ce-foot{position:static}.jt-axis span:nth-child(even){display:none}.jt-toolbar .btn{padding:5px 7px}.jt-fields{gap:6px}.jt-fields>span{width:100%}.jt-title b{max-width:65%}.job-timeline{padding:10px}.jt-fields label{max-width:none}.jt-fields [data-jta=save]{width:100%}}
+ 
++/* Composition diagrams keep styles understandable before a real source is selected. */
++.tpl-ru .tpl-top{align-items:flex-start;justify-content:space-between;gap:18px}.tpl-ru .tpl-top h2{font-size:20px;margin:0 0 6px}.tpl-ru .tpl-top p{font-size:13px;color:var(--dim);margin:0;max-width:670px;line-height:1.5}
++.tpl-explain{padding:13px 16px;background:var(--muted);border:1px solid var(--line);border-radius:10px;color:var(--dim);font-size:13px;line-height:1.6;margin:20px 0}
++.tpl-ru .tpl-grid{grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:18px}.tpl-ru-card{border:1px solid var(--line);border-radius:12px;padding:12px;align-items:flex-start;gap:7px}.tpl-ru-card.def{border-color:var(--brand)}.tpl-ru-card .tpl-pv{width:100%;background:var(--muted);padding:12px;display:flex;align-items:center;gap:12px;border-radius:8px}.tpl-ru-card .tpl-pv .tpl-diagram{flex:none;width:70px}.tpl-scheme-label{font:500 11px/1.5 system-ui,sans-serif;color:var(--dim);text-align:left;max-width:90px}.tpl-ru-card .tpl-meta{flex-wrap:wrap}.tpl-ru-card .tpl-meta b{white-space:normal;font-size:14px;line-height:1.4}.tpl-ru-card p{font-size:12px;line-height:1.5;margin:0;color:var(--dim);flex:1}.tpl-ru-card>small{font-size:11px;color:var(--faint)}.tpl-ru-card .tpl-acts{margin-top:4px}.tpl-badge{font-size:10px;padding:3px 7px;background:var(--brand-soft);border-radius:5px;color:var(--brand-deep)}
++.tpl-diagram{display:block;aspect-ratio:9/16;width:100%;max-width:100px;overflow:hidden;border-radius:5px;line-height:0;background:#000}.tpl-diagram>svg{display:block;width:100%;height:100%}
++.tpe-ru .tpe-body{grid-template-columns:minmax(330px,420px) minmax(0,1fr);gap:24px}.tpe-ru .tpe-l{top:76px;min-width:0}.tpr-panel{border:1px solid var(--line);border-radius:12px;background:#fff;padding:14px}.tpr-sample{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}.tpr-sample>b{font-size:13px;flex:1}.tpr-sample>span{order:3;flex-basis:100%;font-size:11px;color:var(--dim);line-height:1.4;overflow-wrap:anywhere}.tpr-compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.tpr-compare h4{font-size:12px;margin:0 0 8px}.tpr-original{min-width:0}.tpr-original>small{display:block;font-size:10px;color:var(--faint);margin-top:6px;line-height:1.4}.tpr-source{background:#000;overflow:hidden;border-radius:7px}.tpr-source video{width:100%;height:100%;object-fit:contain;display:block}.tpr-output{min-width:0}.tpe-ru .tpe-stage{border-radius:7px}.tpr-playback{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}.tpr-playback output{font-size:12px;font-variant-numeric:tabular-nums;margin-left:auto}.tpr-playback input{width:100%;accent-color:var(--brand);margin:0}.tpr-safe{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dim);margin:10px 0}.tpr-safe input{accent-color:var(--brand)}.tpr-panel>.tpe-note{font-size:11px;margin:8px 0}.tpr-panel>[data-act=tplexact]{width:100%;font-size:12px}.tpe-ru .tpe-hint{text-align:left;line-height:1.5}.tpr-safe-guide{display:none;position:absolute;z-index:4;inset:7% 17% 20% 7%;border:1px dashed #ffe46c;pointer-events:none;background:transparent}.tpr-safe-guide span{position:absolute;top:0;left:0;font:500 8px/1.3 system-ui;color:#17100b;background:#ffe46c;padding:2px 3px}.tpr-guides .tpr-safe-guide{display:block}.tpe-ru .tp9 [data-pick=video]::after{font-size:8px;padding:3px 4px}.tpe-ru .tp9-cam b{font-size:2.6cqw}.tpe-ru .tp9-cam .rs{width:11px;height:11px}
++.tpr-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.tpr-presets .tpe-opt{display:grid;grid-template-columns:44px minmax(0,1fr);gap:9px;text-align:left;padding:8px;align-items:center}.tpr-presets .tpl-diagram{width:44px}.tpr-presets .tpe-opt span:not(.tpl-diagram){display:flex;flex-direction:column;gap:5px;min-width:0}.tpr-presets b{font-size:12px;line-height:1.35}.tpr-presets small{font-size:10px;font-weight:400;color:var(--dim);line-height:1.35}.tpr-choice{background:var(--muted);border:1px solid var(--line);border-radius:8px;margin-top:12px;padding:11px}.tpr-choice>b{font-size:13px}.tpr-choice p{font-size:12px;color:var(--dim);line-height:1.5;margin:5px 0}.tpr-choice small{font-size:11px;color:var(--faint)}.tpe-ru .tpe-sec .seg{display:flex;max-width:100%;flex-wrap:wrap}.tpe-ru .tpe-sec .seg button{white-space:normal;min-width:0;flex:1}.tpe-ru .tpe-rng{min-width:0}.tpe-ru .tpe-rng input{min-width:0;width:100%}.tpe-ru .tpe-src{max-width:100%}.tpe-ru .tpe-sec h4{font-size:14px}.tpe-ru .tpe-ai{display:flex;gap:5px;flex-wrap:wrap}.tpe-ru .tpe-ai .btn{white-space:normal;height:auto;min-height:30px}
++.tpr-exact{width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:16px;border:1px solid var(--line);border-radius:12px;overflow:auto}.tpr-exact::backdrop{background:rgba(0,0,0,.45)}.tpr-exact-head{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:12px}.tpr-exact-head h3{font-size:15px;margin:0}.tpr-exact video{display:block;max-height:60vh;width:100%;background:#000}.tpr-exact p{font-size:12px;color:var(--dim);line-height:1.5}
++@media(max-width:1120px){.tpe-ru .tpe-body{grid-template-columns:minmax(290px,350px) minmax(0,1fr);gap:18px}.tpr-presets{grid-template-columns:repeat(2,minmax(0,1fr))}.tpr-presets .tpe-opt{grid-template-columns:35px minmax(0,1fr)}.tpr-presets .tpl-diagram{width:35px}}
++@media(max-width:900px){.tpe-ru .tpe-body{grid-template-columns:1fr}.tpe-ru .tpe-l{position:static;max-width:none;width:100%;margin:0}.tpr-compare{grid-template-columns:minmax(0,1fr) minmax(0,180px)}.tpr-original{align-self:center}.tpr-presets{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.tpr-presets .tpe-opt{grid-template-columns:44px minmax(0,1fr)}.tpr-presets .tpl-diagram{width:44px}.tpe-ru .tpe-top{gap:7px}.tpe-ru .tpe-name{flex-basis:150px}.tpl-ru .tpl-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}}
++@media(max-width:480px){.tpl-ru .tpl-top{flex-direction:column}.tpl-ru .tpl-grid{grid-template-columns:1fr}.tpl-ru-card .tpl-pv{justify-content:center}.tpl-ru-card .tpl-pv .tpl-diagram{width:60px}.tpr-panel{padding:10px}.tpr-compare{grid-template-columns:1fr 1fr;gap:10px}.tpr-presets{grid-template-columns:repeat(2,minmax(0,1fr))}.tpr-presets .tpe-opt{grid-template-columns:35px minmax(0,1fr);gap:6px;padding:6px}.tpr-presets .tpl-diagram{width:35px}.tpe-ru .tpe-top .grow{display:none}.tpe-ru .tpe-top>.btn.primary{width:100%}.tpe-ru .tpe-name{max-width:none;width:100%;flex:1}.tpe-ru .tpe-row{gap:6px}.tpe-ru .tpe-row>span{font-size:12px}}
++
+ </style>
+ </head>
+ <body>
+@@ -3100,10 +3112,11 @@ document.addEventListener("keydown", e => {      // the suggestion rows are not
+ /* ---------------------------------------------------------------- What's new
+    The updates of this release: a card above the Home heading, the Updates page with all of them, and a pop-up shown
+    once per release. Plain and formal. */
+-const WN_VER = "2026-12-07";                 // the same string as config.RELEASE on the server
++const WN_VER = "2026-12-08-styles";                 // the same string as config.RELEASE on the server
+ const WN_TITLE = "PeakCut RU";
+ // post: only shown to people who can post from PeakCut yet
+ const WN = [
++  {ic: "sliders", t: "Понятные стили клипов", tag: "0.7.0", d: "Схемы показывают, где будет весь кадр, обрезка и камера. Сравнивайте исходник и результат на одном видео, выделяйте камеру вручную и проверяйте пять секунд настоящего MP4. Безопасные поля видны только в просмотре."},
+   {ic: "bolt", t: "Поиск по речи и изображению", tag: "0.5.0", d: "Прежний отбор по речи сохранён. Визуальная модель отдельно проверяет восемь кадров по порядку и предлагает моменты для просмотра. На странице ИИ для нового режима рекомендуются Qwen 3.5 4B для изображения и его отбора. Сохранённая модель речи остаётся вашей."},
+   {ic: "sliders", t: "Границы клипов", tag: "Редактор", d: "Откройте «Исходник и границы», уточните начало и конец на шкале и пересоберите MP4. Визуальные предложения имеют приблизительные границы."},
+   {ic: "sliders", t: "Русская речь", tag: "RU", d: "Для новых видео и стримеров выбран русский язык. Распознавание со словными тайм-кодами помогает искать моменты; MP4 экспортируется без текста поверх кадра."},
+@@ -3611,6 +3624,7 @@ addEventListener("popstate", e => {
+ });
+ function go(v, tab, fromHistory, advancedContext=false) {
+   $$(".job-timeline video").forEach(v=>v.pause());
++  if(ruLocal()&&S.view==="styles")tplRuTransport(null,false);
+   S.extra=false;
+   if(ruLocal()){ if(["advanced","campaigns","schedule"].includes(v)){v="library";tab="clips";fromHistory=false;} if(v==="settings"&&tab==="apps")tab="alerts"; if(v.startsWith("c:")&&tab==="campaign")tab="clips"; }
+   if (v.startsWith("c:") && !S.creators.some(c => "c:" + c.id === v)) v = "overview";
+@@ -5494,7 +5508,7 @@ S.tpl ||= {builtin: [], own: [], default: "b-bounce", fonts: {}, em: {}, anims:
+ async function loadTpls() { try { S.tpl = await api("/api/templates"); tplFonts(); } catch {} }
+ const tplAll = () => [...S.tpl.own, ...S.tpl.builtin];
+ const tplOf = id => tplAll().find(t => t.id === id) || null;
+-const tplVisible = selected => !ruLocal() ? tplAll() : tplAll().filter(t => !t.builtin || ["b-black","b-bounce","b-full","b-podcast","b-cam",S.tpl.default,selected].includes(t.id));
++const tplVisible = selected => !ruLocal() ? tplAll() : tplAll().filter(t => !t.builtin || t.curated || [S.tpl.default,selected].includes(t.id) || (t.curated==null&&["b-black","b-bounce","b-full"].includes(t.id)));
+ const tplItems = () => tplVisible().map(t => ({v: t.id, label: t.name + (t.id === S.tpl.default ? "  (по умолчанию)" : ""), prev: tplPrev(t.look, {mini: true})}));
+ function tplFonts() {            // the caption fonts, so previews use the same letters as the clips
+   if ($("#tplfonts") || !Object.keys(S.tpl.fonts || {}).length) return;
+@@ -5507,6 +5521,12 @@ const TPL_WORDS = ["да", "ладно", "он", "правда", "сделал",
+ // the captions sit on the line between, and the heading goes in the game
+ function tplGeo(look) {
+   const g = {...campGeo(look.layout)}, m = look.cam;
++  if(ruLocal()&&!look._diagram){
++    const sample=S.tpl.sample||{},sw=(Number(sample.width)||16)*(look.game_src?.w||1),sh=(Number(sample.height)||9)*(look.game_src?.h||1);
++    if(sh>=sw&&look.layout!=="fit"){g.h=1920;g.top=0;}
++    else if(["blur","fit"].includes(look.layout)){g.h=Math.min(1920,Math.round(1080*sh/sw));g.top=(1920-g.h)/2;}
++    if(["crop","left","right","gameplay","split"].includes(look.layout)){g.h=1920;g.top=0;}
++  }
+   if (!m || look.layout === "podcast") return g;
+   const stack = m.w >= 99.6 && (m.y <= 0.3 || m.y + m.h >= 99.7);
+   if (!stack) return g;
+@@ -5518,7 +5538,7 @@ const TPL_STEP = .34;
+ const tplSrc = n => `/api/templates/sample.${n}?v=${S.tpl.sample_v || 0}`;
+ const tplFrame = () => tplSrc("jpg");
+ (function presetDrift() {
+-  $$(".tpe-pre").forEach(el => {
++  if (!ruLocal()) $$(".tpe-pre").forEach(el => {
+     const max = el.scrollWidth - el.clientWidth;
+     if (max <= 2 || el.matches(":hover") || el.contains(document.activeElement)) { el._x = el.scrollLeft; return; }
+     el._dir ||= 1; el._x ??= el.scrollLeft;
+@@ -5586,18 +5606,26 @@ function tplAnim(cap, c, within) {
+ // `o.video` plays the account's sample video in it (every preview on one clock, so they all move together).
+ function tplPrev(look, o = {}) {
+   if(ruLocal()) look={...look,cap:{...look.cap,show:false},hook:{...look.hook,show:false}};
++  const sample=ruLocal()?(S.tpl.sample||{}):{},sw=(Number(sample.width)||16)*(look.game_src?.w||1),sh=(Number(sample.height)||9)*(look.game_src?.h||1);
++  if(ruLocal()&&sh>=sw&&!["crop","fit"].includes(look.layout))look={...look,layout:"crop"};
+   const g = tplGeo(look), pct = v => (v / 19.2).toFixed(2) + "%", h = look.hook;
+   const hookY = h.y != null ? h.y * 19.2 : g.hook;
+   const gv = look.game_src ? tplInset(look.game_src) : "";
+-  const pic = `<img src="${tplSrc("jpg")}" alt="" loading="lazy" decoding="async" style="${gv}">`;
+-  const mov = o.video ? tplVid(gv) : pic;
++  const align=look.layout==="left"?"object-position:left center;":look.layout==="right"?"object-position:right center;":ruLocal()&&look.layout==="fit"&&!g.stack?"object-fit:contain;":"";
++  const pic = `<img src="${tplSrc("jpg")}" alt="" loading="lazy" decoding="async" style="${align}${gv}">`;
++  const mov = o.video ? tplVid(align+gv) : pic;
+   // the fill behind the video is a picture blurred on the server: blurring in the browser made long pages lag
+   const fill = look.layout === "fit" ? "" : `<div class="tp9-fill" style="background-image:url('${tplSrc("blur.jpg")}')"></div>`;
+   const vb = o.edit ? ' data-pick="video" data-name="Видео"' : "";
+-  const half = at => `<div class="tp9-half ${at}"${vb}>${mov}</div>`;
+-  const band = look.layout === "podcast" ? half("up") + half("low")
++  const half = at => {
++    const src=look.game_src||{x:0,y:0,w:1,h:1};
++    const inset=look.layout==="split" ? tplInset({...src,x:src.x+(at==="low"?src.w/2:0),w:src.w/2}) : "";
++    const media=inset?(o.video?tplVid(inset):`<img src="${tplSrc("jpg")}" alt="" style="${inset}">`):mov;
++    return `<div class="tp9-half ${at}"${vb}>${media}</div>`;
++  };
++  const band = ["podcast","split"].includes(look.layout) ? half("up") + half("low")
+     : g.stack ? `<div class="tp9-band" style="top:${pct(g.top)};height:${pct(g.h)}"${vb}>${mov}</div>`
+-    : look.layout === "crop" ? `<div class="tp9-band full"${vb}>${mov}</div>` : `${fill}<div class="tp9-band" style="top:${pct(g.top)};height:${pct(g.h)}"${vb}>${mov}</div>`;
++    : ["crop","left","right","gameplay"].includes(look.layout) ? `<div class="tp9-band full"${vb}>${mov}</div>` : `${fill}<div class="tp9-band" style="top:${pct(g.top)};height:${pct(g.h)}"${vb}>${mov}</div>`;
+   // the cam box: the real cam from the preview video (where it was drawn, else where it was found), else a placeholder;
+   // it plays only in the editor (a page of styles shows its first picture, to stay light)
+   const m = look.layout === "podcast" ? null : look.cam, sc = look.cam_src || S.tpl.sample_cam, view = sc ? tplInset(sc) : "";
+@@ -5619,10 +5647,11 @@ S.tplVis ||= new Set();
+ const tplIO = new IntersectionObserver(es => es.forEach(e => {
+   const el = e.target;
+   if (el.tagName === "VIDEO") {
++    if(ruLocal()&&el.closest(".tpe-ru"))return;
+     if (e.isIntersecting) { if (!el.getAttribute("src")) el.src = el.dataset.src; el.play().catch(() => {}); } else el.pause();
+   } else if (e.isIntersecting) S.tplVis.add(el); else S.tplVis.delete(el);
+ }), {rootMargin: "120px"});
+-function tplWatch() { $$(".tp9[data-play]:not([data-io]),video.tpv:not([data-io])").forEach(el => { el.dataset.io = "1"; tplIO.observe(el); }); }
++function tplWatch() { $$(".tp9[data-play]:not([data-io]),video.tpv:not([data-io])").forEach(el => { el.dataset.io = "1"; if(ruLocal()&&el.closest(".tpe-ru"))return; tplIO.observe(el); }); }
+ // One clock for every preview on screen: the words move every frame, and the videos are kept at the same point,
+ // so a page of styles plays as one. Previews scrolled out of sight cost nothing.
+ (function tplLoop() {
+@@ -5642,7 +5671,7 @@ function tplWatch() { $$(".tp9[data-play]:not([data-io]),video.tpv:not([data-io]
+   if (tick !== S.tplK) {                           // four times a second: new previews, and the videos kept together
+     S.tplK = tick; tplWatch();
+     if (tick % 2 === 0) $$("video.tpv[src]").forEach(v => {
+-      if (v.paused) return;
++      if (v.paused || (ruLocal()&&v.closest(".tpe-ru"))) return;
+       const d = v.duration; if (!d || !isFinite(d)) return;
+       const want = T % d, off = Math.abs(v.currentTime - want);
+       if (off > .25 && off < d - .25) v.currentTime = want;
+@@ -5722,6 +5751,7 @@ async function tplVideoDlg() {
+   } catch (er) { put($(".tpv-list", d), `<div class="dz-empty">${esc(er.message)}</div>`); }
+ }
+ function tplRefresh() {           // every preview open now plays the new video
++  S.tplTransport={t:0,playing:false};
+   if (S.view === "styles") drawTplTab();
+   if ($("#tpldlg")?.open && S.tpdArgs) tplPickDlg(...S.tpdArgs);
+ }
+@@ -5742,6 +5772,7 @@ function tplCard(t) {
+ function drawTplTab(body) {
+   body = body || $("#setbody"); if (!body) return;
+   if (S.tplEdit) return drawTplEditor(body);
++  if(ruLocal()) return tplRuCatalogue(body);
+   body.innerHTML = `<section class="set-sec tpl-sec"><div class="tpl-top"><span class="grow"></span><button class="btn sm ghost" data-act="tplvideo">${ic("film")}Видео для предпросмотра</button><button class="btn primary sm" data-act="tplnew">${ic("plus")}Новый стиль</button></div>
+     ${S.tpl.own.length ? `<h3 class="tpl-h">Мои</h3><div class="tpl-grid">${S.tpl.own.map(tplCard).join("")}</div>` : ""}
+     <h3 class="tpl-h">Готовые</h3><div class="tpl-grid">${tplVisible().filter(t=>t.builtin).map(tplCard).join("")}</div></section>`;
+@@ -5776,7 +5807,7 @@ const LAYOUT_PRESETS = [
+   ["Видео и размытый фон", {layout: "blur", cam: null, cam_style: NO_CAM_LOOK}],
+   ["Увеличение", {layout: "zoom", cam: null, cam_style: NO_CAM_LOOK}],
+   ["Заполнить экран", {layout: "crop", cam: null, cam_style: NO_CAM_LOOK}],
+-  ["Два собеседника", {layout: "podcast", cam: null, cam_style: NO_CAM_LOOK}],
++  ["Подкаст: смена планов", {layout: "podcast", cam: null, cam_style: NO_CAM_LOOK}],
+   ["Камера сверху", {layout: "crop", cam: {x: 0, y: 0, w: 100, h: 40}, cam_style: NO_CAM_LOOK}],
+   ["Камера снизу", {layout: "crop", cam: {x: 0, y: 60, w: 100, h: 40}, cam_style: NO_CAM_LOOK}],
+   ["Камера в углу", {layout: "crop", cam: {x: 4, y: 4, w: 44, h: 17}, cam_style: {r: 18, bw: 4, bc: "FFFFFF"}}],
+@@ -5784,7 +5815,7 @@ const LAYOUT_PRESETS = [
+   ["Левая часть", {layout: "left", cam: null, cam_style: NO_CAM_LOOK}],
+   ["Правая часть", {layout: "right", cam: null, cam_style: NO_CAM_LOOK}],
+   ["Чёрные поля", {layout: "fit", cam: null, cam_style: NO_CAM_LOOK}],
+-  ["Разделённый экран", {layout: "split", cam: null, cam_style: NO_CAM_LOOK}],
++  ["Два собеседника", {layout: "split", cam: null, cam_style: NO_CAM_LOOK}],
+   ["Игра и камера", {layout: "gameplay", cam: null, cam_style: NO_CAM_LOOK}],
+ ];
+ const same = (a, b) => Object.keys(b).every(k => JSON.stringify(a[k] ?? null) === JSON.stringify(b[k] ?? null));
+@@ -5819,7 +5850,102 @@ function tplRoute() {
+   if (k === "new") return tplOpen({name: "Мой стиль", look: tplOf(S.tpl.default).look}, true, true);
+   tplOpen(t, false, true);
+ }
++// RU styles use explicit composition diagrams; a diagram never pretends to be the user's footage.
++function tplStyleInfo(look) {
++  const m=look.cam, layout=look.layout;
++  if(m) return {name:m.w>=99 ? (m.y<1?'Камера сверху':'Камера снизу') : (look.cam_style?.r||0)>=50 ? 'Круглая камера' : 'Камера в углу',
++    description:m.w>=99?'Камера занимает отдельную полосу, основное видео заполняет оставшуюся часть.':'Камера поверх основного видео. Её размер и положение можно менять.',
++    purpose:'Игры и реакции',badge:'Нужна область камеры'};
++  return ({fit:{name:'Весь кадр · чёрный фон',description:'Исходный кадр целиком. Свободное место заполняется чистым чёрным цветом.',purpose:'Без потери краёв',badge:'Весь кадр'},
++    blur:{name:'Весь кадр · размытый фон',description:'Исходный кадр целиком, а его размытая копия заполняет фон.',purpose:'Разговоры и интервью',badge:'Весь кадр'},
++    zoom:{name:'Крупнее · размытый фон',description:'Центр видео увеличен. Часть краёв может не попасть в клип.',purpose:'Акцент на центре',badge:'Есть обрезка'},
++    crop:{name:'Вертикальная обрезка · центр',description:'Видео заполняет 9:16. Боковые края широкого исходника обрезаются.',purpose:'Человек в центре',badge:'Есть обрезка'},
++    left:{name:'Вертикальная обрезка · слева',description:'Видео заполняет экран, сохраняя левую часть исходника.',purpose:'Объект слева',badge:'Есть обрезка'},
++    right:{name:'Вертикальная обрезка · справа',description:'Видео заполняет экран, сохраняя правую часть исходника.',purpose:'Объект справа',badge:'Есть обрезка'},
++    split:{name:'Две половины исходника',description:'Левая половина исходника сверху, правая — снизу. Обе видны одновременно.',purpose:'Два участника рядом',badge:'Фиксированное деление'},
++    podcast:{name:'Подкаст · смена планов',description:'Автоматический выбор общего или крупного плана по лицам. Схема не предсказывает каждое переключение.',purpose:'Разговор нескольких людей',badge:'Автоматический монтаж'},
++    gameplay:{name:'Игра и камера',description:'Камера поверх вертикального кадра игры. Для точной настройки используйте компоновку с ручной камерой.',purpose:'Игровой стрим',badge:'Нужна камера'}})[layout] || {name:'Своя компоновка',description:'Проверьте расположение видео и камеры на своём образце.',purpose:'Свой стиль',badge:'9:16'};
++}
++function tplDiagram(look) {
++  const info=tplStyleInfo(look),m=look.cam,g=tplGeo({...look,_diagram:true}),layout=look.layout;
++  const scene=`<rect width="160" height="90" fill="#bde4dc"/><path d="M0 76L44 25 85 76 119 41 160 79V90H0Z" fill="#70aca0"/><path d="M0 80H160V90H0Z" fill="#3f756a"/><circle cx="42" cy="35" r="13" fill="#ffe1b7"/><path d="M19 81V69Q42 43 65 69V81Z" fill="#e5833e"/><circle cx="118" cy="35" r="13" fill="#ffe1b7"/><path d="M95 81V69Q118 43 141 69V81Z" fill="#7360a5"/><text x="42" y="74" text-anchor="middle" font-size="12" fill="#fff" font-family="system-ui">Л</text><text x="118" y="74" text-anchor="middle" font-size="12" fill="#fff" font-family="system-ui">П</text>`;
++  const frame=(x,y,w,h,view='0 0 160 90',at='xMidYMid',opacity=1)=>`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${view}" preserveAspectRatio="${at} slice" opacity="${opacity}">${scene}</svg>`;
++  let art='';
++  if(['blur','zoom'].includes(layout)&&!m)art=frame(0,0,108,192,'0 0 160 90','xMidYMid',.3);
++  if(['split','podcast'].includes(layout)&&!m)art+=frame(0,0,108,96,'0 0 80 90')+frame(0,96,108,96,'80 0 80 90')+'<path d="M0 96H108" stroke="#fff" stroke-width="2"/>';
++  else if(m&&g.stack)art+=frame(0,g.top/10,108,g.h/10);
++  else if(['crop','left','right','gameplay'].includes(layout))art+=frame(0,0,108,192,'0 0 160 90',layout==='left'?'xMinYMid':layout==='right'?'xMaxYMid':'xMidYMid');
++  else art+=frame(0,g.top/10,108,g.h/10);
++  if(m){const x=m.x*1.08,y=m.y*1.92,w=m.w*1.08,h=m.h*1.92;art+=`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 80 80" preserveAspectRatio="xMidYMid slice"><rect width="80" height="80" fill="#f3c5ac"/><circle cx="40" cy="28" r="17" fill="#ffe9cf"/><path d="M7 83V62Q40 29 73 62V83Z" fill="#ac5436"/></svg><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${look.cam_style?.r?5:0}" fill="none" stroke="#ff8b33" stroke-width="2"/>`;}
++  if(layout==='gameplay'&&!m)art+='<rect x="65" y="6" width="37" height="27" fill="#f3c5ac" stroke="#ff8b33"/><circle cx="83" cy="15" r="6" fill="#ac5436"/>';
++  return `<span class="tpl-diagram" role="img" aria-label="${esc(info.name)}: схема расположения"><svg viewBox="0 0 108 192" aria-hidden="true"><rect width="108" height="192" fill="#000"/>${art}</svg></span>`;
++}
++function tplRuCard(t){
++  const info=tplStyleInfo(t.look),id=esc(t.id),def=t.id===S.tpl.default;
++  return `<article class="tpl-card tpl-ru-card${def?' def':''}"><button type="button" class="tpl-pv" data-act="${t.builtin?'tplcopy':'tpledit'}" data-id="${id}" aria-label="Настроить ${esc(t.name)}">${tplDiagram(t.look)}<span class="tpl-scheme-label">Схема компоновки</span></button><div class="tpl-meta"><b>${esc(t.name)}</b></div>${def?'<span class="tpl-def">По умолчанию</span>':''}<span class="tpl-badge">${esc(info.badge)}</span><p>${esc(t.description||info.description)}</p><small>${esc(t.purpose||info.purpose)}</small><div class="tpl-acts"><button class="btn sm" data-act="${t.builtin?'tplcopy':'tpledit'}" data-id="${id}">${t.builtin?'Настроить копию':'Изменить'}</button>${def?'':`<button class="btn sm ghost" data-act="tpldef" data-id="${id}">По умолчанию</button>`}${t.builtin?'':`<button class="btn sm ghost icon" data-act="tpldel" data-id="${id}" aria-label="Удалить ${esc(t.name)}">${ic('trash')}</button>`}</div></article>`;
++}
++function tplRuCatalogue(body){
++  tplRuTransport(null,false);
++  const ready=tplVisible().filter(t=>t.builtin),own=S.tpl.own;
++  body.innerHTML=`<section class="set-sec tpl-sec tpl-ru"><div class="tpl-top"><div><h2>Как будет выглядеть клип</h2><p>Выберите компоновку, затем проверьте её на одном и том же видео. Экспорт — MP4 без добавленного текста.</p></div><button class="btn primary" data-act="tplnew">${ic('plus')}Создать стиль</button></div><div class="tpl-explain"><b>Видео</b> — основной кадр. <b>Камера</b> — область исходника с лицом стримера; её нужно проверить или выделить вручную. Схемы показывают расположение, а живой просмотр доступен внутри стиля.</div>${own.length?`<h3 class="tpl-h">Мои стили</h3><div class="tpl-grid">${own.map(tplRuCard).join('')}</div>`:''}<h3 class="tpl-h">Готовые компоновки</h3><div class="tpl-grid">${ready.map(tplRuCard).join('')}</div><p class="tpe-note">Изменение стиля влияет на новые клипы. Уже готовые MP4 сохраняют прежний вид.</p></section>`;
++}
++function tplRuEditor(body){
++  body.querySelectorAll('video.tpv').forEach(v=>v.pause());
++  const E=S.tplEdit,info=S.tpl.sample||{};S.tplTransport||={t:0,playing:false};
++  body.innerHTML=`<div class="tpe tpe-ru"><div class="tpe-top"><button class="btn sm ghost" data-act="tplback">← Стили</button><input class="tpe-name" id="tpe_name" maxlength="40" value="${esc(E.name)}" aria-label="Название стиля"><span class="grow"></span><button class="btn primary" data-act="tplsave">${ic('check')}Сохранить стиль</button></div><div class="tpe-body"><div class="tpe-l"><section class="tpr-panel"><div class="tpr-sample"><b>${info.kind==='video'?'Ваше видео':'Демонстрационный образец'}</b><span>${esc(info.label||(info.kind==='video'?'Сохранённый фрагмент':'Выберите своё видео для проверки результата'))}</span><button class="btn sm" data-act="tplvideo">${ic('film')}Выбрать видео</button></div><div class="tpr-compare"><div class="tpr-original"><h4>Исходник</h4><div class="tpr-source" style="aspect-ratio:${Number(info.width)||16}/${Number(info.height)||9}"><video id="tprsource" class="tpv" data-src="${tplSrc('mp4')}" poster="${tplSrc('jpg')}" muted loop playsinline preload="metadata"></video></div><small>Сохраняется соотношение сторон</small></div><div class="tpr-output"><h4>Результат · 9:16</h4><div class="tpe-stage" id="tpestage"></div></div></div><div class="tpr-playback"><button class="btn sm" data-act="tplplay" aria-label="Воспроизвести образец">▶ Воспроизвести</button><output id="tprtime">0:00</output><input id="tprseek" type="range" min="0" max="${Number(info.duration)||10}" step="0.01" value="${S.tplTransport.t}" aria-label="Позиция в видео для предпросмотра"></div><label class="tpr-safe"><input id="tprsafe" type="checkbox"${S.tplSafe?' checked':''}>Показать безопасные поля</label><p class="tpe-note">Поля — ориентир под кнопки соцсетей, в MP4 их не будет. Просмотр в браузере приблизительный; проверка MP4 показывает реальный рендер.</p><button class="btn" data-act="tplexact">Проверить 5 секунд MP4</button><div id="tprrenderstatus" class="tpe-note" role="status"></div></section><p class="tpe-hint">${info.kind==='video'?'': 'Это учебный образец, а не найденная камера вашего стримера. '}Управление просмотром не меняет исходный файл.</p></div><div class="tpe-r"><div class="seg tpe-tabs" role="tablist"><button type="button" role="tab" aria-pressed="true">Компоновка</button></div><div id="tpectl"></div></div></div></div>`;
++  tplPaint();tplCtl();tplRuBindMedia();
++}
++function tplRuCtl(){
++  const E=S.tplEdit,look=E.look,box=$('#tpectl'),m=look.cam,info=tplStyleInfo(look),sample=S.tpl.sample||{},portrait=(Number(sample.height)||9)*(look.game_src?.h||1)>=(Number(sample.width)||16)*(look.game_src?.w||1);
++  const selected=LAYOUT_PRESETS.findIndex(([,v])=>same(look,v));
++  const presetCards=LAYOUT_PRESETS.map(([name,v],i)=>v.layout==='gameplay'&&look.layout!=='gameplay'?'':`<button type="button" class="tpe-opt${i===selected?' on':''}" data-act="tplpre" data-k="layout" data-i="${i}" aria-pressed="${i===selected}">${tplDiagram(v)}<span><b>${esc(name)}</b><small>${esc(tplStyleInfo(v).badge)}</small></span></button>`).join('');
++  const pod=look.layout==='podcast',at=(k,l)=>`<button type="button" class="btn sm${m&&same(m,CAM_AT[k])?' primary':''}" data-act="tplcam" data-k="${k}">${l}</button>`;
++  box.innerHTML=`<section class="tpe-sec"><h4>1. Выберите расположение</h4><div class="tpr-presets">${presetCards}</div><div class="tpr-choice"><b>${esc(info.name)}</b><p>${esc(info.description)}</p><small>${esc(info.purpose)} · ${esc(info.badge)}</small>${portrait&&!["crop","fit"].includes(look.layout)?'<p>Этот исходник уже вертикальный или квадратный: обработчик использует заполнение экрана. Чтобы сохранить весь кадр с полями, выберите «Чёрные поля».</p>':''}</div></section><section class="tpe-sec" id="tpe-part"><h4>2. Что взять из исходника</h4><p class="tpe-note">Весь исходный кадр или только нужная область, например сама игра без панели стримера.</p><div class="seg"><button type="button" data-act="tplgsrc" data-k="all" aria-pressed="${!look.game_src}">Весь исходник</button><button type="button" data-act="tplgsrc" data-k="part" aria-pressed="${!!look.game_src}">Выделить область</button></div>${look.game_src?srcPic('game',look.game_src,'Основное видео'):''}</section>${pod?'<section class="tpe-sec"><h4>3. Подкаст</h4><p class="tpe-note">Смена планов зависит от лиц в каждом фрагменте. Схема и браузерный просмотр не повторяют автоматические переключения. Проверяйте точный MP4 перед использованием.</p></section>':`<section class="tpe-sec"><h4>3. Камера: источник и место в клипе</h4>${m?`<p class="tpe-note"><b>Область в исходнике</b> — откуда взять лицо. <b>Рамка в результате</b> — куда поместить его в вертикальном клипе.</p><div class="seg"><button type="button" data-act="tplcsrc" data-k="draw" aria-pressed="${!!look.cam_src}">Выделить камеру вручную</button><button type="button" data-act="tplcsrc" data-k="ai" aria-pressed="${!look.cam_src}">Поиск камеры</button></div>${look.cam_src?srcPic('cam',look.cam_src,'Источник камеры'):aiPic()}<h4 class="tpe-gap">Место камеры в готовом клипе</h4><div class="tpe-cam">${at('top','Сверху')}${at('bottom','Снизу')}${at('corner','В углу')}<button class="btn sm ghost" data-act="tplcam" data-k="off">Убрать камеру</button></div><p class="tpe-note">Рамку камеры в результате можно двигать и менять за углы. Для точного рендера сначала проверьте её область в исходнике.</p><label class="tpe-row"><span>Скругление</span><div class="tpe-rng"><input type="range" min="0" max="50" value="${look.cam_style?.r||0}" data-tr="cam_style.r" aria-label="Скругление камеры"><b>${look.cam_style?.r||0}%</b></div></label><label class="tpe-row"><span>Толщина рамки</span><div class="tpe-rng"><input type="range" min="0" max="24" value="${look.cam_style?.bw||0}" data-tr="cam_style.bw" aria-label="Толщина рамки камеры"><b>${look.cam_style?.bw||0} px</b></div></label>`:'<p class="tpe-note">Отдельная камера не добавлена. Если в исходнике есть лицо стримера, его можно вывести в отдельную рамку.</p><button class="btn sm" data-act="tplcam" data-k="top">Добавить камеру</button>'}</section>`}`;
++}
++async function tplRuMetadata(root,v){
++  if(root._metadataLoaded)return;root._metadataLoaded=true;
++  try{
++    const out=await api('/api/templates');if(!root.isConnected)return;
++    for(const k of ['sample','sample_cam','sample_v'])if(k in out)S.tpl[k]=out[k];
++    const info=S.tpl.sample||{};
++    const title=root.querySelector('.tpr-sample>b'),label=root.querySelector('.tpr-sample>span'),source=root.querySelector('.tpr-source');
++    if(title)title.textContent=info.kind==='video'?'Ваше видео':'Демонстрационный образец';
++    if(label)label.textContent=info.label||'Выберите своё видео для проверки';
++    if(source)source.style.aspectRatio=`${Number(info.width)||v.videoWidth||16}/${Number(info.height)||v.videoHeight||9}`;
++    const hint=root.querySelector('.tpe-hint');if(hint)hint.textContent=(info.kind==='video'?'':'Это учебный образец, а не найденная камера вашего стримера. ')+'Управление просмотром не меняет исходный файл.';
++    const stage=root.querySelector('#tpestage .tp9');if(stage)stage.dataset.layout='';tplPaint();tplCtl();
++  }catch{} // Viewing a sample remains usable if the metadata refresh fails.
++}
++function tplRuBindMedia(){
++  if(!ruLocal())return;const root=$('.tpe-ru');if(!root)return;
++  const state=S.tplTransport||={t:0,playing:false};
++  root.querySelectorAll('video.tpv').forEach(v=>{if(v.dataset.manual)return;v.dataset.manual='1';v.preload='metadata';v.src=v.dataset.src;
++    v.addEventListener('loadedmetadata',()=>{if(!root.isConnected||!v.isConnected)return;v.currentTime=Math.min(state.t,Math.max(0,v.duration-.05));if(state.playing)v.play().catch(()=>{});if(v.id==='tprsource'){if($('#tprseek'))$('#tprseek').max=v.duration;tplRuMetadata(root,v);}});
++    v.addEventListener('error',()=>{if(root.isConnected&&v.isConnected&&v.id==='tprsource'&&$('#tprrenderstatus')){$('#tprrenderstatus').textContent='Образец недоступен. Выберите другое видео. Схемы компоновок остаются доступны.';}});
++    if(v.id==='tprsource')v.addEventListener('timeupdate',()=>{if(!root.isConnected||!v.isConnected)return;state.t=v.currentTime;const seek=$('#tprseek'),time=$('#tprtime');if(seek&&!seek.matches(':active'))seek.value=state.t;if(time)time.textContent=fmt(state.t);if(!v.paused)root.querySelectorAll('#tpestage video.tpv').forEach(x=>{if(x.readyState&&Math.abs(x.currentTime-state.t)>.18)x.currentTime=state.t;});});
++  });
++  const p=$('#tpestage .tp9');if(p){p.classList.toggle('tpr-guides',!!S.tplSafe);if(!p.querySelector('.tpr-safe-guide'))p.insertAdjacentHTML('beforeend','<div class="tpr-safe-guide" aria-hidden="true"><span>Безопасное поле</span></div>');}
++}
++function tplRuTransport(t,playing){
++  const state=S.tplTransport||={t:0,playing:false};if(t!=null)state.t=Math.max(0,Number(t)||0);if(playing!=null)state.playing=playing;
++  $$('.tpe-ru video.tpv').forEach(v=>{if(t!=null&&v.readyState)v.currentTime=Math.min(state.t,Math.max(0,v.duration-.03));if(playing===true)v.play().catch(()=>{});else if(playing===false)v.pause();});
++  const b=$('[data-act=tplplay]');if(b){b.textContent=state.playing?'Ⅱ Пауза':'▶ Воспроизвести';b.setAttribute('aria-label',state.playing?'Пауза':'Воспроизвести образец');}if($('#tprtime'))$('#tprtime').textContent=fmt(state.t);
++}
++async function tplRuExact(){
++  const b=$('[data-act=tplexact]'),note=$('#tprrenderstatus');if(!b||b.disabled)return;
++  b.disabled=true;note.textContent='Готовим реальный MP4 без субтитров…';tplRuTransport(null,false);
++  try{const out=await send('/api/templates/preview',{look:S.tplEdit.look,start:S.tplTransport?.t||0});
++    if(!b.isConnected)return;note.textContent='Проверка готова. Изменение стиля требует новой проверки.';
++    let d=$('#tprexact');if(!d){d=document.createElement('dialog');d.id='tprexact';d.className='tpr-exact';document.body.append(d);}
++    d.innerHTML=`<form method="dialog"><div class="tpr-exact-head"><h3>Точный MP4 · ${Number(out.duration).toFixed(1)} с</h3><button class="btn sm" value="close">Закрыть</button></div><video controls playsinline preload="metadata" src="${esc(out.url)}" poster="${esc(out.cover_url||'')}"></video><p>Тот же рендер на уменьшенном образце, без звука. Проверяет кадрирование; качество полного клипа может отличаться. Субтитры и безопасные поля не добавляются.</p><a class="btn" href="${esc(out.url)}" download="style-preview.mp4">Скачать проверку MP4</a></form>`;
++    d.addEventListener('close',()=>d.querySelector('video')?.pause(),{once:true});d.showModal();
++  }catch(er){if(note.isConnected)note.textContent=er.message;}finally{b.disabled=false;}
++}
++document.addEventListener('input',e=>{if(e.target.id==='tprseek')tplRuTransport(e.target.value,null);});
++document.addEventListener('change',e=>{if(e.target.id==='tprsafe'){S.tplSafe=e.target.checked;tplRuBindMedia();}});
++
+ function drawTplEditor(body) {
++  if(ruLocal()) return tplRuEditor(body);
+   const E = S.tplEdit;
+   body.innerHTML = `<div class="tpe"><div class="tpe-top"><button class="btn sm ghost" data-act="tplback">${ic("caret").replace("<svg", '<svg class="back"')}Стили</button>
+       <input class="tpe-name" id="tpe_name" maxlength="40" value="${esc(E.name)}" aria-label="Название стиля" placeholder="Название стиля">
+@@ -5841,12 +5967,16 @@ function tplPaint() {
+     old.className = n.className;
+     for (const sel of [".tp9-hook", ".tp9-cap"]) { const a = old.querySelector(":scope > " + sel), b = n.querySelector(":scope > " + sel);
+       if (a && b) a.replaceWith(b); else if (a) a.remove(); else if (b) old.querySelector(":scope > .tp9-guide").before(b); }
++    if(ruLocal())tplRuBindMedia();
+     return;
+   }
++  if(ruLocal())st.querySelectorAll('video.tpv').forEach(v=>v.pause());
+   st.innerHTML = tplPrev(E.look, {edit: true, play: "edit", video: "full", focus});
+   st.querySelector(".tp9").dataset.layout = key;
++  if(ruLocal())tplRuBindMedia();
+ }
+ function tplCtl() {
++  if(ruLocal()){S.tplEdit.look.cam_style||={r:0,bw:0,bc:"FFFFFF"};return tplRuCtl();}
+   const E = S.tplEdit, c = E.look.cap, box = $("#tpectl"); if (!box) return;
+   const tile = (path, v, inner, on, title = "") => `<button type="button" class="tpe-opt${on ? " on" : ""}" data-tf="${path}" data-v="${esc(v)}" aria-pressed="${on}"${title ? ` title="${esc(title)}"` : ""}>${inner}</button>`;
+   const colors = (path, label) => { const cur = path.split(".").reduce((o, k) => o[k], E.look);
+@@ -5956,16 +6086,18 @@ document.addEventListener("pointerdown", e => {
+ // Where a drawn part of the video lands in the clip (in 1080x1920 pixels): the cam's box, or the game's area.
+ function tplDest(kind, look, b) {
+   if (kind === "cam") { const m = look.cam || {w: 100, h: 40}; return [m.w * 10.8, m.h * 19.2]; }
+-  const g = tplGeo(look);
+-  if (look.layout === "podcast") return [b.w * 16, b.h * 9];           // the speakers are found inside the part drawn
+-  if (g.stack || look.layout === "crop") return [1080, g.stack ? g.h : 1920];
++  const g = tplGeo(look),sample=ruLocal()?(S.tpl.sample||{}):{},sw=Number(sample.width)||16,sh=Number(sample.height)||9;
++  if (look.layout === "podcast") return [b.w * sw, b.h * sh];           // the speakers are found inside the part drawn
++  if (g.stack || ["crop","left","right","gameplay"].includes(look.layout)) return [1080, g.stack ? g.h : 1920];
+   if (look.layout === "zoom") return [1080, 1000];
+-  return [1080, Math.min(1920, 1080 * (b.h * 9) / (b.w * 16))];      // blurred fill: the whole width, as tall as it is
++  return [1080, Math.min(1920, 1080 * (b.h * sh) / (b.w * sw))];      // blurred fill: the whole width, as tall as it is
+ }
+ // The part of a drawn box (shares of the box) the clip really shows: the clip fills its space without stretching, so
+ // a box of another shape loses its sides (or its top and bottom).
+ function tplFit(kind, look, b) {
+-  const [dw, dh] = tplDest(kind, look, b), want = dw / dh, have = (b.w * 16) / (b.h * 9);
++  if(ruLocal()&&kind!=="cam"&&look.layout==="fit"&&!tplGeo(look).stack)return {x:0,y:0,w:1,h:1};
++  const sample=ruLocal()?(S.tpl.sample||{}):{},sw=Number(sample.width)||16,sh=Number(sample.height)||9;
++  const [dw, dh] = tplDest(kind, look, b), want = dw / dh, have = (b.w * sw) / (b.h * sh);
+   const w = Math.min(1, want / have), h = Math.min(1, have / want);
+   return {x: (1 - w) / 2, y: (1 - h) / 2, w, h};
+ }
+@@ -5973,13 +6105,13 @@ const fitStyle = f => `left:${(f.x * 100).toFixed(2)}%;top:${(f.y * 100).toFixed
+ function srcPic(kind, b, label) {
+   const f = tplFit(kind, S.tplEdit.look, b);
+   return `<p class="tpe-note tpe-gap">Перетащите рамку и её углы. Пунктиром показана область, которая попадёт в клип.</p>
+-    <div class="camf-pic tpe-src"><img src="${tplSrc("jpg")}" alt=""><div class="camf-box ${kind}" data-src="${kind}" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%"><i class="fit" style="${fitStyle(f)}"></i><b>${label}</b>${RS}</div></div>`;
++    <div class="camf-pic tpe-src" style="aspect-ratio:${Number(S.tpl.sample?.width)||16}/${Number(S.tpl.sample?.height)||9}"><img src="${tplSrc("jpg")}" alt=""><div class="camf-box ${kind}" data-src="${kind}" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%"><i class="fit" style="${fitStyle(f)}"></i><b>${label}</b>${RS}</div></div>`;
+ }
+ function aiPic() {
+-  const b = S.tpl.sample_cam, busy = S.tplAiBusy;
+-  const pic = b ? `<div class="camf-pic tpe-src"><img src="${tplSrc("jpg")}" alt=""><div class="camf-box cam ro" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%"><i class="fit" style="${fitStyle(tplFit("cam", S.tplEdit.look, b))}"></i><b>Найдено ИИ</b></div></div>` : "";
+-  return `<p class="tpe-note tpe-gap">${b ? "Эта камера найдена в видео для предпросмотра. Камера каждого стримера определяется так же по его видео." : "Проверьте поиск камеры ИИ на видео для предпросмотра."}</p>
+-    ${pic}<div class="tpe-ai"><button type="button" class="btn sm" data-act="tplaicam"${busy ? " disabled" : ""}>${busy ? "Поиск…" : b ? "Найти снова" : "Найти в этом видео"}</button>
++  const b = S.tpl.sample_cam, busy = S.tplAiBusy, demo = ruLocal() && S.tpl.sample?.kind === "demo";
++  const pic = b ? `<div class="camf-pic tpe-src" style="aspect-ratio:${Number(S.tpl.sample?.width)||16}/${Number(S.tpl.sample?.height)||9}"><img src="${tplSrc("jpg")}" alt=""><div class="camf-box cam ro" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%"><i class="fit" style="${fitStyle(tplFit("cam", S.tplEdit.look, b))}"></i><b>${demo ? "Камера образца" : "Найдено ИИ"}</b></div></div>` : "";
++  return `<p class="tpe-note tpe-gap">${demo ? "В учебном образце область камеры задана заранее, без поиска ИИ." : b ? "Эта камера найдена в видео для предпросмотра. Проверьте область перед сохранением стиля." : "Проверьте поиск камеры ИИ на видео для предпросмотра."}</p>
++    ${pic}<div class="tpe-ai"><button type="button" class="btn sm" data-act="tplaicam"${busy ? " disabled" : ""}>${busy ? "Поиск…" : demo ? "Вернуть область образца" : b ? "Найти снова" : "Найти в этом видео"}</button>
+     <button type="button" class="btn sm ghost" data-act="tplvideo">${ic("film")}Другое видео для предпросмотра</button></div>`;
+ }
+ // the handles on a box's four corners (nw, ne, sw, se): pull one to resize from that corner
+@@ -6050,6 +6182,8 @@ document.addEventListener("pointerdown", e => {
+   el.addEventListener("pointermove", move); el.addEventListener("pointerup", up);
+ });
+ async function tplAct(a, d) {
++  if (a === "tplplay") return tplRuTransport(null,!S.tplTransport?.playing);
++  if (a === "tplexact") return tplRuExact();
+   if (a === "tplnew") return tplOpen({name: "Мой стиль", look: tplOf(S.tpl.default).look}, true);
+   if (a === "tplcopy") return tplOpen(tplOf(d.id), true);
+   if (a === "tpledit") return tplOpen(tplOf(d.id), false);

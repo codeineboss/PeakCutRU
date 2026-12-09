@@ -1805,6 +1805,33 @@ def default_template(tid: str):
     return templates.all_templates()
 
 
+@app.post("/api/templates/preview")
+def style_preview(body: dict = Body(...)):
+    from . import style_preview as checks
+    _throttle("tplcheck:" + ctx.uid(), 6, 60)
+    try:
+        return checks.preview(body)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except RuntimeError as e:
+        raise HTTPException(503, str(e))
+    except OSError:
+        raise HTTPException(503, "Не удалось проверить стиль. Проверьте FFmpeg и свободное место.")
+
+
+@app.get("/api/templates/preview/{token}.{ext}")
+def style_preview_media(token: str, ext: str):
+    from . import style_preview as checks
+    try:
+        path = checks.media_path(token, ext)
+    except (ValueError, OSError):
+        path = None
+    if not path:
+        raise HTTPException(404, "Проверка стиля не найдена.")
+    return FileResponse(path, media_type="video/mp4" if ext == "mp4" else "image/jpeg",
+                        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+
+
 @app.get("/api/templates/sample.{ext}")
 def style_sample(ext: str):
     """The ten seconds of video (its first picture, and a blurred one) that style previews play."""
@@ -1812,7 +1839,7 @@ def style_sample(ext: str):
         raise HTTPException(404)
     try:
         mp4, jpg = templates.sample()
-        if ext == "jpg":
+        if ext == "jpg" and not config.RUSSIAN_PROFILE:
             templates.sample_cam()
     except Exception:  # noqa: BLE001
         raise HTTPException(404, "No sample yet")

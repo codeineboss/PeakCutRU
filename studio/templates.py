@@ -59,6 +59,22 @@ BUILTIN = [
     {"id": "b-podcast", "name": "Podcast split", "look": _look(LEGACY["bounce"], layout="podcast")},
     {"id": "b-cam", "name": "Cam on top", "look": _look(LEGACY["bounce"], layout="crop", cam={"x": 0, "y": 0, "w": 100, "h": 40})},
 ]
+# Clean exports differ by framing and camera placement, not caption decoration.
+BUILTIN += [
+    {"id": "b-game-top", "name": "Игра и камера сверху", "look": _look(layout="crop", cam={"x": 0, "y": 0, "w": 100, "h": 30})},
+    {"id": "b-game-bottom", "name": "Игра и камера снизу", "look": _look(layout="crop", cam={"x": 0, "y": 70, "w": 100, "h": 30})},
+    {"id": "b-game-corner", "name": "Игра и камера в углу", "look": _look(layout="crop", cam={"x": 62, "y": 3, "w": 35, "h": 22})},
+    {"id": "b-split", "name": "Два собеседника", "look": _look(layout="split")},
+]
+CATALOG = {
+    "b-black": ("Весь исходный кадр без обрезки. Свободное место сверху, снизу или по бокам остаётся чёрным.", "Видео целиком; дальнейший монтаж в CapCut.", False),
+    "b-bounce": ("Весь горизонтальный кадр по центру; свободное место заполняет его размытая копия.", "Разговоры и реакции, когда важно сохранить края кадра.", False),
+    "b-full": ("Видео заполняет вертикальный экран. Боковые части горизонтального кадра обрезаются.", "Крупный план в центре кадра.", False),
+    "b-game-top": ("Отдельно выбранная камера сверху, игровой кадр снизу. Оба участка могут обрезаться по краям.", "Реакция стримера и игровой момент одновременно.", True),
+    "b-game-bottom": ("Игровой кадр сверху, отдельно выбранная камера снизу. Оба участка могут обрезаться по краям.", "Важные детали игры в верхней части экрана.", True),
+    "b-game-corner": ("Игра занимает экран, выбранная камера поверх неё справа сверху. Камера закрывает часть игры.", "Игровые клипы с небольшой камерой.", True),
+    "b-split": ("Левая половина исходника сверху, правая снизу. Кадрирование фиксированное, без слежения за лицами.", "Два участника, которые остаются по разные стороны кадра.", False),
+}
 DEFAULT_ID = "b-black" if config.RUSSIAN_PROFILE else "b-bounce"
 _BY_ID = {t["id"]: t for t in BUILTIN}
 
@@ -181,13 +197,17 @@ def all_templates() -> dict:
     """Everything the Templates page and the pickers need: ready-made ones first, then the account's own."""
     from . import render                 # (render uses this module, so it is fetched here)
     d = _read()
-    hq = lambda t: dict(t, look=clean_look(t["look"]), hq=render.needed_height(t["look"]) > 1080)                         # noqa: E731
+    def hq(t):
+        meta = CATALOG.get(t["id"])
+        return dict(t, look=clean_look(t["look"]), hq=render.needed_height(t["look"]) > 1080,
+                    curated=bool(meta), description=meta[0] if meta else "Сохранённое оформление: параметры можно изменить в редакторе.",
+                    purpose=meta[1] if meta else "Ваши настройки оформления.", manual_camera=meta[2] if meta else bool(t["look"].get("cam")))
     return {"builtin": [hq(dict(t, builtin=True)) for t in copy.deepcopy(BUILTIN)], "own": [hq(t) for t in d["list"]],
             "default": default_id(d), "fonts": dict(FONTS), "anims": ANIMS, "layouts": LAYOUT_NAMES,
             # how big each font's letters are for its caption size, so the browser preview matches the clip
             "em": {n: round(render._Font.get(n).em(1), 4) for n in FONTS},
             "hk": {n: round(render.hook_scale(n), 4) for n in FONTS},
-            "sample_cam": _sample_cam_quiet(), "sample_v": sample_v()}
+            "sample_cam": _sample_cam_quiet(), "sample_v": sample_v(), "sample": sample_info()}
 
 
 def _sample_cam_quiet():
@@ -349,76 +369,168 @@ def pick_sample(job_id: str):
     j = next((x for x in jobs.list_jobs() if x["id"] == job_id), None)
     if not j or not _job_sources(j):
         raise KeyError("That video can't be used for previews.")
-    d = config.user_dir(ctx.uid())
-    (d / "style-sample-pick.txt").write_text(job_id, encoding="utf-8")
-    for n in ("style-sample.txt", "style-sample-cam.json"):
-        (d / n).unlink(missing_ok=True)
-    sample()
-    return sample_cam()
+    with _sample_lock:
+        d = config.user_dir(ctx.uid())
+        (d / "style-sample-pick.txt").write_text(job_id, encoding="utf-8")
+        for n in ("style-sample.txt", "style-sample-cam.json"):
+            (d / n).unlink(missing_ok=True)
+        sample()
+        ctx.bump()
+        return _sample_cam_quiet() if config.RUSSIAN_PROFILE else sample_cam()
 
 
 def sample_v() -> int:
     """Changes when the preview video does (so pages fetch the new one)."""
     f = config.user_dir(ctx.uid()) / "style-sample.mp4"
-    return int(f.stat().st_mtime) if f.is_file() else 0
+    return f.stat().st_mtime_ns // 1_000_000 if f.is_file() else 0
+
+
+SAMPLE_VERSION = 2
+DEMO_KEY = "illustration-v2"
+DEMO_CAM = {"x": 16 / 640, "y": 192 / 360, "w": 156 / 640, "h": 144 / 360}
+_sample_lock = threading.RLock()
+
+
+def _sample_probe(path):
+    import subprocess
+    from . import media
+    data = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                                     "stream=width,height:format=duration", "-of", "json", str(path)],
+                                    capture_output=True, timeout=10, creationflags=media.NO_WINDOW, check=True).stdout)
+    stream = data["streams"][0]
+    return {"width": int(stream["width"]), "height": int(stream["height"]), "duration": round(float(data["format"]["duration"]), 3)}
+
+
+def sample_info():
+    """Safe description only; never reveal an original path or start a model."""
+    d = config.user_dir(ctx.uid())
+    try:
+        meta = json.loads((d / "style-sample-info.json").read_text(encoding="utf-8"))
+        if (d / "style-sample.mp4").is_file() and meta.get("version") == SAMPLE_VERSION:
+            return {**{k: meta[k] for k in ("kind", "width", "height", "duration", "version", "label")}, "has_camera": bool(_sample_cam_quiet())}
+    except (OSError, ValueError, KeyError):
+        pass
+    return {"kind": "demo", "width": 640, "height": 360, "duration": SAMPLE_SECONDS, "version": SAMPLE_VERSION,
+            "label": "Учебный пример: игра и камера. Без звука.", "has_camera": False}
+
+
+def _demo_frames(folder):
+    """Our own illustrated footage: visible edges, game action and a known camera rectangle."""
+    import math
+    from PIL import Image, ImageDraw, ImageFont
+    font = lambda size: ImageFont.truetype(str(config.ROOT / "studio" / "fonts" / "NotoSans-Bold.ttf"), size)
+    for frame in range(24):
+        image = Image.new("RGB", (640, 360), "#173b77")
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((4, 4, 635, 355), outline="#ffffff", width=4)
+        # Distinct edge markers show what centre, left and right crops discard.
+        draw.rectangle((10, 12, 84, 162), fill="#00c2a8")
+        draw.rectangle((555, 12, 629, 162), fill="#a449df")
+        draw.text((18, 25), "ЛЕВО", fill="white", font=font(15))
+        draw.text((559, 25), "ПРАВО", fill="white", font=font(14))
+        draw.polygon([(90, 240), (185, 84), (278, 240)], fill="#208eac")
+        draw.polygon([(360, 240), (468, 60), (571, 240)], fill="#295c9e")
+        draw.rectangle((180, 250, 548, 340), fill="#2d6b4a")
+        for x in range(180, 550, 25):
+            draw.line((x, 250, x - 65, 340), fill="#54a375", width=1)
+        draw.text((238, 20), "ИГРОВОЙ КАДР", fill="white", font=font(19))
+        draw.rounded_rectangle((242, 48, 400, 76), radius=5, fill="#0d213d")
+        draw.text((264, 50), "СЧЁТ  12 : 08", fill="#ffdc5a", font=font(16))
+        # A subject and moving ball remain obvious even in a small style thumbnail.
+        x = 324 + int(38 * math.sin(frame * math.tau / 24))
+        draw.ellipse((x - 15, 135, x + 15, 165), fill="#ffdc5a")
+        draw.rounded_rectangle((x - 20, 165, x + 20, 226), radius=7, fill="#f34f63")
+        draw.line((x - 10, 226, x - 23, 255), fill="#ffffff", width=9)
+        draw.line((x + 10, 226, x + 25, 255), fill="#ffffff", width=9)
+        draw.ellipse((430 - frame * 3, 220, 448 - frame * 3, 238), fill="#ffed9b", outline="white", width=2)
+        # Explicitly drawn camera: these fractional bounds are also supplied to previews.
+        draw.rectangle((16, 192, 172, 336), fill="#ffd087", outline="white", width=3)
+        draw.rectangle((20, 196, 168, 218), fill="#a83356")
+        draw.text((35, 197), "КАМЕРА", fill="white", font=font(14))
+        draw.rounded_rectangle((44, 290, 144, 332), radius=16, fill="#663fc4")
+        draw.ellipse((61, 229, 127, 295), fill="#ffb58b", outline="#643626", width=3)
+        draw.arc((61, 224, 127, 277), 180, 355, fill="#55302b", width=14)
+        draw.ellipse((77, 253, 81, 259), fill="#182c50")
+        draw.ellipse((108, 253, 112, 259), fill="#182c50")
+        draw.arc((81, 266, 109, 282), 5, 175, fill="#8b394a", width=3)
+        image.save(folder / f"frame{frame:02d}.png")
 
 
 def sample() -> tuple:
-    """(video, picture) the style previews play: ten silent seconds of the video the account picked for it, else its
-    newest video, so people see their styles on their own footage; or moving colours when they have none yet.
-    Made once and kept; a blurred picture of it is kept too (style-sample-blur.jpg), for the fill behind the video."""
+    with _sample_lock:
+        return _make_sample()
+
+
+def _make_sample() -> tuple:
+    """A silent ten-second copy, preserving the chosen video's full frame and aspect ratio."""
     import subprocess
+    import tempfile
     from . import jobs, media
     d = config.user_dir(ctx.uid())
     d.mkdir(parents=True, exist_ok=True)
     mp4, jpg, made, blur = d / "style-sample.mp4", d / "style-sample.jpg", d / "style-sample.txt", d / "style-sample-blur.jpg"
+    info = d / "style-sample-info.json"
     picked, cands = _picked(), []
-    for j in jobs.list_jobs():
-        if j["id"] == picked:
-            cands = _job_sources(j) + cands
+    for job in jobs.list_jobs():
+        if job["id"] == picked:
+            cands = _job_sources(job) + cands
         else:
-            cands += _job_sources(j)[:2]
+            cands += _job_sources(job)[:2]
         if len(cands) >= 12 and not picked:
             break
     cands = list(dict.fromkeys(cands))[:12]
-    # kept once made, so previews don't change with every new video; made again when its video is gone (or when it
-    # was the moving colours and there's a video now)
-    if mp4.is_file() and mp4.stat().st_size > 20000 and jpg.is_file() and blur.is_file() and made.is_file():
-        was = made.read_text(encoding="utf-8")
-        if (was == "colours" and not cands) or (was != "colours" and Path(was).is_file()):
+    was = made.read_text(encoding="utf-8") if made.is_file() else ""
+    try:
+        cache_meta = json.loads(info.read_text(encoding="utf-8"))
+        current_version = cache_meta.get("version", 0)
+    except (OSError, ValueError):
+        current_version, cache_meta = 0, {}
+    if mp4.is_file() and mp4.stat().st_size > 20000 and jpg.is_file() and blur.is_file() and info.is_file():
+        if current_version == SAMPLE_VERSION and ((was == DEMO_KEY and cache_meta.get("attempts", []) == cands) or (was not in ("colours", DEMO_KEY) and Path(was).is_file())):
             return mp4, jpg
     tmp = d / "style-sample.tmp.mp4"
 
     def make(inp):
-        subprocess.run(["ffmpeg", "-y", "-v", "error", *inp, "-an", "-vf", "scale=640:360:force_original_aspect_ratio=increase,crop=640:360,fps=24",
-                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)],
-                       capture_output=True, timeout=120, creationflags=media.NO_WINDOW)
-        return tmp.is_file() and tmp.stat().st_size > 20000          # a real few seconds of video, not an empty file
+        tmp.unlink(missing_ok=True)
+        process = subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", *inp, "-an", "-vf",
+                                  "scale=640:640:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1,fps=24",
+                                  "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p",
+                                  "-movflags", "+faststart", str(tmp)], capture_output=True, timeout=120, creationflags=media.NO_WINDOW)
+        return process.returncode == 0 and tmp.is_file() and tmp.stat().st_size > 20000
 
-    ok, key = False, "colours"
-    for src in cands:
-        try:      # how long this file really is (a recording's piece is much shorter than the recording)
-            dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src],
-                                       capture_output=True, text=True, timeout=30, creationflags=media.NO_WINDOW).stdout.strip() or 0)
-        except (ValueError, subprocess.SubprocessError, OSError):
+    ok, key = False, DEMO_KEY
+    for source in cands:
+        try:
+            duration = _sample_probe(source)["duration"]
+            if duration < 3:
+                continue
+            start = max(0., min(duration * .3, duration - SAMPLE_SECONDS - 1)) if duration > SAMPLE_SECONDS + 2 else 0.
+            if make(["-ss", f"{start:.1f}", "-t", str(SAMPLE_SECONDS), "-i", source]):
+                ok, key = True, source
+                break
+        except (ValueError, KeyError, subprocess.SubprocessError, OSError):
             continue
-        if dur < 3:
-            continue
-        start = max(0.0, min(dur * 0.3, dur - SAMPLE_SECONDS - 1)) if dur > SAMPLE_SECONDS + 2 else 0.0
-        if make(["-ss", f"{start:.1f}", "-t", str(SAMPLE_SECONDS), "-i", src]):
-            ok, key = True, src
-            break
-    if not ok and not make(["-f", "lavfi", "-i", f"gradients=s=640x360:c0=0x5B3B2C:c1=0xC26A3A:c2=0x3A5A6B:c3=0xFF8B33:speed=0.03:d={SAMPLE_SECONDS}"]):
-        raise RuntimeError("Couldn't make the style preview video")
+    if not ok:
+        with tempfile.TemporaryDirectory(prefix="style-demo-", dir=config.TMP_DIR) as frames:
+            frames = Path(frames)
+            _demo_frames(frames)
+            if not make(["-stream_loop", "-1", "-framerate", "24", "-i", str(frames / "frame%02d.png"), "-t", str(SAMPLE_SECONDS)]):
+                raise RuntimeError("Не удалось создать учебный пример стилей.")
     tmp.replace(mp4)
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "0", "-i", str(mp4), "-frames:v", "1", "-q:v", "4", str(jpg)],
-                   capture_output=True, timeout=60, creationflags=media.NO_WINDOW, check=True)
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(jpg), "-vf", "scale=96:54,boxblur=6:2,eq=brightness=-0.14:saturation=1.15,scale=320:180",
-                    "-q:v", "5", str(blur)], capture_output=True, timeout=60, creationflags=media.NO_WINDOW, check=True)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp4), "-frames:v", "1", "-q:v", "4", str(jpg)],
+                   capture_output=True, timeout=30, creationflags=media.NO_WINDOW, check=True)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(jpg), "-vf",
+                    "scale=96:54,boxblur=6:2,eq=brightness=-0.14:saturation=1.15,scale=320:180", "-q:v", "5", str(blur)],
+                   capture_output=True, timeout=30, creationflags=media.NO_WINDOW, check=True)
     made.write_text(key, encoding="utf-8")
-    (d / "style-sample-cam.json").unlink(missing_ok=True)
+    info.write_text(json.dumps({**_sample_probe(mp4), "version": SAMPLE_VERSION, "attempts": cands, "kind": "demo" if key == DEMO_KEY else "video",
+                               "label": "Учебный пример: игра и камера. Без звука." if key == DEMO_KEY else "Ваше видео: полный кадр. Проверка без звука."}, ensure_ascii=False), encoding="utf-8")
+    if key == DEMO_KEY:
+        (d / "style-sample-cam.json").write_text(json.dumps({"cam": DEMO_CAM}), encoding="utf-8")
+    elif key != was:
+        (d / "style-sample-cam.json").unlink(missing_ok=True)
+    ctx.bump()
     return mp4, jpg
-
 
 def sample_cam():
     """Where the streamer's cam is in the preview video (so previews show the real cam in a style's cam box), or None."""
@@ -433,6 +545,9 @@ def sample_cam():
     if not mp4.is_file():
         return None
     src = (d / "style-sample.txt").read_text(encoding="utf-8") if (d / "style-sample.txt").is_file() else ""
+    if src == DEMO_KEY:
+        f.write_text(json.dumps({"cam": DEMO_CAM}), encoding="utf-8")
+        return copy.deepcopy(DEMO_CAM)
     try:      # looked for in the full video it was cut from: the preview itself is too small to read well
         cam = facecam.find([src if src != "colours" and Path(src).is_file() else mp4], 12)
     except Exception:  # noqa: BLE001

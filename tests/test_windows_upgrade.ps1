@@ -21,7 +21,8 @@ try {
     $previous031=Join-Path $Root 'previous-v031-ru.patch';$delta031=Join-Path $Root 'upgrade-v031-ru.patch'
     $previous040=Join-Path $Root 'previous-v040-ru.patch';$delta040=Join-Path $Root 'upgrade-v040-ru.patch'
     $previous050=Join-Path $Root 'previous-v050-ru.patch';$delta050=Join-Path $Root 'upgrade-v050-ru.patch'
-    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030,$previous031,$previous040,$previous050);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030,$delta031,$delta040,$delta050)
+    $previous060=Join-Path $Root 'previous-v060-ru.patch';$delta060=Join-Path $Root 'upgrade-v060-ru.patch'
+    $previousPatches=@($previous,$previous012,$previous013,$previous020,$previous021,$previous022,$previous030,$previous031,$previous040,$previous050,$previous060);$deltas=@($delta,$delta012,$delta013,$delta020,$delta021,$delta022,$delta030,$delta031,$delta040,$delta050,$delta060)
     $fresh=Join-Path $testRoot 'fresh'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'applied') 'Fresh installation receives latest full patch'
     Check ((Initialize-PeakCutCheckout $git $fresh $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated latest installation is idempotent'
@@ -225,7 +226,7 @@ try {
     $personal050=Join-Path $from050 'README.md';[IO.File]::AppendAllText($personal050,"`nMy 0.5.0 personal note`n")
     $personalHash050=(Get-FileHash $personal050).Hash
     Check ((Initialize-PeakCutCheckout $git $from050 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.5.0 receives full-video timeline and clean exports'
-    foreach($name in @('studio/server.py','studio/render.py','studio/templates.py','web/index.html','tools/install_ru.ps1')) {
+    foreach($name in @('studio/server.py','studio/render.py','studio/templates.py','studio/style_preview.py','tests/test_style_previews.py','web/index.html','tools/install_ru.ps1')) {
         Check ((Get-FileHash (Join-Path $from050 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "Timeline upgrade installs current $name"
     }
     foreach($name in $saved050.Keys){Check ([IO.File]::ReadAllText((Join-Path $from050 $name)) -eq $saved050[$name]) "Saved $name survives 0.5.0 upgrade"}
@@ -249,6 +250,53 @@ try {
     foreach($file in $afterFiles050){if(-not $hashes050.ContainsKey($file.FullName) -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne $hashes050[$file.FullName]){$unchanged050=$false}}
     Check $unchanged050 'Refused full-video timeline and clean exports upgrade retains every checkout file byte for byte'
     Check ((Assert-PeakCutGit $git @('-C',$edited050,'ls-files','--stage')) -eq $indexEntries050) 'Refused full-video timeline and clean exports upgrade retains all original staged file contents'
+    $from060=Join-Path $testRoot 'from060'
+    Initialize-PeakCutCheckout $git $from060 $source $base $previous060 | Out-Null
+    foreach($folder in @('data/clips','data/sources','data/ollama')){New-Item -ItemType Directory (Join-Path $from060 $folder) -Force | Out-Null}
+    $saved060=@{
+        '.env'="PEAKCUT_DATA=data`nPEAKCUT_LANG=ru`nPEAKCUT_AI_MODELS=gemma3:4b`n";
+        'storage.json'='{"data":"data"}';
+        'data/ai.json'='{"models":["gemma3:4b"],"key":"private-styles-fixture"}';
+        'data/creators.json'='[{"name":"saved-streamer","lang":"ru"}]'
+    }
+    foreach($name in $saved060.Keys){[IO.File]::WriteAllText((Join-Path $from060 $name),$saved060[$name])}
+    $binary060=@{
+        'data/clips/existing.mp4'=[byte[]]@(0,255,1,128,16,32,64,0);
+        'data/sources/original.mp4'=[byte[]]@(255,0,128,127,2,3,5,8,13,21);
+        'data/app.db'=[byte[]]@(83,81,76,105,116,101,0,255,128);
+        'data/ollama/model-cache'=[byte[]]@(1,2,0,255,128,64)
+    }
+    $binaryHashes060=@{};foreach($name in $binary060.Keys){
+        [IO.File]::WriteAllBytes((Join-Path $from060 $name),$binary060[$name])
+        $binaryHashes060[$name]=(Get-FileHash (Join-Path $from060 $name)).Hash
+    }
+    $personal060=Join-Path $from060 'README.md';[IO.File]::AppendAllText($personal060,"`nMy 0.6.0 personal note`n")
+    $personalHash060=(Get-FileHash $personal060).Hash
+    Check ((Initialize-PeakCutCheckout $git $from060 $source $base $patch $previousPatches $deltas) -eq 'upgraded') 'Version 0.6.0 receives clear style previews and source framing'
+    foreach($name in @('studio/server.py','studio/render.py','studio/templates.py','studio/style_preview.py','tests/test_style_previews.py','web/index.html','tools/install_ru.ps1')) {
+        Check ((Get-FileHash (Join-Path $from060 $name)).Hash -eq (Get-FileHash (Join-Path $Root $name)).Hash) "Styles upgrade installs current $name"
+    }
+    foreach($name in $saved060.Keys){Check ([IO.File]::ReadAllText((Join-Path $from060 $name)) -eq $saved060[$name]) "Saved $name survives 0.6.0 upgrade"}
+    foreach($name in $binaryHashes060.Keys){Check ((Get-FileHash (Join-Path $from060 $name)).Hash -eq $binaryHashes060[$name]) "Existing binary $name survives 0.6.0 upgrade byte for byte"}
+    Check ((Get-FileHash $personal060).Hash -eq $personalHash060) 'Unrelated personal edit survives 0.6.0 upgrade'
+    Check ((Initialize-PeakCutCheckout $git $from060 $source $base $patch $previousPatches $deltas) -eq 'already-applied') 'Repeated 0.6.0 upgrade is idempotent'
+    $edited060=Join-Path $testRoot 'edited060'
+    Initialize-PeakCutCheckout $git $edited060 $source $base $previous060 | Out-Null
+    foreach($folder in @('data/clips','data/sources','data/ollama')){New-Item -ItemType Directory (Join-Path $edited060 $folder) -Force | Out-Null}
+    foreach($name in $saved060.Keys){[IO.File]::WriteAllText((Join-Path $edited060 $name),$saved060[$name])}
+    foreach($name in $binary060.Keys){[IO.File]::WriteAllBytes((Join-Path $edited060 $name),$binary060[$name])}
+    [IO.File]::AppendAllText((Join-Path $edited060 'web/index.html'),"`n<!-- Personal style editor customization -->`n")
+    $hashes060=@{};foreach($file in Get-ChildItem -LiteralPath $edited060 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]'){
+        $hashes060[$file.FullName]=(Get-FileHash -LiteralPath $file.FullName).Hash
+    }
+    $indexEntries060=Assert-PeakCutGit $git @('-C',$edited060,'ls-files','--stage')
+    $refused060=$false;try{Initialize-PeakCutCheckout $git $edited060 $source $base $patch $previousPatches $deltas|Out-Null}catch{$refused060=$true}
+    Check $refused060 'Edited 0.6.0 style editor is refused without overwriting it'
+    $afterFiles060=@(Get-ChildItem -LiteralPath $edited060 -File -Recurse -Force | Where-Object FullName -notmatch '[\\/]\.git[\\/]')
+    $unchanged060=$afterFiles060.Count -eq $hashes060.Count
+    foreach($file in $afterFiles060){if(-not $hashes060.ContainsKey($file.FullName) -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne $hashes060[$file.FullName]){$unchanged060=$false}}
+    Check $unchanged060 'Refused clear style previews and source framing upgrade retains every checkout file byte for byte'
+    Check ((Assert-PeakCutGit $git @('-C',$edited060,'ls-files','--stage')) -eq $indexEntries060) 'Refused clear style previews and source framing upgrade retains all original staged file contents'
     $edited=Join-Path $testRoot 'edited';Initialize-PeakCutCheckout $git $edited $source $base $previous | Out-Null
     $target=Join-Path $edited 'tools/start_ru.ps1';[IO.File]::AppendAllText($target,"`n# Personal launcher edit`n")
     $hashes=@{};foreach($name in @('ru_common.ps1','start_ru.ps1','install_ru.ps1')){$hashes[$name]=(Get-FileHash (Join-Path $edited "tools/$name")).Hash}

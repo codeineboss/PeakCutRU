@@ -1,14 +1,14 @@
 PeakCut RU — Windows GUI installer / launcher
 
 The user downloads PeakCutRU-Setup.exe and double-clicks it. First run verifies
-and extracts the embedded twenty-four-file distribution, invokes the existing installer
+and extracts the embedded twenty-six-file distribution, invokes the existing installer
 noninteractively with -File, creates a desktop shortcut, starts the local app,
 and opens its browser UI after /healthz and Russian /api/status are ready.
 Later launches reuse the validated installation and an already running RU app.
 Closing the launcher after readiness leaves the app running in the background.
 During preparation, cancelling terminates only the job created by this launcher.
 
-The small EXE embeds installer scripts, manifest.json, peakcut-ru.patch and twenty source/upgrade patches.
+The small EXE embeds installer scripts, manifest.json, peakcut-ru.patch and twenty-two source/upgrade patches.
 Dependencies and models are downloaded during setup. The old full ZIP remains
 available separately. Telegram credentials and user databases are never bundled.
 
@@ -117,3 +117,10 @@ and preserves settings, installed models, recordings, clips and source videos.
 The release adds a full-video timeline and clean exports without generated text.
 Conflicting personal application edits cause refusal before any partial change.
 Native Windows execution still needs a Windows check.
+
+Version 0.7.0: the verified twenty-six-file payload includes the exact frozen
+0.6.0 patch and its matching checked migration. The release clarifies styles
+with distinct layout previews and usable source framing controls. Updating
+requires a closed app and preserves settings, installed models, recordings,
+clips and source videos. Conflicting personal application edits cause refusal
+before any partial change. Native Windows execution still needs a Windows check.
